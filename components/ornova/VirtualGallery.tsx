@@ -15,6 +15,7 @@ import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
 import { findGalleryProduct } from "@/lib/catalog/gallery-product-link";
 import { buildMagazineIndex, emptyMagazineFilters, findMagazineWorks, type MagazineFilters } from "@/lib/catalog/magazine-index";
 import { catalogCategories, catalogFamilies, type CatalogCategoryId } from "@/lib/constants/catalog";
+import { galleryRoomStands } from "@/lib/constants/gallery-room";
 import { galleryCollections } from "@/lib/constants/collections";
 import type { Product } from "@/lib/constants/products";
 import { REQUEST_LINE_ID_PATTERN } from "@/lib/commerce/request-basket";
@@ -44,6 +45,7 @@ type TraySelection = TrayWork & {
 };
 const galleryPanelEvent = "ornova-gallery-panel-change";
 const magazineHref = "/?galleryPanel=magazine";
+const magazineBookmarkCategories = new Set<string>(galleryRoomStands.map(({ categoryId }) => categoryId));
 
 function chapterHref(kind: Chapter["kind"], id: string, month?: string) {
   return `${magazineHref}&${kind}=${encodeURIComponent(id)}${month ? `&month=${encodeURIComponent(month)}` : ""}`;
@@ -196,6 +198,8 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const [studioContact, setStudioContact] = useState<{ mode: StudioInquiryMode; studioDraftId: string | null } | null>(null);
   const [accountReturnDestination, setAccountReturnDestination] = useState<string | undefined>();
   const [magazineFilters, setMagazineFilters] = useState<MagazineFilters>(emptyMagazineFilters);
+  const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
+  const [magazineSearchOpen, setMagazineSearchOpen] = useState(false);
   const magazineSearchInput = useRef<HTMLInputElement>(null);
   const checkoutPhoto = checkoutArchive ? galleryRoomSamples.find((photo) => photo.number === checkoutArchive && photo.trayImage) : undefined;
   const checkoutLoginPath = `/?galleryPanel=account&complete=1${checkoutPhoto ? `&archive=${checkoutPhoto.number}` : ""}`;
@@ -287,6 +291,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
 
   const returnToMagazine = useCallback((from: Chapter) => {
     returnDrawerFocusId.current = `gallery-magazine-${from.kind}-${from.id}`;
+    if (from.kind === "category" && !magazineBookmarkCategories.has(from.id)) setMoreCategoriesOpen(true);
     setSubtypeId(null);
     setDrawer(null);
     setMagazineHref(magazineHref, "replaceState");
@@ -501,6 +506,14 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const trayBackHref = trayBack?.kind === "category" || trayBack?.kind === "collection"
     ? chapterHref(trayBack.kind, trayBack.id, trayOrigin?.month)
     : trayBack?.kind === "magazine" ? magazineHref : "/";
+  const categoryBookmarks = magazineNavigation && drawer ? <nav className={styles.magazineBookmarks} aria-label="نشانک‌های دسته‌های اصلی">
+    {galleryRoomStands.map(({ categoryId, label }) => {
+      const href = chapterHref("category", categoryId);
+      return <Link key={categoryId} id={`gallery-magazine-category-${categoryId}`} href={href} prefetch={false}
+        aria-current={drawer.kind === "category" && drawer.id === categoryId ? "page" : undefined}
+        onNavigate={(event) => { event.preventDefault(); openChapter(href); }}>{label}</Link>;
+    })}
+  </nav> : null;
 
   return <div className={`${styles.root} virtualGallery`} dir="rtl">
   <GalleryShowcaseConcept
@@ -523,6 +536,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
             <button type="button" onClick={closeDrawer} className={styles.closeButton} aria-label="بستن پنل">×</button>
           </>}
         </div>
+        {magazineChapterOpen && categoryBookmarks}
         {drawer.kind === "category" && category && <section className={styles.chapterSheet} aria-labelledby="gallery-drawer-title">
           <header className={`${styles.magazineCover} ${styles.chapterHeading}`}>
             <div><p className={styles.eyebrow}>{catalogFamilies.find((family) => family.id === category.family)?.label}</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>{category.label}</h1></div>
@@ -560,12 +574,25 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
             : <GalleryCashierReceipts selection={receiptSelection || undefined} onSelectReceipt={selectCashierReceipt} onOpenAccount={() => { setAccountReturnDestination(`/?galleryPanel=basket&view=receipts${receiptSelection ? `&receipt=${encodeURIComponent(receiptSelection)}` : ""}`); openDrawer({ kind: "account" }); }} />}</div>
         </>}
         {drawer.kind === "magazine" && <>
-          <header className={styles.magazineCover}>
+          <header className={`${styles.magazineCover} ${styles.magazineContents}`}>
             <div><p className={styles.eyebrow}>مجلهٔ اُرنوا</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>فهرست آثار</h1></div>
-            <OrnovaSymbol className={styles.magazineFeature} />
+            <OrnovaSymbol className={styles.magazineSeal} />
           </header>
+          {categoryBookmarks}
           {catalogUnavailable && <p className={styles.intro} role="status">کاتالوگ برخط موقتاً در دسترس نیست. آثار آرشیو را می‌توانید در مجله و روی سینی ببینید.</p>}
-          <section className={styles.magazineSearch} aria-label="جست‌وجوی آثار">
+          <section className={styles.collectionIndex} aria-labelledby="magazine-collections-title">
+            <h2 id="magazine-collections-title">مجموعه‌ها</h2>
+            <div className={styles.magazineCollections}>{galleryCollections.map((collection) => {
+              const href = chapterHref("collection", collection.id);
+              const image = collection.flowerMonths ? "sculpture-work-pendants.webp" : "sculpture-work-bracelets.webp";
+              return <Link id={`gallery-magazine-collection-${collection.id}`} href={href} prefetch={false} key={collection.id} onNavigate={(event) => { event.preventDefault(); openChapter(href); }}>
+                <Image src={`/images/ornova/gallery/review/${image}`} alt="" width={72} height={60} unoptimized />
+                <span>{collection.name}</span><span aria-hidden="true">↖</span>
+              </Link>;
+            })}</div>
+          </section>
+          <details className={styles.magazineSearch} open={magazineSearchOpen} onToggle={(event) => setMagazineSearchOpen(event.currentTarget.open)}>
+            <summary>جست‌وجوی آثار</summary>
             <div className={styles.magazineSearchFields}>
               <label>نام اثر<input ref={magazineSearchInput} type="search" value={magazineFilters.query} onChange={(event) => setMagazineFilters({ ...magazineFilters, query: event.target.value })} placeholder="جست‌وجو در آثار" maxLength={160} /></label>
               <label>دسته<select value={magazineFilters.category} onChange={(event) => setMagazineFilters({ ...magazineFilters, category: event.target.value })}>
@@ -591,24 +618,22 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
                 })}
               </ul>}
             </div>}
-          </section>
-          <div className={styles.magazineSpread} role="group" aria-label="صفحه‌های مجلهٔ دسته‌ها و مجموعه‌ها">
-          <div className={styles.magazineFamilies}>{catalogFamilies.map((family) => <section className={styles.magazineFamily} key={family.id} aria-labelledby={`magazine-family-${family.id}`}>
-            <h2 id={`magazine-family-${family.id}`}>{family.label}</h2>
-            <div className={styles.magazineLinks}>{catalogCategories.filter((item) => item.family === family.id).map((item) => {
-              const index = catalogCategories.findIndex((categoryItem) => categoryItem.id === item.id);
-              const href = chapterHref("category", item.id);
-              return <Link id={`gallery-magazine-category-${item.id}`} href={href} prefetch={false} key={item.id} onNavigate={(event) => { event.preventDefault(); openChapter(href); }}><span>{item.label}</span><i aria-hidden="true" /><small aria-hidden="true">{number.format(index + 1)}</small></Link>;
-            })}</div>
-          </section>)}</div>
-          <section className={styles.collectionIndex} aria-labelledby="magazine-collections-title">
-            <h2 id="magazine-collections-title">مجموعه‌ها</h2>
-            <div className={styles.magazineLinks}>{galleryCollections.map((collection, index) => {
-              const href = chapterHref("collection", collection.id);
-              return <Link id={`gallery-magazine-collection-${collection.id}`} href={href} prefetch={false} key={collection.id} onNavigate={(event) => { event.preventDefault(); openChapter(href); }}><span>{collection.name}</span><i aria-hidden="true" /><small aria-hidden="true">{number.format(catalogCategories.length + index + 1)}</small></Link>;
-            })}</div>
-          </section>
-          <div className={styles.magazineFooter}><button type="button" onClick={() => openDrawer({ kind: "about" })}>دربارهٔ اُرنوا <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "guide" })}>دفتر راهنما <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "phone" })}>دفترچهٔ تلفن <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "account" })}>حساب من <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "library" })}>دفتر طرح‌های شخصی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "basket" })}>صندوق درخواست <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "studio" })}>کارگاه طراحی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "ring-builder" })}>طراحی انگشتر <span aria-hidden="true">↖</span></button><button type="button" onClick={() => { setSizeGuideFromBuilder(false); openDrawer({ kind: "size-guide" }); }}>راهنمای سایز انگشتر <span aria-hidden="true">↖</span></button></div>
+          </details>
+          <div className={styles.magazineQuickIndex} role="group" aria-label="صفحه‌های مجله">
+          <details className={styles.magazineMore} open={moreCategoriesOpen} onToggle={(event) => setMoreCategoriesOpen(event.currentTarget.open)}>
+            <summary>دسته‌های دیگر</summary>
+            <div className={styles.magazineFamilies}>{catalogFamilies.map((family) => <section className={styles.magazineFamily} key={family.id} aria-labelledby={`magazine-family-${family.id}`}>
+              <h2 id={`magazine-family-${family.id}`}>{family.label}</h2>
+              <div className={styles.magazineLinks}>{catalogCategories.filter((item) => item.family === family.id && !magazineBookmarkCategories.has(item.id)).map((item) => {
+                const href = chapterHref("category", item.id);
+                return <Link id={`gallery-magazine-category-${item.id}`} href={href} prefetch={false} key={item.id} onNavigate={(event) => { event.preventDefault(); openChapter(href); }}><span>{item.label}</span><i aria-hidden="true" /><span aria-hidden="true">↖</span></Link>;
+              })}</div>
+            </section>)}</div>
+          </details>
+          <details className={styles.magazineMorePages}>
+            <summary>صفحه‌های دیگر</summary>
+            <div className={styles.magazineFooter}><button type="button" onClick={() => openDrawer({ kind: "about" })}>دربارهٔ اُرنوا <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "guide" })}>دفتر راهنما <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "phone" })}>دفترچهٔ تلفن <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "account" })}>حساب من <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "library" })}>دفتر طرح‌های شخصی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "basket" })}>صندوق درخواست <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "studio" })}>کارگاه طراحی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "ring-builder" })}>طراحی انگشتر <span aria-hidden="true">↖</span></button><button type="button" onClick={() => { setSizeGuideFromBuilder(false); openDrawer({ kind: "size-guide" }); }}>راهنمای سایز انگشتر <span aria-hidden="true">↖</span></button></div>
+          </details>
           </div>
         </>}
         {drawer.kind === "collection" && (activeCollection ? <section className={styles.chapterSheet} aria-labelledby="gallery-drawer-title">

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type Ref } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
 import { findBirthMonth, findGalleryBirthMonth } from "@/lib/constants/collections";
@@ -15,27 +15,31 @@ import { GalleryRoomGuide, useGalleryRoomGuide, type GalleryGuideStop } from "./
 import { GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
 import styles from "./GalleryShowcaseConcept.module.css";
 
-const roomMedium = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-v23-1280.webp";
-const roomLarge = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-v23-1670.webp";
-const portraitAvifSmall = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-portrait-v2-460.avif";
-const portraitAvifLarge = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-portrait-v2-768.avif";
-const portraitWebpSmall = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-portrait-v2-460.webp";
-const portraitWebpLarge = "/images/ornova/gallery/review/entry-ornova-orosi-hatam-portrait-v2-768.webp";
+const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-840.webp";
+const roomMedium = "/images/ornova/gallery/review/ornova-sculpture-room-1280.webp";
+const roomLarge = "/images/ornova/gallery/review/ornova-sculpture-room-1672.webp";
+const portraitRoom = {
+  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-768.avif"],
+  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-768.webp"],
+};
+const compactPortraitRoom = {
+  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-768.avif"],
+  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-768.webp"],
+};
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
-const portraitSizes = "(max-aspect-ratio: 426/923) 46.154vh, 100vw";
+const compactPortraitMedia = portraitMedia + " and (min-aspect-ratio: 13/25)";
+const portraitSizes = "(max-aspect-ratio: 829/1898) 43.68vh, 100vw";
+const compactPortraitSizes = "(max-aspect-ratio: 467/842) 55.46vh, 100vw";
 
+// Positions follow the glass dividers and mount surfaces in the two room photographs.
 const shelves = [
-  { top: 13.5, portraitTop: 31.25 }, { top: 23.35, portraitTop: 35.15 }, { top: 33.1, portraitTop: 39.04 },
-  { top: 42.35, portraitTop: 42.91 }, { top: 51.5, portraitTop: 46.77 }, { top: 60.6, portraitTop: 50.63 },
+  { top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 67, portraitWorkX: 62, workY: 42, portraitWorkY: 36, workWidth: 24, workHeight: 37, angle: -8 },
+  { top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 51, portraitWorkX: 48, workY: 62, portraitWorkY: 61, workWidth: 33, workHeight: 63, angle: 65 },
+  { top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 59, portraitWorkX: 50, workY: 56, portraitWorkY: 57, workWidth: 23, workHeight: 34, angle: 0 },
+  { top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 52, portraitWorkX: 49, workY: 62, portraitWorkY: 56, workWidth: 48, workHeight: 64, angle: 0 },
+  { top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 59, portraitWorkX: 51, workY: 55, portraitWorkY: 58, workWidth: 27, workHeight: 57, angle: 0 },
+  { top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 52, portraitWorkX: 52, workY: 48, portraitWorkY: 57, workWidth: 42, workHeight: 46, angle: -3 },
 ] as const;
-const shelfSymbols = {
-  "ring-display": "ring",
-  "brooch-display": "brooch",
-  "ear-display": "earrings",
-  "set-display": "set",
-  "pendant-display": "pendant",
-  "bracelet-display": "bracelet",
-} satisfies Record<(typeof galleryRoomStands)[number]["id"], string>;
 const number = new Intl.NumberFormat("fa-IR");
 const motionPreference = "(prefers-reduced-motion: reduce)";
 const workInterval = 12_000;
@@ -92,6 +96,8 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   }, [entriesByCategory, workPreview]);
   const previewIdentity = previewEntry?.product?.slug ?? previewEntry?.sample?.src;
   const activeCategory = previewEntry?.product?.categoryId ?? previewEntry?.sample?.categoryId ?? table?.categoryId ?? null;
+  const [previewPosition, setPreviewPosition] = useState<{ identity: string; index: number } | null>(null);
+  const swipeStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const [magazineOpen, setMagazineOpen] = useState(false);
   const [hoveredShelf, setHoveredShelf] = useState<string | null>(null);
   const [focusedShelf, setFocusedShelf] = useState<string | null>(null);
@@ -161,6 +167,8 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   }));
 
   function closeTable() {
+    setPreviewPosition(null);
+    swipeStart.current = null;
     if (previewEntry && workPreview) {
       workPreview.onClose();
       if (!table && !workPreview.backLabel) window.requestAnimationFrame(() => roomBook.current?.focus());
@@ -218,14 +226,16 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   }
   const activeEntries = activeCategory ? entriesByCategory[activeCategory] ?? [] : [];
   const activeCount = activeEntries.length;
-  const activeIndex = activeCategory ? (indices[activeCategory] ?? 0) % Math.max(activeCount, 1) : 0;
-  const activeEntry = previewEntry ?? activeEntries[activeIndex];
+  const requestedIndex = previewEntry
+    ? previewPosition && previewPosition.identity === previewIdentity ? previewPosition.index : activeEntries.indexOf(previewEntry)
+    : activeCategory ? indices[activeCategory] ?? 0 : 0;
+  const activeIndex = Math.max(0, requestedIndex) % Math.max(activeCount, 1);
+  const activeEntry = activeEntries[activeIndex];
   const activeSample = activeEntry?.sample;
   const trayImage = activeEntry && showcaseEntryTrayImage(activeEntry);
   const linkedProduct = activeEntry?.product;
   const canRequestProduct = linkedProduct?.galleryPlacementVerified === true && Boolean(linkedProduct.standImage);
-  const canChangeWork = !previewEntry && !table?.returnTo;
-  const autoAdvance = !reducedMotion && canChangeWork;
+  const autoAdvance = !reducedMotion && !previewEntry && !table?.returnTo;
   const backLabel = (previewEntry ? workPreview?.backLabel : table?.returnTo?.label) ?? "بازگشت به گالری";
   const backHref = previewEntry ? workPreview?.backHref : table?.fromLink ? "/" : undefined;
 
@@ -254,13 +264,31 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     const nextIndex = (activeIndex + step + activeCount) % activeCount;
     const work = activeEntries[nextIndex];
     setManualWorkTitle(work.product?.name ?? work.sample?.title ?? "");
+    if (previewIdentity) {
+      setPreviewPosition({ identity: previewIdentity, index: nextIndex });
+      return;
+    }
     setIndices((current) => ({ ...current, [activeCategory]: nextIndex }));
     if (table?.fromLink) window.history.replaceState(window.history.state, "", shelfHref(activeCategory, nextIndex));
   };
 
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (activeCount < 2 || event.pointerType !== "touch" || !event.isPrimary) return;
+    swipeStart.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function endSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    if (start?.pointerId !== event.pointerId) return;
+    swipeStart.current = null;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (Math.abs(x) >= 40 && Math.abs(y) <= Math.abs(x) * .65) moveSample(x < 0 ? 1 : -1);
+  }
+
   function trayArrow(step: number, label: string) {
-    if (!canChangeWork || !activeCategory || activeCount < 2) return null;
-    if (table?.fromLink) {
+    if (!activeCategory || activeCount < 2) return null;
+    if (table?.fromLink && !previewEntry) {
       const href = shelfHref(activeCategory, (activeIndex + step + activeCount) % activeCount);
       return <Link href={href} prefetch={false} className={styles.trayArrow} aria-label={label} onNavigate={(event) => { event.preventDefault(); moveSample(step); }}><span aria-hidden="true" /></Link>;
     }
@@ -271,19 +299,21 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     <div className={styles.scene} data-table-open={tableOpen || undefined} data-shelf-approach={(tableOpen && table?.fromShelf && !previewEntry) || undefined}>
       <div className={styles.roomView} data-room-art-ready={roomArtReady || undefined} inert={tableOpen || magazineOpen || panelOpen}>
         <picture>
-          <source media={portraitMedia} type="image/avif" srcSet={`${portraitAvifSmall} 460w, ${portraitAvifLarge} 768w`} sizes={portraitSizes} />
-          <source media={portraitMedia} srcSet={`${portraitWebpSmall} 460w, ${portraitWebpLarge} 768w`} sizes={portraitSizes} />
-          <source media="(max-width: 700px)" srcSet="/images/ornova/gallery/review/entry-ornova-orosi-hatam-v23-840.webp" />
+          <source media={compactPortraitMedia} type="image/avif" srcSet={`${compactPortraitRoom.avif[0]} 460w, ${compactPortraitRoom.avif[1]} 768w`} sizes={compactPortraitSizes} />
+          <source media={compactPortraitMedia} srcSet={`${compactPortraitRoom.webp[0]} 460w, ${compactPortraitRoom.webp[1]} 768w`} sizes={compactPortraitSizes} />
+          <source media={portraitMedia} type="image/avif" srcSet={`${portraitRoom.avif[0]} 460w, ${portraitRoom.avif[1]} 768w`} sizes={portraitSizes} />
+          <source media={portraitMedia} srcSet={`${portraitRoom.webp[0]} 460w, ${portraitRoom.webp[1]} 768w`} sizes={portraitSizes} />
+          <source media="(max-width: 700px)" srcSet={roomSmall} />
           <img
             ref={markRoomArtReady}
             onLoad={(event) => markRoomArtReady(event.currentTarget)}
             className={styles.architecture}
             src={roomLarge}
-            srcSet={`${roomMedium} 1280w, ${roomLarge} 1670w`}
+            srcSet={`${roomMedium} 1280w, ${roomLarge} 1672w`}
             sizes="100vw"
-            width={1670}
+            width={1672}
             height={942}
-            alt="سالن اُرنوا با اُرُسی سه‌لنگهٔ فیروزه‌ای و کهربایی، ویترین خاتم‌کاری و نشان و شعار برجستهٔ more than metal روی دیوار کاهگلی"
+            alt="سالن اُرنوا با ویترین مجسمه‌ها کنار اُرُسی رنگی در چپ، درِ سبز خاکستری کارگاه و میز تلفن و ارکیده در گوشهٔ راست"
             fetchPriority="high"
           />
         </picture>
@@ -298,7 +328,23 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
           <div
             key={stand.id}
             className={styles.shelf}
-            style={{ "--shelf-top": `${tier.top}%`, "--portrait-shelf-top": `${tier.portraitTop}%`, animationDelay: `${index * -0.6}s` } as CSSProperties}
+            style={{
+              "--shelf-column": index % 2,
+              "--shelf-top": `${tier.top}%`,
+              "--shelf-height": `${tier.height}%`,
+              "--portrait-shelf-top": `${tier.portraitTop}%`,
+              "--portrait-shelf-height": `${tier.portraitHeight}%`,
+              "--compact-shelf-top": `${tier.compactTop}%`,
+              "--compact-shelf-height": `${tier.compactHeight}%`,
+              "--portrait-work-x": `${tier.portraitWorkX}%`,
+              "--desktop-work-x": `${tier.workX}%`,
+              "--desktop-work-y": `${tier.workY}%`,
+              "--portrait-work-y": `${tier.portraitWorkY}%`,
+              "--work-width": `${tier.workWidth}%`,
+              "--work-height": `${tier.workHeight}%`,
+              "--work-angle": `${tier.angle}deg`,
+              animationDelay: `${index * -0.6}s`,
+            } as CSSProperties}
             data-tooltip-open={visibleTooltip === stand.id || undefined}
             onPointerEnter={(event) => {
               if (event.pointerType !== "mouse") return;
@@ -328,15 +374,16 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               }}
             >
               <span className={styles.shelfGlow} aria-hidden="true" />
-              <Image
-                className={styles.shelfSign}
-                data-category-symbol={stand.categoryId}
-                src={`/images/ornova/gallery/review/silver-emblem-${shelfSymbols[stand.id]}-v1.webp`}
-                width={112}
-                height={88}
+              {!!count && <Image
+                className={styles.shelfWork}
+                data-showcase-work={stand.categoryId}
+                src={`/images/ornova/gallery/review/sculpture-work-${stand.categoryId}.webp`}
+                width={180}
+                height={180}
+                loading="eager"
                 unoptimized
                 alt=""
-              />
+              />}
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
               <span aria-hidden="true">{stand.label}</span>
@@ -358,11 +405,11 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
         {tableOpen && <GalleryTrayBackdrop />}
         {tableOpen && <>
           {backHref
-            ? <Link ref={setBackToGallery} href={backHref} prefetch={false} className={styles.backToGallery} onNavigate={(event) => { event.preventDefault(); closeTable(); }}>{backLabel} <span aria-hidden="true">↙</span></Link>
-            : <button ref={setBackToGallery} type="button" className={styles.backToGallery} onClick={closeTable}>{backLabel} <span aria-hidden="true">↙</span></button>}
+            ? <Link ref={setBackToGallery} href={backHref} prefetch={false} className={styles.backToGallery} aria-label={backLabel} title={backLabel} onNavigate={(event) => { event.preventDefault(); closeTable(); }}><span aria-hidden="true">←</span></Link>
+            : <button ref={setBackToGallery} type="button" className={styles.backToGallery} aria-label={backLabel} title={backLabel} onClick={closeTable}><span aria-hidden="true">←</span></button>}
           {activeEntry && <><div className={styles.tableComposition} role="group" aria-label="سینی مخمل آبی افغانی">
             {autoAdvance && <span role="status" className="sr-only">{manualWorkTitle}</span>}
-            <div className={styles.tableDisplay} data-tray-category={activeCategory}>
+            <div className={styles.tableDisplay} data-tray-category={activeCategory} onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
               <div key={linkedProduct?.slug ?? activeSample?.number} className={styles.tableProduct}>
                 {linkedProduct && trayImage
                   ? <div className={styles.catalogCutout} data-table-product={linkedProduct.slug}>

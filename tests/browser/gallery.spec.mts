@@ -111,6 +111,7 @@ test("magazine filters preserve the exact work and its focus on return", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await magazine(page).click();
+  await drawer(page).getByText("جست‌وجوی آثار", { exact: true }).click();
   const search = drawer(page).getByRole("searchbox", { name: "نام اثر" });
   const category = drawer(page).getByRole("combobox", { name: "دسته", exact: true });
   const collection = drawer(page).getByRole("combobox", { name: "مجموعه", exact: true });
@@ -119,7 +120,10 @@ test("magazine filters preserve the exact work and its focus on return", async (
   await category.selectOption("rings");
   await expect(result).toBeVisible();
   await result.click();
-  await expect(tray(page).locator('[data-gallery-product-number="05"]')).toBeVisible();
+  const firstWork = tray(page).locator('[data-gallery-product-number="05"]');
+  await expect(firstWork).toBeVisible();
+  await page.getByRole("button", { name: "اثر بعدی", exact: true }).click();
+  await expect(firstWork).toHaveCount(0);
   await page.getByRole("button", { name: /بازگشت به نتایج/ }).click();
   await expect(result).toBeFocused();
   await expect(search).toHaveValue("اشكي");
@@ -131,6 +135,59 @@ test("magazine filters preserve the exact work and its focus on return", async (
   await collection.selectOption("fibonacci-birth-month");
   await expect(drawer(page).getByRole("list", { name: "نتیجهٔ جست‌وجوی آثار" }).getByRole("listitem").first()).toBeVisible();
   await expect(page).toHaveScreenshot("magazine-filtered.png");
+});
+
+test.describe("phone tray navigation", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("a horizontal touch swipe changes works and the corner controls stay reachable", async ({ page, context }) => {
+    await page.goto("/?galleryPanel=tray&category=rings");
+    const piece = tray(page).locator("[data-tray-category=rings]");
+    const title = tray(page).getByRole("heading", { level: 1 });
+    const first = await title.innerText();
+    const bounds = (await piece.boundingBox())!;
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const cdp = await context.newCDPSession(page);
+    async function swipe(dx: number, dy: number) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await swipe(-65, 2);
+    await expect(title).not.toHaveText(first);
+    const second = await title.innerText();
+    await swipe(0, 55);
+    await expect(title).toHaveText(second);
+    await swipe(65, -2);
+    await expect(title).toHaveText(first);
+
+    const back = page.getByRole("link", { name: "بازگشت به گالری", exact: true });
+    const next = page.getByRole("link", { name: "اثر بعدی", exact: true });
+    const previous = page.getByRole("link", { name: "اثر قبلی", exact: true });
+    await expect(back).toHaveText("←");
+    expect((await back.boundingBox())!.x).toBeLessThan(40);
+    expect((await next.boundingBox())!.x).toBeLessThan(60);
+    expect((await previous.boundingBox())!.x).toBeGreaterThan(285);
+    await back.tap();
+    await expect(tray(page)).toHaveCount(0);
+  });
+});
+
+test("the compact magazine puts six category bookmarks and both collections in the first phone view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await magazine(page).click();
+  const bookmarks = drawer(page).getByRole("navigation", { name: "نشانک‌های دسته‌های اصلی" });
+  await expect(bookmarks.getByRole("link")).toHaveCount(6);
+  for (const link of await bookmarks.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(drawer(page).getByRole("link", { name: "ماه‌های تولد", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(drawer(page).getByRole("link", { name: "فیبوناچی", exact: true })).toBeInViewport({ ratio: 1 });
+  await bookmarks.getByRole("link", { name: "دستبند", exact: true }).click();
+  await expect(bookmarks.getByRole("link", { name: "دستبند", exact: true })).toHaveAttribute("aria-current", "page");
+  await drawer(page).getByRole("link", { name: "بازگشت به فهرست" }).click();
+  await expect(bookmarks.getByRole("link", { name: "دستبند", exact: true })).toBeFocused();
 });
 
 test("magazine chapters show the same cutouts as the tray and retain the selected month", async ({ page }) => {
@@ -313,9 +370,9 @@ test("keyboard tray navigation announces the chosen work without announcing auto
 test("mobile tray and cashier retain their layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const emblems = page.locator('img[data-category-symbol][src*="silver-emblem-"]');
-  await expect(emblems).toHaveCount(6);
-  await Promise.all((await emblems.all()).map((emblem) => emblem.evaluate((img: HTMLImageElement) => img.decode())));
+  const showcaseWorks = page.locator('img[data-showcase-work][src*="sculpture-work-"]');
+  await expect(showcaseWorks).toHaveCount(6);
+  await Promise.all((await showcaseWorks.all()).map((work) => work.evaluate((img: HTMLImageElement) => img.decode())));
   const welcome = page.getByText("welcome", { exact: true });
   await expect(welcome).toBeVisible();
   expect(await welcome.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(9);
@@ -329,7 +386,7 @@ test("mobile tray and cashier retain their layout", async ({ page }) => {
   await expect(page).toHaveScreenshot("cashier.png");
 });
 
-test("a portrait phone shows the complete room and opens the real showcase boxes", async ({ page }) => {
+test("a portrait phone shows the complete room and opens all six sculptural shelves", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.evaluate(() => {
@@ -345,7 +402,7 @@ test("a portrait phone shows the complete room and opens the real showcase boxes
     const bounds = element.getBoundingClientRect();
     return { src: element.currentSrc, left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
   });
-  expect(image.src).toContain("hatam-portrait-v2-");
+  expect(image.src).toContain("ornova-sculpture-room-portrait-v1-");
   expect(image.left).toBeLessThanOrEqual(0);
   expect(image.right).toBeGreaterThanOrEqual(320);
   expect(image.top).toBeLessThanOrEqual(0);
@@ -353,6 +410,10 @@ test("a portrait phone shows the complete room and opens the real showcase boxes
 
   const boxes = await page.locator("[data-stand-id]").all();
   expect(boxes).toHaveLength(6);
+  const leftShelf = await boxes[0].boundingBox();
+  const phone = await page.getByRole("link", { name: "ارتباط با اُرنوا از تلفن گالری" }).boundingBox();
+  expect(leftShelf!.x + leftShelf!.width).toBeLessThan(160);
+  expect(phone!.x).toBeGreaterThan(160);
   for (const box of boxes) {
     expect(await box.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
@@ -691,7 +752,7 @@ test("the brooch label stays beside the cabinet and the first work is upright", 
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip).toBeVisible();
   const [label, box] = await Promise.all([tooltip.boundingBox(), brooch.boundingBox()]);
-  expect(label!.x + label!.width).toBeLessThan(box!.x);
+  expect(label!.x).toBeGreaterThan(box!.x + box!.width);
   await brooch.click();
   await expect(tray(page).getByRole("heading")).toHaveText("سنجاق‌سینهٔ نواری مشبک");
   await expect(tray(page).getByRole("img", { name: "سنجاق‌سینهٔ نواری مشبک" })).toHaveCSS("transform", "none");
@@ -741,7 +802,7 @@ test.describe("touch gallery orientation", () => {
   test("lights each object in turn while keeping its touch target usable", async ({ page }) => {
     let releaseArt!: () => void;
     const artResponse = new Promise<void>((resolve) => { releaseArt = resolve; });
-    await page.route(/\/entry-ornova-orosi-hatam-portrait-v\d+-\d+\.(?:avif|webp)$/, async (route) => {
+    await page.route(/\/ornova-sculpture-room-portrait-v\d+-\d+\.(?:avif|webp)$/, async (route) => {
       await artResponse;
       await route.continue();
     });
