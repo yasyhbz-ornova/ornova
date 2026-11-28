@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
-import { GalleryShowcaseConcept, type GalleryShowcaseHandle } from "./GalleryShowcaseConcept";
+import { GalleryShowcaseConcept, type GalleryTrayWork } from "./GalleryShowcaseConcept";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import { findGalleryShowcasePhoto, galleryRoomSamples, galleryRoomSamplesByCategory, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import { galleryTrayWorkImage } from "@/lib/constants/gallery-tray-cutouts";
@@ -39,8 +39,7 @@ type GalleryPanel = "magazine" | "phone" | "contact" | "studio" | "about" | "acc
 type Chapter = { kind: "category" | "collection"; id: string };
 type Drawer = Chapter | { kind: GalleryPanel };
 export type GalleryLocation = { panel?: string; category?: string; position?: string; collection?: string; month?: string; product?: string; archive?: string; from?: string };
-type TrayWork = { product: Product } | { photo: GalleryShowcasePhoto };
-type TraySelection = TrayWork & {
+type TraySelection = GalleryTrayWork & {
   origin?: { drawer: Drawer; backLabel: string; focusId?: string; month?: string; previous: TraySelection | null };
 };
 const galleryPanelEvent = "ornova-gallery-panel-change";
@@ -51,7 +50,7 @@ function chapterHref(kind: Chapter["kind"], id: string, month?: string) {
   return `${magazineHref}&${kind}=${encodeURIComponent(id)}${month ? `&month=${encodeURIComponent(month)}` : ""}`;
 }
 
-function setMagazineHref(href: string, mode: "pushState" | "replaceState") {
+function setGalleryHref(href: string, mode: "pushState" | "replaceState") {
   window.history[mode](window.history.state, "", href);
   window.dispatchEvent(new Event(galleryPanelEvent));
 }
@@ -91,6 +90,11 @@ function trayHref(work: { product: string } | { archive: string }, drawer: Drawe
     if (month) params.set("month", month);
   } else if (drawer?.kind === "magazine") params.set("from", "magazine");
   return `/?${params}`;
+}
+
+function publicTrayHref(work: GalleryTrayWork, drawer: Drawer | null, month?: string) {
+  if (drawer && drawer.kind !== "category" && drawer.kind !== "collection" && drawer.kind !== "magazine") return undefined;
+  return trayHref("product" in work ? { product: work.product.slug } : { archive: work.photo.number }, drawer, month);
 }
 
 function GalleryIndexWork({ id, name, image, href, caption, archiveNumber, onOpen }: { id: string; name: string; image: string; href: string; caption?: string; archiveNumber?: string; onOpen(): void }) {
@@ -175,7 +179,6 @@ function getGalleryContactSnapshot(): string | null {
 }
 
 export function VirtualGallery({ imageMode, galleryProducts: products, catalogUnavailable = false, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
-  const showcaseRef = useRef<GalleryShowcaseHandle>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const returnDrawerFocusId = useRef<string | undefined>(undefined);
@@ -281,20 +284,22 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   }, []);
 
   const closeDrawer = useCallback(() => {
-    clearGalleryReturnState();
+    const href = productTray && publicTrayHref(productTray, productTray.origin?.drawer ?? null, productTray.origin?.month);
+    if (href) setGalleryHref(href, "replaceState");
+    else clearGalleryReturnState();
     setDrawer(null);
     setStudioContact(null);
     setAccountReturnDestination(undefined);
     const trigger = returnFocusRef.current;
     window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
-  }, [clearGalleryReturnState]);
+  }, [clearGalleryReturnState, productTray]);
 
   const returnToMagazine = useCallback((from: Chapter) => {
     returnDrawerFocusId.current = `gallery-magazine-${from.kind}-${from.id}`;
     if (from.kind === "category" && !magazineBookmarkCategories.has(from.id)) setMoreCategoriesOpen(true);
     setSubtypeId(null);
     setDrawer(null);
-    setMagazineHref(magazineHref, "replaceState");
+    setGalleryHref(magazineHref, "replaceState");
   }, []);
 
   useEffect(() => {
@@ -369,9 +374,14 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   }
   function openProductOnTray(product: Product, backLabel: string, focusId?: string, month?: string) {
     if (!drawer || !isPublicGalleryProduct(product)) return;
-    const previous = tray;
-    clearGalleryReturnState();
-    setProductTray({ product, origin: { drawer, backLabel, focusId, month, previous } });
+    openWorkOnTray({ product }, backLabel, focusId, month);
+  }
+  function openWorkOnTray(work: GalleryTrayWork, backLabel: string, focusId?: string, month?: string) {
+    if (!drawer) return;
+    const href = publicTrayHref(work, drawer, month);
+    if (href) setGalleryHref(href, "replaceState");
+    else clearGalleryReturnState();
+    setProductTray({ ...work, origin: { drawer, backLabel, focusId, month, previous: tray } });
     setDrawer(null);
   }
   function closeProductTray() {
@@ -395,25 +405,17 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   function openChapter(href: string) {
     setSubtypeId(null);
     setDrawer(null);
-    setMagazineHref(href, "pushState");
+    setGalleryHref(href, "pushState");
   }
   function restoreDrawer(next: Drawer, focusId?: string, month?: string) {
     returnDrawerFocusId.current = focusId;
     setDrawer(next);
-    if (next.kind === "category" || next.kind === "collection") setMagazineHref(chapterHref(next.kind, next.id, month), "replaceState");
-    if (next.kind === "magazine") setMagazineHref(magazineHref, "replaceState");
+    if (next.kind === "category" || next.kind === "collection") setGalleryHref(chapterHref(next.kind, next.id, month), "replaceState");
+    if (next.kind === "magazine") setGalleryHref(magazineHref, "replaceState");
   }
-  function openGalleryPhoto(photo: GalleryShowcasePhoto, focusId: string, backLabel: string) {
-    if (!drawer) return;
-    const opened = showcaseRef.current?.openPhoto(photo, {
-      label: backLabel,
-      onBack() {
-        restoreDrawer(drawer, focusId, selectedBirthMonth?.id);
-      },
-    });
-    if (!opened) return;
-    clearGalleryReturnState();
-    setDrawer(null);
+  function openGalleryPhoto(photo: GalleryShowcasePhoto, focusId: string, backLabel: string, month?: string) {
+    if (!findGalleryShowcasePhoto(trayVisibleShowcaseEntries(products), photo)) return;
+    openWorkOnTray({ photo }, backLabel, focusId, month);
   }
   function openLibraryAccount() { setAccountReturnDestination("/?galleryPanel=library"); openDrawer({ kind: "account" }); }
   function continueCheckout() {
@@ -515,13 +517,26 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     })}
   </nav> : null;
 
+  const selectionHref = (work: GalleryTrayWork) => publicTrayHref(work, trayBack ?? null, trayOrigin?.month);
+  const canAddressTray = Boolean(tray && selectionHref(tray));
+
   return <div className={`${styles.root} virtualGallery`} dir="rtl">
   <GalleryShowcaseConcept
-    ref={showcaseRef}
     products={products}
     panelOpen={Boolean(drawer)}
     initialShelf={initialLocation?.panel === "tray" ? initialLocation : undefined}
-    workPreview={tray ? { ...tray, backLabel: trayOrigin?.backLabel, backHref: linkedTray && !productTray ? trayBackHref : undefined, onClose: closeProductTray } : undefined}
+    workPreview={tray ? {
+      ...tray,
+      backLabel: trayOrigin?.backLabel,
+      backHref: linkedTray && !productTray ? trayBackHref : undefined,
+      hrefFor: selectionHref,
+      onSelect: canAddressTray ? (work) => {
+        if (productTray) setProductTray({ ...work, origin: productTray.origin });
+        const href = selectionHref(work);
+        if (href) setGalleryHref(href, "replaceState");
+      } : undefined,
+      onClose: closeProductTray,
+    } : undefined}
     onOpenPanel={openGalleryPanel}
   />
 
@@ -642,7 +657,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
               <div className={styles.birthMonthPicker} role="group" aria-label="انتخاب ماه تولد">
                 {activeCollection.birthMonths.map((month) => {
                   const href = chapterHref("collection", activeCollection.id, month.id);
-                  return <Link key={month.id} href={href} prefetch={false} aria-current={month.id === selectedBirthMonth.id ? "true" : undefined} onNavigate={(event) => { event.preventDefault(); setMagazineHref(href, "replaceState"); }}>{month.name}</Link>;
+                  return <Link key={month.id} href={href} prefetch={false} aria-current={month.id === selectedBirthMonth.id ? "true" : undefined} onNavigate={(event) => { event.preventDefault(); setGalleryHref(href, "replaceState"); }}>{month.name}</Link>;
                 })}
               </div>
               <h2 className={styles.birthMonthTitle}>{selectedBirthMonth.name}</h2>
@@ -659,7 +674,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
                   {work && thumbnail && <Link id={id} href={trayHref(work, drawer, selectedBirthMonth.id)} prefetch={false} className={styles.birthMonthPhoto} data-collection-photo={photo?.number} aria-label={`نمایش ${product?.name ?? photo?.title} روی سینی`} onNavigate={(event) => {
                     event.preventDefault();
                     if (product) openProductOnTray(product, "بازگشت به دفتر", id, selectedBirthMonth.id);
-                    else if (photo) openGalleryPhoto(photo, id, "بازگشت به دفتر");
+                    else if (photo) openGalleryPhoto(photo, id, "بازگشت به دفتر", selectedBirthMonth.id);
                   }}>
                     <Image src={thumbnail} alt="" fill sizes="(max-width: 640px) 32vw, 220px" unoptimized />
                   </Link>}

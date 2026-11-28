@@ -122,8 +122,21 @@ test("magazine filters preserve the exact work and its focus on return", async (
   await result.click();
   const firstWork = tray(page).locator('[data-gallery-product-number="05"]');
   await expect(firstWork).toBeVisible();
-  await page.getByRole("button", { name: "اثر بعدی", exact: true }).click();
+  await expect(page).toHaveURL(/galleryPanel=product&archive=05&from=magazine$/);
+  const next = page.getByRole("button", { name: "اثر بعدی", exact: true });
+  await next.click();
   await expect(firstWork).toHaveCount(0);
+  await expect(next).toBeFocused();
+  const selected = await tray(page).getByRole("heading", { level: 1 }).innerText();
+  const shared = await page.context().newPage();
+  try {
+    await shared.goto(page.url());
+    await expect(tray(shared).getByRole("heading", { level: 1 })).toHaveText(selected);
+    await shared.reload();
+    await expect(tray(shared).getByRole("heading", { level: 1 })).toHaveText(selected);
+  } finally {
+    await shared.close();
+  }
   await page.getByRole("button", { name: /بازگشت به نتایج/ }).click();
   await expect(result).toBeFocused();
   await expect(search).toHaveValue("اشكي");
@@ -306,6 +319,10 @@ test.describe("magazine before client scripts load", () => {
     await expect(archiveImage).toHaveAttribute("src", braceletSource!);
     await expect(archiveImage).toBeInViewport();
     await expect(tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" })).toContainText("اسفند");
+    const workName = await tray(page).getByRole("heading", { level: 1 }).innerText();
+    await page.getByRole("link", { name: "اثر بعدی", exact: true }).click();
+    await expect(tray(page).getByRole("heading", { level: 1 })).not.toHaveText(workName);
+    await expect(page).toHaveURL(/collection=birth-months&month=esfand$/);
     await page.getByRole("link", { name: /بازگشت به دفتر/ }).click();
     await expect(esfand).toHaveAttribute("aria-current", "true");
     await expect(bracelet).toBeVisible();

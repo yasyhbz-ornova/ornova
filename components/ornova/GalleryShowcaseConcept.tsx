@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
 import { findBirthMonth, findGalleryBirthMonth } from "@/lib/constants/collections";
@@ -54,22 +54,22 @@ function subscribeToMotionPreference(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-type PhotoReturn = { label: string; onBack(): void };
+export type GalleryTrayWork = { product: Product } | { photo: GalleryShowcasePhoto };
 type WorkPreview = ({ product: Pick<Product, "slug" | "categoryId"> } | { photo: GalleryShowcasePhoto }) & {
   backLabel?: string;
   backHref?: string;
+  hrefFor?(work: GalleryTrayWork): string | undefined;
+  onSelect?(work: GalleryTrayWork): void;
   onClose(): void;
 };
-export type GalleryShowcaseHandle = { openPhoto(photo: GalleryShowcasePhoto, returnTo: PhotoReturn): boolean };
 
-export function GalleryShowcaseConcept({ products, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel, ref }: {
+export function GalleryShowcaseConcept({ products, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel }: {
   products: Product[];
   catalogUnavailable?: boolean;
   panelOpen?: boolean;
   initialShelf?: { category?: string; position?: string };
   workPreview?: WorkPreview;
   onOpenPanel?: (href: string) => void;
-  ref?: Ref<GalleryShowcaseHandle>;
 }) {
   const router = useRouter();
   const guide = useGalleryRoomGuide();
@@ -82,7 +82,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     const count = entriesByCategory[initialCategory]?.length ?? 0;
     return Number.isInteger(index) && index > 0 && index < count ? { [initialCategory]: index } : {};
   });
-  const [table, setTable] = useState<{ categoryId: CatalogCategoryId; returnTo?: PhotoReturn; fromShelf?: boolean; fromLink?: boolean } | null>(
+  const [table, setTable] = useState<{ categoryId: CatalogCategoryId; fromShelf?: boolean; fromLink?: boolean } | null>(
     () => initialCategory && entriesByCategory[initialCategory]?.length ? { categoryId: initialCategory, fromLink: true } : null,
   );
   const previewEntry = useMemo(() => {
@@ -140,31 +140,20 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
       returnFocus.current?.focus();
       returnFocus.current = null;
     }
-  }, [tableOpen, magazineOpen, panelOpen, previewIdentity]);
+  }, [tableOpen, magazineOpen, panelOpen]);
 
-  function showCategory(id: CatalogCategoryId, trigger?: HTMLElement, returnTo?: PhotoReturn) {
+  function showCategory(id: CatalogCategoryId, trigger?: HTMLElement) {
     if (!entriesByCategory[id]?.length) return;
     const fromShelf = Boolean(trigger?.dataset.standId);
     if (fromShelf) guide.follow("showcase");
     setHoveredShelf(null);
     if (trigger) returnFocus.current = trigger;
-    else if (returnTo && !magazineOpen) returnFocus.current = null;
     setPaperHovered(false);
     setPaperFocused(false);
     setManualWorkTitle("");
-    if (!returnTo) setMagazineOpen(false);
-    setTable({ categoryId: id, returnTo, fromShelf });
+    setMagazineOpen(false);
+    setTable({ categoryId: id, fromShelf });
   }
-
-  useImperativeHandle(ref, () => ({
-    openPhoto(photo, returnTo) {
-      const position = findGalleryShowcasePhoto(entriesByCategory, photo);
-      if (!position) return false;
-      setIndices((current) => ({ ...current, [position.categoryId]: position.index }));
-      showCategory(position.categoryId, undefined, returnTo);
-      return true;
-    },
-  }));
 
   function closeTable() {
     setPreviewPosition(null);
@@ -180,7 +169,6 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
       if (stand) returnFocus.current = document.querySelector(`[data-stand-id="${stand.id}"]`);
     }
     setTable(null);
-    table?.returnTo?.onBack();
   }
 
   function showMagazine(trigger: HTMLElement) {
@@ -235,8 +223,8 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   const trayImage = activeEntry && showcaseEntryTrayImage(activeEntry);
   const linkedProduct = activeEntry?.product;
   const canRequestProduct = linkedProduct?.galleryPlacementVerified === true && Boolean(linkedProduct.standImage);
-  const autoAdvance = !reducedMotion && !previewEntry && !table?.returnTo;
-  const backLabel = (previewEntry ? workPreview?.backLabel : table?.returnTo?.label) ?? "بازگشت به گالری";
+  const autoAdvance = !reducedMotion && !previewEntry;
+  const backLabel = workPreview?.backLabel ?? "بازگشت به گالری";
   const backHref = previewEntry ? workPreview?.backHref : table?.fromLink ? "/" : undefined;
 
   useEffect(() => {
@@ -264,6 +252,10 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     const nextIndex = (activeIndex + step + activeCount) % activeCount;
     const work = activeEntries[nextIndex];
     setManualWorkTitle(work.product?.name ?? work.sample?.title ?? "");
+    if (workPreview?.onSelect) {
+      workPreview.onSelect(work.product ? { product: work.product } : { photo: work.sample });
+      return;
+    }
     if (previewIdentity) {
       setPreviewPosition({ identity: previewIdentity, index: nextIndex });
       return;
@@ -288,8 +280,12 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
 
   function trayArrow(step: number, label: string) {
     if (!activeCategory || activeCount < 2) return null;
-    if (table?.fromLink && !previewEntry) {
-      const href = shelfHref(activeCategory, (activeIndex + step + activeCount) % activeCount);
+    const nextIndex = (activeIndex + step + activeCount) % activeCount;
+    const work = activeEntries[nextIndex];
+    const href = backHref && workPreview?.hrefFor
+      ? workPreview.hrefFor(work.product ? { product: work.product } : { photo: work.sample })
+      : table?.fromLink && !previewEntry ? shelfHref(activeCategory, nextIndex) : undefined;
+    if (href) {
       return <Link href={href} prefetch={false} className={styles.trayArrow} aria-label={label} onNavigate={(event) => { event.preventDefault(); moveSample(step); }}><span aria-hidden="true" /></Link>;
     }
     return <button type="button" className={styles.trayArrow} aria-label={label} onClick={() => moveSample(step)}><span aria-hidden="true" /></button>;
