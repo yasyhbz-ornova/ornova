@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
@@ -12,7 +11,7 @@ import { findGalleryShowcasePhoto, showcaseEntryTrayImage, trayVisibleShowcaseEn
 import type { Product } from "@/lib/constants/products";
 import { OrnovaBrandMark } from "./OrnovaBrandMark";
 import { GalleryRoomGuide, useGalleryRoomGuide, type GalleryGuideStop } from "./GalleryRoomGuide";
-import { GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
+import { galleryAssetOrigin, GalleryPublicImage, GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
 import styles from "./GalleryShowcaseConcept.module.css";
 
 const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-840.webp";
@@ -106,9 +105,13 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   const [paperFocused, setPaperFocused] = useState(false);
   const [manualWorkTitle, setManualWorkTitle] = useState("");
   const [roomArtReady, setRoomArtReady] = useState(false);
+  const [useLocalRoomArt, setUseLocalRoomArt] = useState(false);
+  const roomOrigin = useLocalRoomArt ? "" : galleryAssetOrigin;
   const markRoomArtReady = useCallback((image: HTMLImageElement | null) => {
-    if (image?.complete && image.naturalWidth > 0) setRoomArtReady(true);
-  }, []);
+    if (!image?.complete) return;
+    if (image.naturalWidth > 0) setRoomArtReady(true);
+    else if (roomOrigin) setUseLocalRoomArt(true);
+  }, [roomOrigin]);
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionPreference).matches, () => true);
   const returnFocus = useRef<HTMLElement | null>(null);
   const backToGallery = useRef<HTMLElement | null>(null);
@@ -295,17 +298,18 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     <div className={styles.scene} data-table-open={tableOpen || undefined} data-shelf-approach={(tableOpen && table?.fromShelf && !previewEntry) || undefined}>
       <div className={styles.roomView} data-room-art-ready={roomArtReady || undefined} inert={tableOpen || magazineOpen || panelOpen}>
         <picture>
-          <source media={compactPortraitMedia} type="image/avif" srcSet={`${compactPortraitRoom.avif[0]} 460w, ${compactPortraitRoom.avif[1]} 768w`} sizes={compactPortraitSizes} />
-          <source media={compactPortraitMedia} srcSet={`${compactPortraitRoom.webp[0]} 460w, ${compactPortraitRoom.webp[1]} 768w`} sizes={compactPortraitSizes} />
-          <source media={portraitMedia} type="image/avif" srcSet={`${portraitRoom.avif[0]} 460w, ${portraitRoom.avif[1]} 768w`} sizes={portraitSizes} />
-          <source media={portraitMedia} srcSet={`${portraitRoom.webp[0]} 460w, ${portraitRoom.webp[1]} 768w`} sizes={portraitSizes} />
-          <source media="(max-width: 700px)" srcSet={roomSmall} />
+          <source media={compactPortraitMedia} type="image/avif" srcSet={`${roomOrigin}${compactPortraitRoom.avif[0]} 460w, ${roomOrigin}${compactPortraitRoom.avif[1]} 768w`} sizes={compactPortraitSizes} />
+          <source media={compactPortraitMedia} srcSet={`${roomOrigin}${compactPortraitRoom.webp[0]} 460w, ${roomOrigin}${compactPortraitRoom.webp[1]} 768w`} sizes={compactPortraitSizes} />
+          <source media={portraitMedia} type="image/avif" srcSet={`${roomOrigin}${portraitRoom.avif[0]} 460w, ${roomOrigin}${portraitRoom.avif[1]} 768w`} sizes={portraitSizes} />
+          <source media={portraitMedia} srcSet={`${roomOrigin}${portraitRoom.webp[0]} 460w, ${roomOrigin}${portraitRoom.webp[1]} 768w`} sizes={portraitSizes} />
+          <source media="(max-width: 700px)" srcSet={roomOrigin + roomSmall} />
           <img
             ref={markRoomArtReady}
             onLoad={(event) => markRoomArtReady(event.currentTarget)}
+            onError={() => { if (roomOrigin) setUseLocalRoomArt(true); }}
             className={styles.architecture}
-            src={roomLarge}
-            srcSet={`${roomMedium} 1280w, ${roomLarge} 1672w`}
+            src={roomOrigin + roomLarge}
+            srcSet={`${roomOrigin}${roomMedium} 1280w, ${roomOrigin}${roomLarge} 1672w`}
             sizes="100vw"
             width={1672}
             height={942}
@@ -370,13 +374,14 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               }}
             >
               <span className={styles.shelfGlow} aria-hidden="true" />
-              {!!count && <Image
+              {!!count && <GalleryPublicImage
                 className={styles.shelfWork}
                 data-showcase-work={stand.categoryId}
                 src={`/images/ornova/gallery/review/sculpture-work-${stand.categoryId}.webp`}
                 width={180}
                 height={180}
                 loading="eager"
+                fetchPriority="low"
                 unoptimized
                 alt=""
               />}
@@ -409,10 +414,10 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               <div key={linkedProduct?.slug ?? activeSample?.number} className={styles.tableProduct}>
                 {linkedProduct && trayImage
                   ? <div className={styles.catalogCutout} data-table-product={linkedProduct.slug}>
-                      <Image src={trayImage} alt={linkedProduct.name} fill sizes="(max-width: 700px) 220px, 352px" loading="eager" unoptimized />
+                      <GalleryPublicImage src={trayImage} alt={linkedProduct.name} fill sizes="(max-width: 700px) 220px, 352px" loading="eager" unoptimized />
                     </div>
                   : activeSample && trayImage && <div className={styles.archiveCutout} data-gallery-product-number={activeSample.number} data-tray-cutout>
-                        <Image src={trayImage} alt={activeSample.title} fill sizes="(max-width: 700px) 240px, 384px" loading="eager" unoptimized />
+                        <GalleryPublicImage src={trayImage} alt={activeSample.title} fill sizes="(max-width: 700px) 240px, 384px" loading="eager" unoptimized />
                       </div>}
               </div>
             </div>

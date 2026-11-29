@@ -384,6 +384,23 @@ test("keyboard tray navigation announces the chosen work without announcing auto
   await expect(status).toBeEmpty();
 });
 
+test("the camera reaches the tray in one short motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.locator("[data-room-art-ready]").waitFor();
+  await page.getByRole("link", { name: "نمایش انگشتر روی میز", exact: true }).click();
+  const table = page.getByRole("region", { name: "نمای نزدیک میز و سینی" });
+  await expect(table).toBeVisible();
+  const animation = await table.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { name: style.animationName, totalMs: 1000 * (parseFloat(style.animationDuration) + parseFloat(style.animationDelay)) };
+  });
+  expect(animation.name).not.toBe("none");
+  expect(animation.totalMs).toBeLessThanOrEqual(750);
+  await expect(tray(page).getByRole("heading", { level: 1 })).toBeVisible();
+});
+
 test("mobile tray and cashier retain their layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

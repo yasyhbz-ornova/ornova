@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Image, { type ImageProps } from "next/image";
+import { useState } from "react";
 import { displayDossierField, incompleteDossierFields, type DossierFieldId } from "@/lib/catalog/dossier-fields";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import styles from "./GalleryShowcaseConcept.module.css";
@@ -10,15 +11,26 @@ const portraitTrayWebpSmall = "/images/ornova/gallery/review/ornova-velvet-tray-
 const portraitTrayWebpLarge = "/images/ornova/gallery/review/ornova-velvet-tray-mobile-v3-768.webp";
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
 
+export const galleryAssetOrigin = process.env.NEXT_PUBLIC_ORNOVA_GALLERY_ASSET_ORIGIN ?? "";
+
+export function GalleryPublicImage({ src, alt, onError, ...props }: ImageProps & { src: string }) {
+  const [failedSource, setFailedSource] = useState<string>();
+  const useAssetOrigin = galleryAssetOrigin && /^\/images\/ornova\/gallery\//.test(src) && failedSource !== src;
+  return <Image {...props} alt={alt} src={useAssetOrigin ? galleryAssetOrigin + src : src}
+    onError={useAssetOrigin ? () => setFailedSource(src) : onError} />;
+}
+
 export function GalleryTrayBackdrop({ layout = "responsive" }: { layout?: "responsive" | "phone" | "desktop" }) {
+  const [useLocalAsset, setUseLocalAsset] = useState(false);
+  const origin = layout === "responsive" && !useLocalAsset ? galleryAssetOrigin : "";
   const media = layout === "responsive" ? portraitMedia : undefined;
   const sizes = layout === "phone" ? "390px" : "100vw";
   return <picture className={styles.seatedPicture}>
     {layout !== "desktop" && <>
-      <source media={media} type="image/avif" srcSet={`${portraitTrayAvifSmall} 460w, ${portraitTrayAvifLarge} 768w`} sizes={sizes} />
-      <source media={media} srcSet={`${portraitTrayWebpSmall} 460w, ${portraitTrayWebpLarge} 768w`} sizes={sizes} />
+      <source media={media} type="image/avif" srcSet={`${origin}${portraitTrayAvifSmall} 460w, ${origin}${portraitTrayAvifLarge} 768w`} sizes={sizes} />
+      <source media={media} srcSet={`${origin}${portraitTrayWebpSmall} 460w, ${origin}${portraitTrayWebpLarge} 768w`} sizes={sizes} />
     </>}
-    <Image className={styles.architecture} src={layout === "phone" ? portraitTrayWebpSmall : desktopTray} alt="" fill sizes={sizes} unoptimized loading="eager" />
+    <Image className={styles.architecture} src={origin + (layout === "phone" ? portraitTrayWebpSmall : desktopTray)} alt="" fill sizes={sizes} unoptimized loading="eager" fetchPriority={layout === "responsive" ? "high" : undefined} onError={origin ? () => setUseLocalAsset(true) : undefined} />
   </picture>;
 }
 
