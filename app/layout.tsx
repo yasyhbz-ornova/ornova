@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { getSiteOrigin } from "@/lib/seo/gallery-search";
 import localFont from "next/font/local";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -27,7 +28,7 @@ const displayFont = localFont({ src: "./fonts/Gandom.woff2", variable: "--font-o
 export const metadata: Metadata = {
   title: "Ornova by Yas",
   description: "خانه‌ای آرام برای جواهرات نقره با طراحی دیجیتال",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://ornova.ir"),
+  metadataBase: new URL(getSiteOrigin()),
   robots: { index: true, follow: true },
 };
 

@@ -9,6 +9,7 @@ import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
 import { GalleryShowcaseConcept, type GalleryTrayWork } from "./GalleryShowcaseConcept";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
+import { GalleryPhoneNotebook } from "./GalleryPhoneNotebook";
 import { findGalleryShowcasePhoto, galleryRoomSamples, galleryRoomSamplesByCategory, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import { galleryTrayWorkImage } from "@/lib/constants/gallery-tray-cutouts";
 import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
@@ -31,7 +32,6 @@ const GalleryCashierReceipts = dynamic(() => import("@/components/commerce/Galle
 const GalleryAccountPanel = dynamic(() => import("@/components/ornova/GalleryAccountPanel").then((mod) => mod.GalleryAccountPanel), { loading: LoadingLeaf });
 const GalleryGuidePanel = dynamic(() => import("@/components/ornova/GalleryGuidePanel").then((mod) => mod.GalleryGuidePanel), { loading: LoadingLeaf });
 const GalleryLibraryPanel = dynamic(() => import("@/components/ornova/GalleryLibraryPanel").then((mod) => mod.GalleryLibraryPanel), { loading: LoadingLeaf });
-const GalleryPhoneNotebook = dynamic(() => import("@/components/ornova/GalleryPhoneNotebook").then((mod) => mod.GalleryPhoneNotebook), { loading: LoadingLeaf });
 const DesignStudio = dynamic(() => import("@/components/studio/DesignStudio").then((mod) => mod.DesignStudio), { loading: LoadingLeaf });
 
 const number = new Intl.NumberFormat("fa-IR");
@@ -183,7 +183,8 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const returnDrawerFocusId = useRef<string | undefined>(undefined);
   const [sizeGuideFromBuilder, setSizeGuideFromBuilder] = useState(false);
-  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialLocation?.panel === "magazine" ? "magazine" : null);
+  const initialPanel = initialLocation?.panel;
+  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" ? initialPanel : null);
   const chapter = useSyncExternalStore(subscribeToGalleryPanel, getMagazineChapterSnapshot, () => magazineChapter(initialLocation));
   const linkedTrayKey = useSyncExternalStore(subscribeToGalleryPanel, getGalleryTraySnapshot, () => trayKey(initialLocation));
   const linkedMonth = useSyncExternalStore(subscribeToGalleryPanel, getGalleryMonthSnapshot, () => initialLocation?.month ?? null);
@@ -262,7 +263,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const availableTypes = category?.types.filter((type) => categoryProducts.some((product) => product.subtypeId === type.id)) ?? [];
   const filteredProducts = subtypeId ? categoryProducts.filter((product) => product.subtypeId === subtypeId) : categoryProducts;
   const archiveWorks = category && !subtypeId ? (galleryRoomSamplesByCategory[category.id] ?? []).flatMap((photo) =>
-    photo.trayImage && !findGalleryProduct(products, photo) ? [{ photo, image: photo.trayImage }] : [],
+    photo.trayImage && !findGalleryProduct(products, photo) ? [{ photo, image: galleryTrayWorkImage(photo.trayImage) }] : [],
   ) : [];
   const chapterStandImage = filteredProducts[0]?.standImage;
   const chapterImage = chapterStandImage ? galleryTrayWorkImage(chapterStandImage) : archiveWorks[0]?.image;

@@ -40,7 +40,7 @@ export function GalleryEnvelope({ children, footer }: { children: ReactNode; foo
         <span className={styles.photo} aria-hidden="true" />
         <span className={styles.action}>{open ? "بستن پاکت صندوق" : "بازکردن پاکت صندوق"}</span>
       </button>
-      <div id={controlsId} className={styles.reveal} inert={!open}>
+      <div id={controlsId} className={styles.reveal} inert={!open} aria-hidden={!open || undefined}>
         <div className={styles.track}>
           <div className={styles.paper}>{children}</div>
         </div>

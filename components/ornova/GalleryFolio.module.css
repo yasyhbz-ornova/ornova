@@ -1,0 +1,75 @@
+@font-face {
+  font-family: "Ornova Nastaliq";
+  src: url("../../app/fonts/NotoNastaliqUrdu-arabic-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.stage {
+  min-height: min(100svh, 68rem);
+  padding: clamp(1rem, 4vw, 4rem) clamp(.75rem, 4vw, 2rem);
+  color: #42352a;
+  background:
+    linear-gradient(130deg, #291d18a8, #32261968),
+    url("/images/ornova/gallery/review/ornova-sculpture-room-1280.webp") center top / cover no-repeat,
+    #443127;
+}
+.paper {
+  width: min(100%, 54rem);
+  margin-inline: auto;
+  padding: 0 clamp(.9rem, 4vw, 3.25rem) clamp(1.15rem, 4vw, 2.7rem);
+  border: 1px solid #ad8e72;
+  border-radius: .35rem .65rem .5rem .38rem;
+  background:
+    linear-gradient(270deg, #7c624830, transparent 6%, transparent 96%, #a1784e20),
+    url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover,
+    #f2e7ce;
+  box-shadow: 0 2px #e5d5bd, 0 4px #a88b74, 0 6px #cdb699, 0 20px 54px #21171195;
+}
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  min-height: 56px;
+  border-bottom: 1px solid #ad9376;
+}
+.toolbar a, .links a { display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; color: #334d62; font-size: .81rem; text-underline-offset: .24em; }
+.toolbar a:hover, .links a:hover { text-decoration: underline; }
+.symbol { display: block; width: 1.35rem; color: #364c61; }
+.heading { margin: .7rem 0 1rem; border-bottom: 3px double #a48970; }
+.heading h1 { margin: 0; font-family: "Ornova Nastaliq", var(--font-ornova-display), serif; font-size: clamp(1.55rem, 6vw, 2.65rem); font-weight: 400; line-height: 1.9; overflow-wrap: anywhere; }
+.heading p { max-width: 62ch; margin: .25rem 0 .7rem; font-size: .88rem; line-height: 1.95; }
+.index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.4rem; margin: 0; padding: 0; list-style: none; }
+.index li { min-width: 0; border-bottom: 1px solid #b49a7e; }
+.entry { display: grid; align-items: center; gap: .7rem; min-height: 64px; padding: .6rem .17rem; color: inherit; text-decoration: none; }
+.entry:hover { background: #946d4120; }
+.entry:has(.thumbnail) { grid-template-columns: 76px minmax(0, 1fr); }
+.entry h2, .text h2 { margin: 0; font-family: "Ornova Nastaliq", var(--font-ornova-display), serif; font-size: 1.05rem; font-weight: 400; line-height: 1.85; }
+.entry small, .entry p { display: block; margin: .12rem 0 0; color: #5d4b3a; font-size: .79rem; line-height: 1.75; }
+.thumbnail { position: relative; width: 76px; height: 67px; }
+.thumbnail img { object-fit: contain; filter: drop-shadow(1px 2px 2px #624c3d69); }
+.text section { padding: .65rem 0; border-bottom: 1px solid #ad937694; }
+.text p, .status { max-width: 66ch; margin-block: .35rem .45rem; font-size: .9rem; line-height: 2; }
+.links { display: flex; flex-wrap: wrap; gap: .05rem 1.2rem; padding-top: .6rem; }
+.links a { text-decoration: underline; }
+.detail { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); align-items: start; gap: clamp(.95rem, 4vw, 2rem); }
+.photo { position: relative; display: grid; place-items: center; min-height: 15rem; margin: 0; padding: 1.15rem; border: 1px solid #17283b; border-radius: .45rem; background: radial-gradient(ellipse at center, #23446a, #102641); }
+.photo img { width: 100%; height: auto; max-height: 25rem; object-fit: contain; filter: drop-shadow(0 4px 6px #020d1bac); }
+.annotations { margin: 0; font-size: .86rem; line-height: 1.8; }
+.annotations > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid #b29b81; }
+.annotations dd { margin: 0; text-align: end; }
+.detail p { margin: 0 0 .6rem; line-height: 1.95; font-size: .88rem; }
+.privateEntry { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: .65rem; align-items: start; padding: .75rem .1rem; }
+.privateEntry h2 { margin: 0; font-size: .86rem; line-height: 1.8; }
+.privateEntry p { margin: .24rem 0 0; font-size: .75rem; line-height: 1.8; overflow-wrap: anywhere; }
+.privateEntry .thumbnail img { filter: none; }
+@media (max-width: 650px) {
+  .stage {
+    background-image:
+      linear-gradient(130deg, #291d1890, #32261972),
+      url("/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-768.webp");
+  }
+  .index, .detail { grid-template-columns: minmax(0, 1fr); }
+  .photo { min-height: 13.25rem; }
+}

@@ -29,9 +29,10 @@ const productRecords: Product[] = [
     category: "انگشتر",
     categoryId: "rings",
     image: "/images/ornova/lajvard-shab-01.jpg",
-    standImage: "/images/ornova/gallery/products/lajvard-shab-stand-cutout-preview-v1.webp",
+    standImage: "/images/ornova/gallery/tray-cutouts/15-f1e14d13.webp",
     galleryPlacementVerified: true,
     gallery: [
+      { src: "/images/ornova/gallery/final-renders/15-f1e14d13.webp", alt: "انگشتر لاجورد شب روی استند آبی، اثر ۱۵" },
       { src: "/images/ornova/lajvard-shab-01.jpg", alt: "انگشتر لاجورد شب روی دست" },
       { src: "/images/ornova/lajvard-shab-02.png", alt: "نمایی دیگر از انگشتر لاجورد شب روی دست" },
       { src: "/images/ornova/lajvard-shab-03.png", alt: "نمای نزدیک انگشتر لاجورد شب" },

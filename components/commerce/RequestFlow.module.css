@@ -3,6 +3,33 @@
 .surface[data-register="true"] .basketLayout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .surface[data-register="true"] .summary { position: static; }
 .registerReceipt { position: relative; margin: 0; padding: 1.25rem clamp(1rem, 4vw, 2.25rem) 1.4rem; color: #3e362c; background: url("/images/ornova/gallery/review/ornova-receipt-stock-photo-v2.webp") center / 100% 100% no-repeat; }
+.emptyRegisterNote {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .15rem;
+  min-height: 7rem;
+  padding-block: 1rem 1.25rem;
+  text-align: center;
+}
+.emptyRegisterNote h2 {
+  margin: 0;
+  font-family: "Ornova Nastaliq", var(--font-display), serif;
+  font-size: clamp(1.05rem, 4vw, 1.55rem);
+  font-weight: 400;
+  line-height: 1.95;
+}
+.emptyRegisterNote :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  color: #354a59;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: .28em;
+}
+.emptyRegisterNote :is(button, a):focus-visible { outline: 2px solid #526b7e; outline-offset: 2px; }
 .registerHead, .receiptTitle, .receiptLines > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .registerHead { padding-bottom: .85rem; border-bottom: 1px solid #cfc3b0; color: #596a77; font-size: .7rem; letter-spacing: .04em; }
 .registerHead span:last-child { font-family: Georgia, serif; font-size: .88rem; letter-spacing: .16em; }

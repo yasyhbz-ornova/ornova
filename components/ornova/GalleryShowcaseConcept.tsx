@@ -7,11 +7,12 @@ import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
 import { findBirthMonth, findGalleryBirthMonth } from "@/lib/constants/collections";
 import { galleryRoomStands } from "@/lib/constants/gallery-room";
-import { findGalleryShowcasePhoto, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
+import { findGalleryShowcasePhoto, showcaseEntryTrayImage, showcaseInspectionPhotos, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import type { Product } from "@/lib/constants/products";
 import { OrnovaBrandMark } from "./OrnovaBrandMark";
 import { GalleryRoomGuide, useGalleryRoomGuide, type GalleryGuideStop } from "./GalleryRoomGuide";
 import { galleryAssetOrigin, GalleryPublicImage, GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
+import { GalleryWorkInspection } from "./GalleryWorkInspection";
 import styles from "./GalleryShowcaseConcept.module.css";
 
 const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-840.webp";
@@ -32,16 +33,17 @@ const compactPortraitSizes = "(max-aspect-ratio: 467/842) 55.46vh, 100vw";
 
 // Positions follow the glass dividers and mount surfaces in the two room photographs.
 const shelves = [
-  { top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 67, portraitWorkX: 62, workY: 42, portraitWorkY: 36, workWidth: 24, workHeight: 37, angle: -8 },
-  { top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 51, portraitWorkX: 48, workY: 62, portraitWorkY: 61, workWidth: 33, workHeight: 63, angle: 65 },
-  { top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 59, portraitWorkX: 50, workY: 56, portraitWorkY: 57, workWidth: 23, workHeight: 34, angle: 0 },
-  { top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 52, portraitWorkX: 49, workY: 62, portraitWorkY: 56, workWidth: 48, workHeight: 64, angle: 0 },
-  { top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 59, portraitWorkX: 51, workY: 55, portraitWorkY: 58, workWidth: 27, workHeight: 57, angle: 0 },
-  { top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 52, portraitWorkX: 52, workY: 48, portraitWorkY: 57, workWidth: 42, workHeight: 46, angle: -3 },
+  { number: "15", top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 65, portraitWorkX: 62, workY: 46, portraitWorkY: 39, workWidth: 24, workHeight: 40, angle: -8 },
+  { number: "07", top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 52, portraitWorkX: 49, workY: 61, portraitWorkY: 60, workWidth: 34, workHeight: 62, angle: 62 },
+  { number: "22", top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 59, portraitWorkX: 54, workY: 59, portraitWorkY: 66, workWidth: 13, workHeight: 19, angle: 0 },
+  { number: "40", top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 52, portraitWorkX: 50, workY: 62, portraitWorkY: 58, workWidth: 48, workHeight: 62, angle: 0 },
+  { number: "25", top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 58, portraitWorkX: 51, workY: 53, portraitWorkY: 56, workWidth: 27, workHeight: 57, angle: 0 },
+  { number: "45", top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 52, portraitWorkX: 52, workY: 49, portraitWorkY: 57, workWidth: 43, workHeight: 49, angle: -3 },
 ] as const;
 const number = new Intl.NumberFormat("fa-IR");
 const motionPreference = "(prefers-reduced-motion: reduce)";
 const workInterval = 12_000;
+const fibonacciNameplateWorks = new Set(["08", "09", "23", "24", "25", "26", "27", "28", "29", "30", "31"]);
 
 function shelfHref(categoryId: CatalogCategoryId, index = 0) {
   return `/?galleryPanel=tray&category=${encodeURIComponent(categoryId)}${index ? `&position=${index}` : ""}`;
@@ -101,6 +103,10 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   const [hoveredShelf, setHoveredShelf] = useState<string | null>(null);
   const [focusedShelf, setFocusedShelf] = useState<string | null>(null);
   const [dismissedTooltip, setDismissedTooltip] = useState<string | null>(null);
+  const swipeClickUntil = useRef(0);
+  const [workHovered, setWorkHovered] = useState(false);
+  const [workFocused, setWorkFocused] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [paperHovered, setPaperHovered] = useState(false);
   const [paperFocused, setPaperFocused] = useState(false);
   const [manualWorkTitle, setManualWorkTitle] = useState("");
@@ -115,6 +121,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionPreference).matches, () => true);
   const returnFocus = useRef<HTMLElement | null>(null);
   const backToGallery = useRef<HTMLElement | null>(null);
+  const backTouchStart = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const setBackToGallery = useCallback((element: HTMLElement | null) => { backToGallery.current = element; }, []);
   const roomBook = useRef<HTMLAnchorElement>(null);
   const closeMagazine = useRef<HTMLButtonElement>(null);
@@ -145,12 +152,15 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     }
   }, [tableOpen, magazineOpen, panelOpen]);
 
-  function showCategory(id: CatalogCategoryId, trigger?: HTMLElement) {
+  function showCategory(id: CatalogCategoryId, trigger?: HTMLElement, position?: number) {
     if (!entriesByCategory[id]?.length) return;
     const fromShelf = Boolean(trigger?.dataset.standId);
     if (fromShelf) guide.follow("showcase");
+    if (position !== undefined) setIndices((previous) => ({ ...previous, [id]: position }));
     setHoveredShelf(null);
     if (trigger) returnFocus.current = trigger;
+    setWorkHovered(false);
+    setWorkFocused(false);
     setPaperHovered(false);
     setPaperFocused(false);
     setManualWorkTitle("");
@@ -161,6 +171,10 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   function closeTable() {
     setPreviewPosition(null);
     swipeStart.current = null;
+    swipeClickUntil.current = 0;
+    setWorkHovered(false);
+    setWorkFocused(false);
+    setPhotoOpen(false);
     if (previewEntry && workPreview) {
       workPreview.onClose();
       if (!table && !workPreview.backLabel) window.requestAnimationFrame(() => roomBook.current?.focus());
@@ -197,6 +211,24 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     }
   }
 
+  const backTouchHandlers = {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      if (event.pointerType === "touch" && event.isPrimary) {
+        backTouchStart.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+      }
+    },
+    onPointerCancel() {
+      backTouchStart.current = null;
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      const start = backTouchStart.current;
+      backTouchStart.current = null;
+      if (start?.pointerId !== event.pointerId || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 12) return;
+      event.preventDefault();
+      event.currentTarget.click();
+    },
+  };
+
   function openBasket() {
     if (onOpenPanel) onOpenPanel("/?galleryPanel=basket");
     else router.push("/?galleryPanel=basket");
@@ -225,13 +257,18 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
   const activeSample = activeEntry?.sample;
   const trayImage = activeEntry && showcaseEntryTrayImage(activeEntry);
   const linkedProduct = activeEntry?.product;
+  const workName = linkedProduct?.name ?? activeSample?.title;
+  const workPhotos = activeEntry ? showcaseInspectionPhotos(activeEntry) : [];
+  const fibonacciPhotoSize = activeSample?.categoryId === "pendants" && fibonacciNameplateWorks.has(activeSample.number)
+    ? activeSample.image
+    : undefined;
   const canRequestProduct = linkedProduct?.galleryPlacementVerified === true && Boolean(linkedProduct.standImage);
   const autoAdvance = !reducedMotion && !previewEntry;
   const backLabel = workPreview?.backLabel ?? "بازگشت به گالری";
   const backHref = previewEntry ? workPreview?.backHref : table?.fromLink ? "/" : undefined;
 
   useEffect(() => {
-    if (!activeCategory || activeCount < 2 || !autoAdvance || panelOpen || paperHovered || paperFocused) return;
+    if (!activeCategory || activeCount < 2 || !autoAdvance || panelOpen || paperHovered || paperFocused || workHovered || workFocused || photoOpen) return;
     const category = activeCategory;
     let timer: number;
     function schedule() {
@@ -248,12 +285,13 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [activeCategory, activeCount, activeIndex, autoAdvance, panelOpen, paperHovered, paperFocused]);
+  }, [activeCategory, activeCount, activeIndex, autoAdvance, panelOpen, paperHovered, paperFocused, workHovered, workFocused, photoOpen]);
 
   const moveSample = (step: number) => {
     if (!activeCategory || activeCount < 2) return;
     const nextIndex = (activeIndex + step + activeCount) % activeCount;
     const work = activeEntries[nextIndex];
+    setWorkHovered(false);
     setManualWorkTitle(work.product?.name ?? work.sample?.title ?? "");
     if (workPreview?.onSelect) {
       workPreview.onSelect(work.product ? { product: work.product } : { photo: work.sample });
@@ -269,6 +307,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (activeCount < 2 || event.pointerType !== "touch" || !event.isPrimary) return;
+    swipeClickUntil.current = 0;
     swipeStart.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   }
 
@@ -278,7 +317,10 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
     swipeStart.current = null;
     const x = event.clientX - start.x;
     const y = event.clientY - start.y;
-    if (Math.abs(x) >= 40 && Math.abs(y) <= Math.abs(x) * .65) moveSample(x < 0 ? 1 : -1);
+    if (Math.abs(x) >= 40 && Math.abs(y) <= Math.abs(x) * .65) {
+      swipeClickUntil.current = performance.now() + 350;
+      moveSample(x < 0 ? 1 : -1);
+    }
   }
 
   function trayArrow(step: number, label: string) {
@@ -322,7 +364,11 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
       </Link>
       {galleryRoomStands.map((stand, index) => {
         const tier = shelves[index];
-        const count = entriesByCategory[stand.categoryId]?.length ?? 0;
+        const entries = entriesByCategory[stand.categoryId] ?? [];
+        const count = entries.length;
+        const mountedIndex = entries.findIndex(({ sample }) => sample?.number === tier.number);
+        const mounted = entries[mountedIndex];
+        const mountedName = mounted?.product?.name ?? mounted?.sample?.title;
         const tooltip = `${tooltipPrefix}-${stand.id}`;
         return (
           <div
@@ -356,7 +402,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
             <a
               className={styles.shelfTrigger}
               data-guide-current={visibleGuideStop === "showcase" || undefined}
-              href={count ? shelfHref(stand.categoryId) : undefined}
+              href={count ? shelfHref(stand.categoryId, Math.max(0, mountedIndex)) : undefined}
               data-stand-id={stand.id}
               aria-disabled={!count || undefined}
               aria-label={count ? `نمایش ${stand.label} روی میز` : stand.label}
@@ -370,11 +416,11 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               onClick={(event) => {
                 if (!count || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                showCategory(stand.categoryId, event.currentTarget);
+                showCategory(stand.categoryId, event.currentTarget, mountedIndex >= 0 ? mountedIndex : undefined);
               }}
             >
               <span className={styles.shelfGlow} aria-hidden="true" />
-              {!!count && <GalleryPublicImage
+              {mounted && <GalleryPublicImage
                 className={styles.shelfWork}
                 data-showcase-work={stand.categoryId}
                 src={`/images/ornova/gallery/review/sculpture-work-${stand.categoryId}.webp`}
@@ -383,7 +429,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
                 loading="eager"
                 fetchPriority="low"
                 unoptimized
-                alt=""
+                alt={mountedName ?? ""}
               />}
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
@@ -400,25 +446,34 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
       }} aria-label="باز کردن کتاب فهرست همهٔ آثار" />
       <Link {...panelLink("/?galleryPanel=phone", "phone")} className={styles.phone} data-guide-current={visibleGuideStop === "phone" || undefined} aria-label="ارتباط با اُرنوا از تلفن گالری" />
       <Link {...panelLink("/?galleryPanel=basket", "cashier")} className={styles.register} data-guide-current={visibleGuideStop === "cashier" || undefined} aria-label="باز کردن صندوق درخواست‌ها" />
+      <GalleryPublicImage className={styles.cashierNotebook} src="/images/ornova/gallery/review/ornova-cashier-notebook-v1.webp"
+        alt="" width={192} height={98} unoptimized fetchPriority="low" />
       {!tableOpen && !magazineOpen && !panelOpen && <GalleryRoomGuide step={guide.step} />}
       </div>
       <section className={`${styles.tableView} ${styles.trayViewport}`} inert={!tableOpen || panelOpen} aria-hidden={!tableOpen || panelOpen || undefined} aria-label="نمای نزدیک میز و سینی">
         {tableOpen && <GalleryTrayBackdrop />}
         {tableOpen && <>
           {backHref
-            ? <Link ref={setBackToGallery} href={backHref} prefetch={false} className={styles.backToGallery} aria-label={backLabel} title={backLabel} onNavigate={(event) => { event.preventDefault(); closeTable(); }}><span aria-hidden="true">←</span></Link>
-            : <button ref={setBackToGallery} type="button" className={styles.backToGallery} aria-label={backLabel} title={backLabel} onClick={closeTable}><span aria-hidden="true">←</span></button>}
+            ? <Link {...backTouchHandlers} ref={setBackToGallery} href={backHref} prefetch={false} className={styles.backToGallery} aria-label={backLabel} title={backLabel} onNavigate={(event) => { event.preventDefault(); closeTable(); }}><span aria-hidden="true">←</span></Link>
+            : <button {...backTouchHandlers} ref={setBackToGallery} type="button" className={styles.backToGallery} aria-label={backLabel} title={backLabel} onClick={closeTable}><span aria-hidden="true">←</span></button>}
           {activeEntry && <><div className={styles.tableComposition} role="group" aria-label="سینی مخمل آبی افغانی">
             {autoAdvance && <span role="status" className="sr-only">{manualWorkTitle}</span>}
             <div className={styles.tableDisplay} data-tray-category={activeCategory} onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
-              <div key={linkedProduct?.slug ?? activeSample?.number} className={styles.tableProduct}>
-                {linkedProduct && trayImage
-                  ? <div className={styles.catalogCutout} data-table-product={linkedProduct.slug}>
-                      <GalleryPublicImage src={trayImage} alt={linkedProduct.name} fill sizes="(max-width: 700px) 220px, 352px" loading="eager" unoptimized />
-                    </div>
-                  : activeSample && trayImage && <div className={styles.archiveCutout} data-gallery-product-number={activeSample.number} data-tray-cutout>
-                        <GalleryPublicImage src={trayImage} alt={activeSample.title} fill sizes="(max-width: 700px) 240px, 384px" loading="eager" unoptimized />
-                      </div>}
+              <div className={styles.tableProduct}
+                onFocus={() => setWorkFocused(true)}
+                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setWorkFocused(false); }}
+              >
+                {trayImage && workPhotos.length > 0 && workName && <div
+                  key={linkedProduct?.slug ?? activeSample?.number}
+                  className={linkedProduct ? styles.catalogCutout : styles.archiveCutout}
+                  data-table-product={linkedProduct?.slug}
+                  data-gallery-product-number={activeSample?.number}
+                  data-tray-cutout={linkedProduct ? undefined : true}
+                >
+                  <GalleryWorkInspection name={workName} trayImage={trayImage} photos={workPhotos} fibonacciPhotoSize={fibonacciPhotoSize}
+                    blockClick={() => performance.now() < swipeClickUntil.current}
+                    onHoverChange={setWorkHovered} onOpenChange={setPhotoOpen} />
+                </div>}
               </div>
             </div>
             <div

@@ -13,10 +13,10 @@ const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
 
 export const galleryAssetOrigin = process.env.NEXT_PUBLIC_ORNOVA_GALLERY_ASSET_ORIGIN ?? "";
 
-export function GalleryPublicImage({ src, alt, onError, ...props }: ImageProps & { src: string }) {
+export function GalleryPublicImage({ src, alt, onError, unoptimized, ...props }: ImageProps & { src: string }) {
   const [failedSource, setFailedSource] = useState<string>();
   const useAssetOrigin = galleryAssetOrigin && /^\/images\/ornova\/gallery\//.test(src) && failedSource !== src;
-  return <Image {...props} alt={alt} src={useAssetOrigin ? galleryAssetOrigin + src : src}
+  return <Image {...props} alt={alt} src={useAssetOrigin ? galleryAssetOrigin + src : src} unoptimized={unoptimized || Boolean(useAssetOrigin)}
     onError={useAssetOrigin ? () => setFailedSource(src) : onError} />;
 }
 

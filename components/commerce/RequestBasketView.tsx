@@ -54,7 +54,20 @@ export function RequestBasketView({ galleryMode = false, products = [], onBrowse
   const basketLabel = galleryMode ? "صندوق درخواست" : "سبد درخواست";
   function changed(success: boolean, message = galleryMode ? "تغییر انتخاب در صندوق ذخیره نشد؛ انتخاب‌های فعلی را دوباره بررسی کن." : "تغییر در سبد ذخیره نشد؛ انتخاب‌های فعلی را دوباره بررسی کن.") { setOperationError(success ? "" : message); }
 
-  const cashierReceipt = galleryMode && <GalleryEnvelope><section className={styles.registerReceipt} aria-label="رسید موقت صندوق اُرنوا">
+  if (galleryMode && review?.valid && items.length === 0) {
+    return <div data-register-empty>
+      <GalleryEnvelope>
+        <section className={`${styles.registerReceipt} ${styles.emptyRegisterNote}`} aria-labelledby="empty-cashier-note">
+          <h2 id="empty-cashier-note">صندوق درخواست خالی است.</h2>
+          {onBrowseCatalog
+            ? <button type="button" onClick={onBrowseCatalog}>دیدن آثار در مجله <span aria-hidden="true">←</span></button>
+            : <Link href="/shop">دیدن قطعات <span aria-hidden="true">←</span></Link>}
+        </section>
+      </GalleryEnvelope>
+    </div>;
+  }
+
+  const cashierReceipt = galleryMode && items.length > 0 && <GalleryEnvelope><section className={styles.registerReceipt} aria-label="رسید موقت صندوق اُرنوا">
     <div className={styles.registerHead}><span>صندوق گالری</span><span lang="en" dir="ltr">Ornova by Yas</span></div>
     <div className={styles.receiptTitle}><h2>رسید انتخاب‌ها</h2><span>پیش‌نویس درخواست</span></div>
     {items.length > 0 && <ol className={styles.receiptItems} aria-label="ریز انتخاب‌های رسید">
@@ -78,7 +91,6 @@ export function RequestBasketView({ galleryMode = false, products = [], onBrowse
 
   if (!review || !review.valid || items.length === 0) {
     return <div className={`${styles.surface} ${styles.empty}`} data-register={galleryMode ? "true" : undefined} aria-busy={!review}>
-      {cashierReceipt}
       <p className={styles.label}>{basketLabel}</p>
       <h1>{!review ? (galleryMode ? "رسید در حال آماده‌شدن" : "انتخاب‌های تو") : !review.valid ? `${galleryMode ? "اطلاعات صندوق" : "سبد"} کامل خوانده نشد.` : `${basketLabel} خالی است.`}</h1>
       <p role={!review ? "status" : !review.valid ? "alert" : undefined}>{!review ? "در حال خواندن انتخاب‌های همین مرورگر…" : !review.valid ? `${galleryMode ? "اطلاعات صندوق" : "دادهٔ سبد"} در این مرورگر کامل خوانده نشد. برای ادامه، دسترسی به ذخیره‌سازی مرورگر را بررسی و صفحه را دوباره باز کن.` : "از میان قطعات بگرد؛ هر انتخاب با سایز و جزئیات دلخواهت اینجا می‌ماند."}</p>

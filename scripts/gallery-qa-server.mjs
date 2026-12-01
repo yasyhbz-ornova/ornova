@@ -28,6 +28,12 @@ const weightAtlas = {
   }],
 };
 
+const artworkAtlas = [{
+  reference: "L", title: "پروندهٔ آزمایشی دفتر فنی", grams: 6.37, designerReviewed: false,
+  image: "/images/ornova/gallery/products/lajvard-shab-stand-cutout-preview-v1.webp",
+  dimensions: "12 × 20", form: "فرم آزمایشی",
+}];
+
 // The test process is isolated from the configured Supabase project and accepts reads only.
 const fixture = createServer((request, response) => {
   const { pathname, searchParams } = new URL(request.url, galleryQA.backend);
@@ -84,6 +90,7 @@ fixture.listen(Number(address.port), address.hostname, () => {
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "gallery-qa-public-fixture",
       NEXT_PUBLIC_AUTH_GOOGLE_ENABLED: "false",
       SUPABASE_SERVICE_ROLE_KEY: "",
+      ORNOVA_INTERNAL_ARTWORK_ATLAS: process.env.ORNOVA_INTERNAL_ARTWORK_ATLAS ?? JSON.stringify(artworkAtlas),
       ORNOVA_INTERNAL_WEIGHT_ATLAS: process.env.ORNOVA_INTERNAL_WEIGHT_ATLAS ?? JSON.stringify(weightAtlas),
     },
   });

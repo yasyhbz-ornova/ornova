@@ -271,8 +271,29 @@ export function galleryTrayCutout(photo: { number: string; src: string }): Cutou
 }
 
 const originalLapisCutout = "/images/ornova/gallery/products/lajvard-shab-stand-cutout-preview-v1.webp";
-const horizontalLapisCutout = "/images/ornova/gallery/products/lajvard-shab-tray-horizontal-v2.webp";
+const archiveLapisCutout = "/images/ornova/gallery/tray-cutouts/15-f1e14d13.webp";
+
+const correctedFibonacciNumbers = ["08", "23", "24", "25", "26", "27", "28", "29", "30", "31"];
+const renderCorrections = [
+  ...correctedFibonacciNumbers.map((number) => ({ number, folder: "fibonacci-connectors" })),
+  { number: "19", folder: "signet-19" },
+  ...["03", "17", "22"].map((number) => ({ number, folder: "silver-finishes" })),
+];
+
+const correctedDetails = new Map(renderCorrections.map(({ number, folder }) => {
+  const { source } = cutouts[number];
+  return [source, source.replace("/final-renders/", `/review/${folder}/detail/`)];
+}));
+const correctedTrays = new Map(renderCorrections.map(({ number, folder }) => {
+  const { src } = cutouts[number];
+  return [src, src.replace("/tray-cutouts/", `/review/${folder}/tray/`)];
+}));
+
+export function galleryWorkInspectionImage(path: string) {
+  return correctedDetails.get(path) ?? path;
+}
 
 export function galleryTrayWorkImage(path: string) {
-  return path === originalLapisCutout ? horizontalLapisCutout : path;
+  if (path === originalLapisCutout) return archiveLapisCutout;
+  return correctedTrays.get(path) ?? path;
 }

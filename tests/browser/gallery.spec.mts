@@ -211,11 +211,11 @@ test("magazine chapters show the same cutouts as the tray and retain the selecte
   await expect(page).toHaveURL(/galleryPanel=magazine&category=rings$/);
   const rings = drawer(page).getByRole("region", { name: "انگشتر", exact: true });
   const lapis = rings.getByRole("link", { name: /نمایش انگشتر نقره «لاجورد شب» روی سینی/ });
-  const horizontal = /lajvard-shab-tray-horizontal-v2\.webp$/;
-  await expect(rings.locator("header img")).toHaveAttribute("src", horizontal);
-  await expect(lapis.locator("img")).toHaveAttribute("src", horizontal);
+  const archiveCutout = /15-f1e14d13\.webp$/;
+  await expect(rings.locator("header img")).toHaveAttribute("src", archiveCutout);
+  await expect(lapis.locator("img")).toHaveAttribute("src", archiveCutout);
   await lapis.click();
-  await expect(tray(page).locator("[data-table-product] img")).toHaveAttribute("src", horizontal);
+  await expect(tray(page).locator("[data-table-product] img")).toHaveAttribute("src", archiveCutout);
   await page.getByRole("button", { name: /بازگشت به صفحهٔ مجله/ }).click();
   await expect(lapis).toBeFocused();
   await expect(page).toHaveURL(/galleryPanel=magazine&category=rings$/);
@@ -235,7 +235,7 @@ test("magazine chapters show the same cutouts as the tray and retain the selecte
     const cutouts = await leaf.locator("[data-collection-photo] img").all();
     for (const cutout of cutouts) {
       const source = await cutout.evaluate(async (img: HTMLImageElement) => { await img.decode(); return img.getAttribute("src")!; });
-      expect(source).toMatch(/\/gallery\/tray-cutouts\//);
+      expect(source).toMatch(/\/gallery\/(?:tray-cutouts|review\/fibonacci-connectors\/tray)\//);
       photos.add(source);
     }
     pending += await leaf.getByText("عکس این طرح در حال تطبیق است.", { exact: true }).count();
@@ -272,19 +272,33 @@ test.describe("magazine before client scripts load", () => {
     await expect(drawer(page)).toHaveCount(0);
   });
 
+  test("the phone notebook opens with its first leaf before scripts load", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/?galleryPanel=phone");
+    const notebook = drawer(page);
+    await expect(notebook.getByRole("heading", { name: "دفتر تلفن اُرنوا" })).toBeVisible();
+    await expect(notebook.getByRole("tab", { name: "دربارهٔ اُرنوا" })).toHaveAttribute("aria-selected", "true");
+    await expect(notebook.getByRole("tabpanel", { name: "دربارهٔ اُرنوا" })).toBeVisible();
+  });
+
   test("all six room shelves open their tray and link to the next work without scripts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const categories = ["rings", "brooches-pins", "earrings", "jewelry-sets", "pendants", "bracelets"];
     for (const category of categories) {
       const href = `/?galleryPanel=tray&category=${category}`;
-      await page.locator(`a[data-stand-id][href="${href}"]`).click();
+      const shelf = page.locator('a[data-stand-id][href^="' + href + '"]');
+      const start = new URL(await shelf.getAttribute("href") ?? "", page.url());
+      const mountedName = await shelf.locator("img").getAttribute("alt");
+      await shelf.click();
       await expect(tray(page).locator(`[data-tray-category="${category}"] img`)).toBeVisible();
       const title = tray(page).getByRole("heading", { level: 1 });
       const first = await title.textContent();
+      expect(first).toBe(mountedName);
       await page.getByRole("link", { name: "اثر بعدی", exact: true }).click();
       await expect(title).not.toHaveText(first!);
-      await expect(page).toHaveURL(`${href}&position=1`);
+      const position = Number(start.searchParams.get("position") ?? 0) + 1;
+      await expect(page).toHaveURL(href + "&position=" + position);
       await page.getByRole("link", { name: "اثر قبلی", exact: true }).click();
       await expect(title).toHaveText(first!);
       await page.getByRole("link", { name: "بازگشت به گالری", exact: true }).click();
@@ -420,6 +434,23 @@ test("mobile tray and cashier retain their layout", async ({ page }) => {
   await expect(page).toHaveScreenshot("cashier.png");
 });
 
+test("the empty cashier opens a short note inside its envelope and returns to the magazine", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?galleryPanel=basket");
+  const register = drawer(page);
+  const pocket = register.getByRole("button", { name: "بازکردن پاکت صندوق", exact: true });
+  const note = register.getByRole("region", { name: "صندوق درخواست خالی است." });
+  await expect(note).toBeInViewport({ ratio: 1 });
+  await expect(register.getByLabel("رسید موقت صندوق اُرنوا")).toHaveCount(0);
+  await register.getByRole("button", { name: "بستن پاکت صندوق" }).click();
+  await expect(pocket).toHaveAttribute("aria-expanded", "false");
+  await expect(note).toHaveCount(0);
+  await pocket.click();
+  await expect(note).toBeInViewport({ ratio: 1 });
+  await note.getByRole("button", { name: /دیدن آثار در مجله/ }).click();
+  await expect(register.getByRole("heading", { name: "فهرست آثار", exact: true })).toBeVisible();
+});
+
 test("a portrait phone shows the complete room and opens all six sculptural shelves", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -459,6 +490,159 @@ test("a portrait phone shows the complete room and opens all six sculptural shel
   }
 });
 
+test("the ring tray lens stays centered on the selected detail and opens the complete stand photo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?galleryPanel=tray&category=rings");
+  const source = tray(page).locator('[data-gallery-product-number="15"]');
+  const inspect = source.getByRole("link", { name: /نمای نزدیک/ });
+  const work = inspect.getByRole("img", { includeHidden: true });
+  await work.evaluate((image: HTMLImageElement) => image.decode());
+  const point = await work.evaluate((image: HTMLImageElement) => {
+    const box = image.getBoundingClientRect();
+    const width = Math.min(box.width, box.height * image.naturalWidth / image.naturalHeight);
+    return { x: Math.round(box.left + box.width / 2 + width * .22), y: Math.round(box.top + box.height / 2) };
+  });
+  await page.mouse.move(point.x, point.y);
+  const lens = inspect.locator("span[data-visible]");
+  await expect(lens).toBeVisible();
+  const box = await lens.boundingBox();
+  expect(Math.abs(box!.x + box!.width / 2 - point.x)).toBeLessThan(1.5);
+  expect(Math.abs(box!.y + box!.height / 2 - point.y)).toBeLessThan(1.5);
+  await expect(lens).toHaveCSS("background-image", /tray-cutouts.*15-f1e14d13/);
+  await page.mouse.click(point.x, point.y);
+  const photo = page.getByRole("dialog", { name: /لاجورد شب/ });
+  await expect(photo).toBeVisible();
+  await expect(photo.getByRole("img")).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+  await photo.getByRole("img").evaluate((image: HTMLImageElement) => image.decode());
+  await page.keyboard.press("Escape");
+  await expect(photo).toHaveCount(0);
+  await expect(inspect).toBeFocused();
+  await expect(tray(page)).toBeVisible();
+});
+
+test("a published work keeps its stand view first and loads each extra photo on request", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const extraRequests = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const source = url.searchParams.get("url") ?? url.pathname;
+    if (/lajvard-shab-\d+\.(?:jpg|png)$/.test(source)) extraRequests.add(source);
+  });
+  await page.goto("/?galleryPanel=tray&category=rings");
+
+  const inspect = tray(page).getByRole("link", { name: /نمای نزدیک.*لاجورد شب/ });
+  await inspect.click();
+  const album = page.getByRole("dialog", { name: /لاجورد شب/ });
+  const photo = album.getByRole("img");
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
+  await expect(photo).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+  expect(extraRequests.size).toBe(0);
+  const next = album.getByRole("button", { name: "عکس بعدی اثر" });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(photo).toHaveAttribute("src", /lajvard-shab-01\.jpg/);
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
+  expect(extraRequests.size).toBe(1);
+  await expect(album.getByText("۲ از ۵", { exact: true })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(photo).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(photo).toHaveAttribute("src", /lajvard-shab-01\.jpg/);
+  await page.keyboard.press("Escape");
+  await expect(inspect).toBeFocused();
+  await inspect.press("Enter");
+  await expect(photo).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+});
+
+test("swiping from the product changes work and a fresh tap opens its photo", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/?galleryPanel=tray&category=rings");
+    const original = tray(page).locator('[data-gallery-product-number="15"]');
+    const inspect = original.getByRole("link", { name: /نمای نزدیک/ });
+    const point = await inspect.boundingBox();
+    const x = Math.floor(point!.x + point!.width / 2);
+    const y = Math.floor(point!.y + point!.height / 2);
+    const session = await context.newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - 66, y }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(original).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await tray(page).getByRole("link", { name: /نمای نزدیک/ }).tap();
+    await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "بستن عکس اثر" }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("the Fibonacci stand close-up identifies the name and birth day while plain flower pendants have no callout", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?galleryPanel=tray&category=pendants");
+  const open = () => tray(page).getByRole("link", { name: /نمای نزدیک/ }).click();
+  const photo = page.getByRole("dialog");
+  const next = page.getByRole("link", { name: "اثر بعدی", exact: true });
+
+  await expect(tray(page).getByRole("link", { name: /نمای نزدیک/ }).locator("img")).toHaveAttribute("src", /fibonacci-connectors\/tray\/08/);
+  await open();
+  await expect(photo).toBeInViewport({ ratio: 1 });
+  await expect(photo).toHaveAccessibleDescription(/نام به خط میخی.*روز تولد.*برجسته/);
+  await expect(photo.getByRole("img")).toHaveAttribute("src", /fibonacci-connectors\/detail\/08/);
+  await expect(photo.getByText("پلاک نام", { exact: true })).toBeVisible();
+  await expect(photo.getByText("عدد روز تولد", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(photo.locator("svg path")).toHaveCount(2);
+  await photo.getByRole("button", { name: "بستن عکس اثر" }).click();
+
+  await next.click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open();
+  await expect(photo.getByRole("img")).toHaveAttribute("src", /09-bdf057dd/);
+  await expect(photo.getByText("پلاک نام", { exact: true })).toBeInViewport();
+  await page.keyboard.press("Escape");
+
+  await next.click();
+  await open();
+  await expect(photo.getByRole("img")).toHaveAttribute("src", /10-90a43642/);
+  await expect(photo.getByText("پلاک نام", { exact: true })).toHaveCount(0);
+});
+
+test("narrow phones fit the enlarged slim brooch, earrings, and sun set above their dossiers", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const checks = [
+    { group: "brooches-pins", index: 0, number: "07", axis: "height", minimum: 110 },
+    { group: "earrings", index: 1, number: "21", axis: "width", minimum: 138 },
+    { group: "earrings", index: 3, number: "32", axis: "height", minimum: 115 },
+    { group: "jewelry-sets", index: 3, number: "17", axis: "height", minimum: 115 },
+  ];
+  for (const check of checks) {
+    await page.goto(`/?galleryPanel=tray&category=${check.group}&position=${check.index}`);
+    const tableau = tray(page);
+    const art = tableau.locator(`[data-gallery-product-number="${check.number}"] a img`);
+    const bounds = await art.evaluate(async (element: HTMLImageElement) => {
+      await element.decode();
+      const rect = element.getBoundingClientRect();
+      const scale = Math.min(rect.width / element.naturalWidth, rect.height / element.naturalHeight);
+      const height = element.naturalHeight * scale;
+      return {
+        width: element.naturalWidth * scale,
+        height,
+        bottom: rect.top + (rect.height + height) / 2,
+        centre: rect.left + rect.width / 2,
+      };
+    });
+    expect(bounds[check.axis as "width" | "height"]).toBeGreaterThanOrEqual(check.minimum);
+    expect(Math.abs(bounds.centre - 160)).toBeLessThan(1);
+    const card = tableau.getByRole("article");
+    const cardBox = await card.boundingBox();
+    expect(cardBox!.y - bounds.bottom).toBeGreaterThanOrEqual(5);
+    await expect(card).toBeInViewport({ ratio: 1 });
+    expect(await card.evaluate((item) => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("the narrow mobile tray fits the full catalog card beneath the product", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -471,7 +655,7 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
     const slot = element.closest<HTMLElement>('[data-tray-category="rings"]');
     return { source: element.currentSrc, displayWidth, slotWidth: slot?.clientWidth ?? 0 };
   });
-  expect(image.source).toContain("lajvard-shab-tray-horizontal-v2.webp");
+  expect(image.source).toContain("/tray-cutouts/15-f1e14d13.webp");
   expect(image.displayWidth / image.slotWidth).toBeGreaterThan(.68);
   expect(image.displayWidth / image.slotWidth).toBeLessThan(.76);
   const product = await ring.boundingBox();
@@ -503,7 +687,7 @@ test("staff can update a dossier while its old tray photo stays withdrawn, then 
   const withdrawn = "/images/ornova/gallery/products/goldan-khamoosh-stand-cutout-preview-v1.webp";
   const replacement = "/images/ornova/catalog-media/43ac8e1e-e7e6-413a-b782-743f684f53c8.png";
   let record = { ...galleryStaffCatalog[0], slug: "silent-vase-pin", name: "گلدان خاموش", revision: 2, category_id: "brooches-pins", category_label: "سنجاق سینه", stand_image_path: withdrawn };
-  const saves: { stand_image_path: string; gallery_placement_verified: boolean }[] = [];
+  const saves: { stand_image_path: string; gallery_placement_verified: boolean; gallery: { label?: string }[] }[] = [];
   const pixels = await sharp({ create: { width: 36, height: 36, channels: 4, background: { r: 170, g: 190, b: 210, alpha: 1 } } })
     .extend({ top: 12, bottom: 12, left: 12, right: 12, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   await page.route(`**${replacement}`, (route) => route.fulfill({ contentType: "image/png", body: pixels }));
@@ -526,9 +710,13 @@ test("staff can update a dossier while its old tray photo stays withdrawn, then 
   await expect(checkbox).not.toBeChecked();
   await expect(checkbox).toBeDisabled();
   await page.locator('[name="dossier-stone"]').fill("بدون سنگ");
+  const photoTitle = page.getByRole("textbox", { name: "عنوان کوتاه در گالری" }).first();
+  await photoTitle.fill("نمای سه‌رخ");
   await save.click();
   await expect(page.getByText("شناسنامه ذخیره شد. عکس سینی همچنان کنار گذاشته شده است.", { exact: true })).toBeVisible();
   expect(saves[0]).toMatchObject({ stand_image_path: withdrawn, gallery_placement_verified: true });
+  expect(saves[0].gallery[0].label).toBe("نمای سه‌رخ");
+  await expect(photoTitle).toHaveValue("نمای سه‌رخ");
   await expect(checkbox).not.toBeChecked();
 
   await page.getByLabel("بارگذاری برش سینی", { exact: true }).setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: pixels });
@@ -693,12 +881,12 @@ test("staff can preview turns, retry and apply a separate transparent tray image
   await expect(pathInput).toHaveValue(uploadedPath);
   await expect(work).toBeVisible();
   expect(await tilt()).toBe("0deg");
-  expect(await work.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([182, 490]);
+  expect(await work.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([194, 495]);
   await expect(page.getByRole("checkbox", { name: /جای‌گذاری اثر روی سینی/ })).not.toBeChecked();
   expect(catalogWrites).toBe(0);
 
   const image = await sharp(uploaded!).ensureAlpha().raw().toBuffer();
-  const original = await sharp("public/images/ornova/gallery/products/lajvard-shab-tray-horizontal-v2.webp").rotate(90).raw().toBuffer();
+  const original = await sharp("public/images/ornova/gallery/tray-cutouts/15-f1e14d13.webp").rotate(90).raw().toBuffer();
   expect(image.length).toBe(original.length);
   let changedPixels = 0;
   for (let index = 3; index < image.length; index += 4) {

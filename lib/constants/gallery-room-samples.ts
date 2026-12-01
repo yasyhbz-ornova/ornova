@@ -1,8 +1,8 @@
 import type { CatalogCategoryId } from "./catalog";
 import type { Product } from "./products";
 import { findGalleryProduct, isPublicGalleryProduct, isWithheldGalleryPhoto } from "../catalog/gallery-product-link";
-import { visibleGalleryRenders, type GalleryRender } from "./gallery-renders";
-import { galleryTrayCutout, galleryTrayWorkImage } from "./gallery-tray-cutouts";
+import { isReferenceOnlyGalleryPhoto, visibleGalleryRenders, type GalleryRender } from "./gallery-renders";
+import { galleryTrayCutout, galleryTrayWorkImage, galleryWorkInspectionImage } from "./gallery-tray-cutouts";
 
 /** Measured blue stand silhouettes in the owner's final photographs (source pixels).
  * The original renders stay intact; the scene masks them to the matching empty stand.
@@ -85,7 +85,28 @@ type GalleryShowcaseEntries = Partial<Record<CatalogCategoryId, GalleryShowcaseE
 export type GalleryShowcasePhoto = Pick<GalleryRender, "number" | "src" | "categoryId">;
 
 export function showcaseEntryTrayImage({ product, sample }: GalleryShowcaseEntry) {
-  return product?.standImage ? galleryTrayWorkImage(product.standImage) : sample?.trayImage;
+  const image = product?.standImage ?? sample?.trayImage;
+  return image ? galleryTrayWorkImage(image) : undefined;
+}
+
+export function showcaseInspectionPhotos(entry: GalleryShowcaseEntry) {
+  const { product, sample } = entry;
+  const trayImage = showcaseEntryTrayImage(entry);
+  const photos = product && isPublicGalleryProduct(product)
+    ? product.gallery.filter(({ src }) => !isReferenceOnlyGalleryPhoto(src) && !isWithheldGalleryPhoto(src))
+    : [];
+  const first = sample?.src
+    ? { src: sample.src, alt: product?.name ?? sample.title, label: "روی استند" }
+    : photos[0] ?? (trayImage && product ? { src: trayImage, alt: product.name, label: "نمای اثر" } : undefined);
+  if (!first) return [];
+
+  const seen = new Set<string>();
+  return [first, ...photos].flatMap((image) => {
+    const src = galleryWorkInspectionImage(image.src);
+    if (seen.has(src) || (image !== first && (image.src === product?.standImage || src === trayImage))) return [];
+    seen.add(src);
+    return [{ src, alt: image.alt, label: image.label?.trim() || image.alt }];
+  });
 }
 
 export function galleryShowcaseEntries(products: readonly Product[]): GalleryShowcaseEntries {

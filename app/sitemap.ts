@@ -1,12 +1,14 @@
 import type { MetadataRoute } from "next";
-import { products } from "@/lib/constants/products";
+import { gallerySearchPaths, getSiteOrigin, readSearchCatalog } from "@/lib/seo/gallery-search";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ornova.ir";
-  const staticRoutes = ["/", "/shop", "/collections", "/custom-design", "/ring-builder", "/guide", "/about", "/silver-care", "/silver-properties", "/size-guide", "/faq", "/contact"];
+export const revalidate = 900;
 
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = getSiteOrigin();
+  const entries = gallerySearchPaths(await readSearchCatalog());
   return [
-    ...staticRoutes.map((route) => ({ url: `${baseUrl}${route}`, changeFrequency: "monthly" as const, priority: route === "/" ? 1 : 0.6 })),
-    ...products.map((product) => ({ url: `${baseUrl}/shop/${product.slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
+    { url: base + "/", priority: 1 },
+    // Next’s sitemap serializer inserts URL strings verbatim.
+    ...entries.map(({ path, priority }) => ({ url: base + path.replaceAll("&", "&amp;"), priority })),
   ];
 }

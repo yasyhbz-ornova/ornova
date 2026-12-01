@@ -66,7 +66,7 @@
   height: var(--work-height);
   object-fit: contain;
   transform: translate(-50%, -50%) rotate(var(--work-angle));
-  filter: drop-shadow(1px 1px 1px #241709a8);
+  filter: drop-shadow(.75px 1.3px .65px #2417099c);
   pointer-events: none;
 }
 .shelfGlow {
@@ -102,7 +102,7 @@
 .shelfTooltip {
   position: absolute;
   top: 50%;
-  left: calc(100% + .55rem + (1 - var(--shelf-column)) * 110%);
+  left: calc(100% + .42rem);
   display: grid;
   min-width: 7.5rem;
   gap: .1rem;
@@ -136,6 +136,17 @@
 .book { top: 73.9%; left: 51.2%; width: 8.9%; height: 5.3%; }
 .phone { top: 53.4%; left: 89.65%; width: 5.3%; height: 5.3%; }
 .register { top: 71.5%; left: 1.6%; width: 12.3%; height: 18.6%; }
+.cashierNotebook {
+  position: absolute;
+  z-index: 4;
+  top: 84.2%;
+  left: 12.35%;
+  width: 2.85%;
+  height: auto;
+  transform: rotate(-24deg);
+  filter: drop-shadow(1.3px 2px 1px #3421178a);
+  pointer-events: none;
+}
 .shelfTrigger[data-guide-current] .shelfWork { filter: brightness(1.15) drop-shadow(0 0 3px #fff0cc); }
 .roomView :is(.door, .shelfTrigger, .book, .phone, .register):focus-visible { outline: 2px solid transparent; }
 .roomView :is(.door, .shelfTrigger, .book, .phone, .register):focus-visible::after {
@@ -230,6 +241,7 @@
   text-decoration: none;
   cursor: pointer;
 }
+.backToGallery, .trayArrow { touch-action: manipulation; }
 .backToGallery:focus-visible { outline: 2px solid #faf4e7; outline-offset: 3px; }
 .tableComposition {
   position: absolute;
@@ -260,12 +272,146 @@
   animation: work-on-table 320ms ease-out both;
 }
 .archiveCutout img, .catalogCutout img { object-fit: contain; pointer-events: none; }
+
+.inspectWork {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+.inspectWork:focus-visible { outline: 1px solid #e8dbbe; outline-offset: 4px; }
+.workLens {
+  position: absolute;
+  z-index: 1;
+  width: clamp(6rem, 10vw, 9rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  background-color: #1e365c;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px #fbf1d0b0, 0 5px 18px #03091497;
+  pointer-events: none;
+}
+.workLens[data-visible] { opacity: 1; }
+.workPhotoDialog {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100% - 1.5rem), 58rem);
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: #f1e8d6;
+  background: #142135;
+  border: 1px solid #b6a78e82;
+  border-radius: .8rem;
+  box-shadow: 0 1.2rem 4rem #080c16a1;
+}
+.workPhotoDialog::backdrop { background: #0c121edf; }
+.workPhotoBody > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .45rem .8rem;
+}
+.workPhotoBody h2 { margin: 0; line-height: 1.5; font-size: 1rem; }
+.workPhotoBody button {
+  display: grid;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  color: inherit;
+  background: #ffffff19;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.workPhotoFrame {
+  position: relative;
+  height: clamp(8rem, calc(88dvh - 3.6rem), 52rem);
+  background: #101a2b;
+}
+.workPhotoFrame img { object-fit: contain; }
+.workPhotoBody[data-album] .workPhotoFrame { height: clamp(8rem, calc(100dvh - 11rem), 50rem); }
+.workPhotoBody[data-album] .fibonacciPhotoImage {
+  width: min(100%, calc(clamp(8rem, 100dvh - 14rem, 44rem) * var(--photo-width) / var(--photo-height)));
+}
+.workPhotoControls {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: .75rem;
+  padding: .45rem .8rem;
+  text-align: center;
+}
+.workPhotoControls button { touch-action: manipulation; }
+.workPhotoControls button:focus-visible { outline: 1px solid #f1e8d6; outline-offset: 2px; }
+.workPhotoControls p { margin: 0; font-size: .81rem; line-height: 1.6; overflow-wrap: anywhere; }
+.workPhotoControls small { display: block; color: #d1c4ad; font-size: .75rem; }
+.workPhotoDialog[data-fibonacci] { width: min(calc(100% - 1.25rem), 41rem); }
+.fibonacciPhoto {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  background: #101a2b;
+}
+.fibonacciPhotoImage {
+  position: relative;
+  width: min(100%, calc(clamp(8rem, 100dvh - 10rem, 47rem) * var(--photo-width) / var(--photo-height)));
+  aspect-ratio: var(--photo-width) / var(--photo-height);
+  direction: ltr;
+}
+.fibonacciPhotoImage img { object-fit: contain; }
+.fibonacciArrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #fff0c8;
+  filter: drop-shadow(0 1px 2px #0b1326);
+  pointer-events: none;
+}
+.fibonacciArrow path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fibonacciArrowLabel {
+  position: absolute;
+  transform: translateY(-50%);
+  padding: .16em .52em;
+  border-radius: .2rem;
+  color: #fff0c8;
+  background: #142135e8;
+  font-size: clamp(.66rem, 2.9vw, .89rem);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.fibonacciArrowLabel[data-label="name"] { top: 36%; left: 71%; }
+.fibonacciArrowLabel[data-label="birth-day"] { top: 51%; right: 65%; }
+.fibonacciPhoto figcaption {
+  margin: 0;
+  padding: .65rem 1rem .8rem;
+  color: #f1e8d6;
+  font-size: .86rem;
+  line-height: 1.8;
+  text-align: center;
+}
+
 /* Presentation limits relative to the velvet area, independent of physical measurements. */
 .tableDisplay[data-tray-category="rings"] { --piece-width: 72cqw; --piece-height: 78cqh; }
 .tableDisplay[data-tray-category="brooches-pins"] { --piece-width: 76cqw; --piece-height: 88cqh; }
 .tableDisplay[data-tray-category="earrings"] { --piece-width: 83cqw; --piece-height: 82cqh; }
 .tableDisplay[data-tray-category="jewelry-sets"] { --piece-width: 92cqw; --piece-height: 88cqh; }
-.tableDisplay[data-tray-category="pendants"] { --piece-width: 78cqw; --piece-height: 83cqh; }
+.tableDisplay[data-tray-category="pendants"] { --piece-width: 84cqw; --piece-height: 89cqh; }
+.tableDisplay[data-tray-category="pendants"] .tableProduct {
+  background: radial-gradient(ellipse at center, #b8ccff17 0%, transparent 69%);
+}
 .tableDisplay[data-tray-category="bracelets"] { --piece-width: 93cqw; --piece-height: 69cqh; }
 .archiveCutout[data-gallery-product-number="21"] { --piece-width: 52cqw; --piece-height: 55cqh; }
 .archiveCutout[data-gallery-product-number="22"] { --piece-width: 67cqw; --piece-height: 72cqh; }
@@ -288,14 +434,16 @@
   max-height: min(100%, 18rem);
   padding: clamp(.65rem, 1.5cqw, 1.35rem);
   overflow: auto;
-  border: 1px solid #d4c19d;
-  border-top-color: #fff1d0;
-  border-radius: 2px 1px 5px 2px;
+  border: 1px solid #99704c;
+  border-top-color: #bd9565;
+  border-radius: .68rem .43rem .76rem .5rem / .54rem .67rem .5rem .78rem;
   color: #292c36;
   background:
-    linear-gradient(145deg, #fff6e528, transparent 52%, #6f482e25),
-    #efe1c6 url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
-  box-shadow: inset 0 -2px 3px #8c694b3d, inset 1px 0 #fff5dc;
+    radial-gradient(ellipse at 1% 100%, #71432158, transparent 28%),
+    radial-gradient(ellipse at 100% 5%, #7b492635, transparent 25%),
+    linear-gradient(145deg, #fff0cf30, transparent 52%, #8f623622),
+    #e9d6aa url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
+  box-shadow: inset 0 0 2px 1px #69412258, inset 0 0 .55rem #9a693a56;
 }
 .dossier::before { content: ""; position: absolute; top: .55rem; inset-inline-start: .6rem; width: .42rem; aspect-ratio: 1; border-radius: 50%; background: #1c3355; box-shadow: inset 0 1px 2px #0d1324, 0 1px #fbf2db; }
 .dossier:focus-visible { outline: 2px solid #f2e8ce; outline-offset: 3px; }
@@ -415,6 +563,7 @@
   .book { top: 61.85%; left: 47.4%; width: 12.4%; height: 2.4%; min-height: 44px; --cue-x: 53%; --cue-y: 36%; }
   .phone { top: 55.3%; left: min(89.3%, calc(100% - 44px)); width: 10.5%; height: 3%; min-width: 44px; min-height: 44px; --cue-x: 55%; --cue-y: 36%; }
   .register { top: 75.9%; left: 0; width: 23%; height: 10.8%; --cue-x: 52%; --cue-y: 50%; }
+  .cashierNotebook { top: 82.9%; left: 23.8%; width: 9.4%; transform: rotate(-31deg); }
   .magazine { width: calc(100% - 1.3rem); }
   .magazineCategories { grid-template-columns: 1fr; }
 }
@@ -431,6 +580,7 @@
   .book { top: 61.15%; }
   .phone { top: 53.2%; }
   .register { top: 79.5%; height: 13.6%; }
+  .cashierNotebook { top: 86.4%; left: 24%; width: 10%; }
 }
 @container gallery-tray (max-width: 700px) and (aspect-ratio < 1) {
   .seatedPicture { inset: 50% 0 auto; height: var(--portrait-tray-art-height); transform: translateY(-50%); }
@@ -445,6 +595,8 @@
     gap: .38rem;
   }
   .tableComposition:has([data-compact-catalog]) { grid-template-rows: minmax(0, 1.22fr) minmax(0, .94fr); }
+  .archiveCutout[data-gallery-product-number="21"] { --piece-width: 65cqw; }
+  .archiveCutout:is([data-gallery-product-number="17"], [data-gallery-product-number="32"]) { --piece-height: 94cqh; }
   .tablePaper {
     align-self: start;
     width: min(100%, 18rem);
@@ -466,6 +618,7 @@
   .tableComposition:has([data-tray-cutout]) { grid-template-rows: minmax(0, 1.22fr) minmax(0, .94fr); }
   .tableComposition:has([data-compact-catalog]) { grid-template-rows: minmax(0, 1.1fr) minmax(0, 1.06fr); }
   .tableDisplay { margin-inline: 3%; }
+  .catalogCutout[data-gallery-product-number="07"] { --piece-height: 98cqh; }
   .dossier { padding-inline: .4rem; }
   .dossier[data-archive-card] { padding-block: .2rem; }
   .dossier[data-archive-card] .dossierHeader { margin-bottom: .08rem; }

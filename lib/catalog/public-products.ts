@@ -47,6 +47,11 @@ export async function getPublishedProducts(signal?: AbortSignal): Promise<Produc
         room_placement: null,
       };
     }
+    if (row.slug === "lajvard-shab-ring"
+      && row.stand_image_path === "/images/ornova/gallery/products/lajvard-shab-stand-cutout-preview-v1.webp") {
+      const ring = getProductBySlug(row.slug);
+      if (ring?.standImage) row = { ...row, stand_image_path: ring.standImage, room_placement: null };
+    }
     const category = resolveCatalogSelection(row.category_id, row.subtype_id).category;
     if (!category) throw new Error("Catalog category invalid");
     const month = birthMonthCategories.includes(category.id) ? findBirthMonth(row.birth_month_id) : undefined;

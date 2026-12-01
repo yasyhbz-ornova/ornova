@@ -81,6 +81,158 @@ test("a published exact tray cutout replaces its archive card without needing a 
   assert.ok(review.some((entry) => !entry.product && entry.sample.src === original.src));
 });
 
+test("Lapis Night and archive 15 share the same tray entry and original photograph", () => {
+  const { getProductBySlug } = load("lib/constants/products.ts");
+  const ring = getProductBySlug("lajvard-shab-ring");
+  const archive = room.galleryRoomSamplesByCategory.rings.find(({ number }) => number === "15");
+  const entries = room.trayVisibleShowcaseEntries([ring]);
+  assert.equal(entries.rings.length, room.galleryRoomSamplesByCategory.rings.length);
+  assert.equal(entries.rings[0].product.slug, ring.slug);
+  assert.equal(entries.rings[0].sample.src, archive.src);
+  assert.equal(room.showcaseEntryTrayImage(entries.rings[0]), archive.trayImage);
+  assert.deepEqual(room.findGalleryShowcasePhoto(entries, archive), { categoryId: "rings", index: 0 });
+});
+
+test("the viewer opens the exact stand photo and offers only unique published views of that work", () => {
+  const { getProductBySlug } = load("lib/constants/products.ts");
+  const ring = getProductBySlug("lajvard-shab-ring");
+  const sample = room.galleryRoomSamples.find(({ number }) => number === "15");
+  const referenceOnly = renders.galleryRenders.find(({ src }) => renders.isReferenceOnlyGalleryPhoto(src));
+  const rear = { src: photo, alt: "حلقه از پشت", label: "نمای پشت" };
+  const gallery = [
+    { src: sample.src, alt: "عکس تکراری روی استند" },
+    { src: ring.standImage, alt: "برش سینی" },
+    { src: referenceOnly.src, alt: "مرجع داخلی" },
+    { src: "/images/ornova/gallery/final-renders/01-2ae32afd.webp", alt: "عکس کنار گذاشته‌شده" },
+    rear,
+    { ...rear, alt: "نمای تکراری پشت" },
+  ];
+  const stand = { src: sample.src, alt: ring.name, label: "روی استند" };
+  const product = { ...ring, gallery };
+  assert.deepEqual(room.showcaseInspectionPhotos({ sample, product }), [stand, rear]);
+  assert.deepEqual(room.showcaseInspectionPhotos({ sample, product: { ...product, publicationStatus: "review" } }), [stand]);
+  assert.equal(room.showcaseInspectionPhotos({ sample, product: null }).length, 1);
+});
+
+test("the corrected Fibonacci stand renders show open connectors and retain their gallery identities", async () => {
+  const readImage = (name) => sharp(fileURLToPath(new URL(`../public${name}`, import.meta.url)))
+    .raw().toBuffer({ resolveWithObject: true });
+
+  for (const number of ["08", "23", "24", "25", "26", "27", "28", "29", "30", "31"]) {
+    const sample = room.galleryRoomSamples.find((work) => work.number === number);
+    const original = galleryTrayCutout(sample);
+    const reviewTray = room.showcaseEntryTrayImage({ sample, product: null });
+    const reviewDetail = tray.galleryWorkInspectionImage(sample.src);
+    assert.match(reviewTray, /fibonacci-connectors\/tray\//);
+    assert.match(reviewDetail, /fibonacci-connectors\/detail\//);
+
+    const [archive, revised, stand] = await Promise.all([
+      readImage(original.src), readImage(reviewTray), readImage(reviewDetail),
+    ]);
+    assert.deepEqual(revised.info, archive.info);
+    assert.deepEqual([stand.info.width, stand.info.height], sample.image);
+
+    const patchX = 336 - original.bounds[0];
+    const patchY = 337 - original.bounds[1];
+    const width = revised.info.width;
+    for (let y = 0; y < revised.info.height; y++) {
+      const rowStart = y * width * 4;
+      for (let x = 0; x < width; x++) {
+        const index = rowStart + x * 4;
+        if (Math.hypot(x - patchX - 13.5, y - patchY - 13.5) < 12.2) continue;
+        assert.equal(revised.data[index + 3], archive.data[index + 3]);
+        if (archive.data[index + 3] > 0) {
+          assert.equal(revised.data.readUInt32BE(index), archive.data.readUInt32BE(index));
+        }
+      }
+    }
+    const opening = ((patchY + 14) * width + patchX + 14) * 4;
+    assert.ok(archive.data[opening + 3] > 240);
+    assert.equal(revised.data[opening + 3], 0);
+
+    const velvet = (351 * stand.info.width + 350) * stand.info.channels;
+    assert.ok(stand.data[velvet + 2] > stand.data[velvet] + 20, "Blue velvet is visible through the opening");
+  }
+});
+
+test("the revised seal ring has a smaller black face and retains its original outer silhouette", async () => {
+  const sample = room.galleryRoomSamples.find(({ number }) => number === "19");
+  const original = galleryTrayCutout(sample);
+  const revised = room.showcaseEntryTrayImage({ product: null, sample });
+  assert.match(revised, /signet-19\/tray\//);
+  assert.match(tray.galleryWorkInspectionImage(sample.src), /signet-19\/detail\//);
+
+  const loadImage = (name) => sharp(fileURLToPath(new URL(`../public${name}`, import.meta.url)))
+    .raw().toBuffer({ resolveWithObject: true });
+  const [before, after] = await Promise.all([loadImage(original.src), loadImage(revised)]);
+  assert.deepEqual(after.info, before.info);
+
+  const { width, height } = before.info;
+  const [left, top] = original.bounds;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = 4 * (y * width + x);
+      assert.equal(after.data[offset + 3], before.data[offset + 3]);
+      if (before.data[offset + 3] > 0 && Math.hypot(x + left - 498, (y + top - 220) * .982) >= 159.5) {
+        assert.equal(after.data.readUInt32BE(offset), before.data.readUInt32BE(offset));
+      }
+    }
+  }
+  const darkPixels = ({ data }) => {
+    let count = 0;
+    for (let x = 310; x < 685; x++) {
+      const offset = 4 * ((220 - top) * width + x - left);
+      if ((data[offset] + data[offset + 1] + data[offset + 2]) / 3 < 54) count++;
+    }
+    return count;
+  };
+  const fraction = darkPixels(after) / darkPixels(before);
+  assert.ok(fraction > .8 && fraction < .9, `Updated black face width ratio: ${fraction}`);
+});
+
+test("the silver finishes retain the stone pixels and remove only dark blue cutout spill", async () => {
+  const loadImage = (name) => sharp(fileURLToPath(new URL(`../public${name}`, import.meta.url)))
+    .raw().toBuffer({ resolveWithObject: true });
+  const stonesByWork = {
+    "03": [[112, 91], [111, 171], [359, 91], [359, 171]],
+    "17": [[150, 277], [425, 277], [292, 640]],
+    "22": [],
+  };
+  for (const [number, stones] of Object.entries(stonesByWork)) {
+    const sample = room.galleryRoomSamples.find((work) => work.number === number);
+    const cutout = galleryTrayCutout(sample);
+    const finishPath = room.showcaseEntryTrayImage({ sample, product: null });
+    assert.match(finishPath, /silver-finishes\/tray\//);
+    assert.match(tray.galleryWorkInspectionImage(sample.src), /silver-finishes\/detail\//);
+
+    const [before, after] = await Promise.all([loadImage(cutout.src), loadImage(finishPath)]);
+    assert.deepEqual(after.info, before.info);
+    for (const [x, y] of stones) {
+      const offset = (y * before.info.width + x) * 4;
+      assert.equal(before.data[offset + 3], 255);
+      assert.equal(after.data.readUInt32BE(offset), before.data.readUInt32BE(offset));
+    }
+
+    let alphaChanges = 0;
+    let originalWarmth = 0;
+    let revisedWarmth = 0;
+    for (let index = 0; index < before.data.length; index += 4) {
+      const [r, g, b, alpha] = before.data.subarray(index, index + 4);
+      if (alpha !== after.data[index + 3]) {
+        assert.ok(after.data[index + 3] < alpha && b >= r + 7 && b >= g + 7 && r < 57 && g < 63);
+        alphaChanges++;
+      }
+      if (alpha === 255 && r - b > 9 && r - g < 37 && g > 65) {
+        originalWarmth += r - b;
+        revisedWarmth += after.data[index] - after.data[index + 2];
+      }
+    }
+    assert.ok(revisedWarmth < originalWarmth * .9, number);
+    if (number === "03") assert.ok(alphaChanges > 2_000);
+    else assert.equal(alphaChanges, 0);
+  }
+});
+
 test("withheld tray photos stay in the historical index and a replacement can appear in the gallery", () => {
   const historical = room.galleryRoomSamples.find(({ number }) => number === "01");
   const withheld = {

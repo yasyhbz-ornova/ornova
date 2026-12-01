@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_ORNOVA_GALLERY_ASSET_ORIGIN: galleryAssetOrigin },
   distDir: process.env.ORNOVA_PREVIEW === "1" ? ".next-ornova-gallery-preview" : ".next",
   devIndicators: false,
+  async redirects() {
+    return [
+      { source: "/works", destination: "/?galleryPanel=magazine", permanent: true },
+      { source: "/works/archive/:archive", destination: "/?galleryPanel=product&archive=:archive", permanent: true },
+      { source: "/works/collections/:collection", destination: "/?galleryPanel=magazine&collection=:collection", permanent: true },
+      { source: "/works/:product", destination: "/?galleryPanel=product&product=:product", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

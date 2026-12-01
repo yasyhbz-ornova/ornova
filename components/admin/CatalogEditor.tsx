@@ -168,7 +168,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     setError("");
     window.requestAnimationFrame(() => productName.current?.focus());
   }
-  const updateMedia = (key: "gallery" | "packaging_gallery", index: number, field: "src" | "alt", value: string) => {
+  const updateMedia = (key: "gallery" | "packaging_gallery", index: number, field: "src" | "alt" | "label", value: string) => {
     setForm((current) => ({ ...current, [key]: current[key].map((item, position) => position === index ? { ...item, [field]: value } : item) }));
   };
   const removeMedia = (key: "gallery" | "packaging_gallery", index: number) => setForm((current) => ({ ...current, [key]: current[key].filter((_, position) => position !== index) }));
@@ -234,10 +234,12 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
   const busy = saving || uploading;
   const mediaEditor = (key: "gallery" | "packaging_gallery", title: string) => <fieldset className="rounded-lg border border-silver p-4">
     <legend className="px-2 text-sm text-graphite">{title}</legend>
+    {key === "gallery" && <p className="mb-3 text-xs leading-6 text-graphite/75">عکس‌های تکمیلی مثل نمای پشت یا سه‌رخ، پس از انتشار اثر در نمای بزرگ گالری دیده می‌شوند.</p>}
     {form[key].map((item: Media, index) => <div key={`${key}-${index}`} className="mb-3 grid gap-2 rounded-md bg-ivory-muted p-3 md:grid-cols-[1fr_1fr_auto]">
       <label className={labelClass}>مسیر تصویر<input className={fieldClass} dir="ltr" value={item.src} onChange={(event) => updateMedia(key, index, "src", event.target.value)} placeholder="مسیر کامل فایل تصویر" /></label>
       <label className={labelClass}>توضیح تصویر<input className={fieldClass} value={item.alt} onChange={(event) => updateMedia(key, index, "alt", event.target.value)} /></label>
       <button type="button" onClick={() => removeMedia(key, index)} className="self-end px-3 py-2 text-sm text-sapphire">حذف</button>
+      {key === "gallery" && <label className={labelClass + " md:col-span-2"}>عنوان کوتاه در گالری<input className={fieldClass} value={item.label ?? ""} maxLength={120} placeholder="مثلاً نمای پشت" onChange={(event) => updateMedia(key, index, "label", event.target.value)} /></label>}
     </div>)}
     <button type="button" onClick={() => update(key, [...form[key], { src: "", alt: "" }])} className="text-sm text-sapphire underline underline-offset-4">افزودن تصویر</button>
     <label className="mr-4 inline-block cursor-pointer text-sm text-sapphire underline underline-offset-4">بارگذاری تصویر<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || saving} className="sr-only" onChange={(event) => { void uploadImage(event.target.files?.[0], key); event.target.value = ""; }} /></label>

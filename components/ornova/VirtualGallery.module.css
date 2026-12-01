@@ -329,6 +329,28 @@ a.closeButton { display: inline-grid; place-items: center; }
 .checkoutLeaf h2 { font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: 1.25rem; line-height: 2; }
 .checkoutLeaf p { font-size: .86rem; line-height: 1.85; overflow-wrap: anywhere; }
 .checkoutLeaf button { inline-size: fit-content; }
+.overlay[data-basket-open="true"]:has([data-register-empty]) {
+  align-items: center;
+  justify-content: center;
+  background: rgb(38 28 22 / 54%);
+}
+.overlay[data-basket-open="true"] .drawer:has([data-register-empty]) {
+  --empty-cashier-gutter: clamp(.75rem, 3vw, 1.65rem);
+  width: min(37rem, calc(100% - 1rem));
+  height: auto;
+  max-height: calc(100dvh - 1.25rem);
+  padding: 0 var(--empty-cashier-gutter) .4rem;
+  border: 1px solid #b4a08c;
+  border-radius: .55rem;
+  background: linear-gradient(145deg, #f1e9da, #e3d2bc);
+  box-shadow: 0 19px 52px #2b1e1870;
+}
+.overlay[data-basket-open="true"] .drawer:has([data-register-empty]) .drawerTop {
+  margin: 0 calc(-1 * var(--empty-cashier-gutter)) .2rem;
+  padding: .1rem var(--empty-cashier-gutter);
+  border-bottom-color: #c7b6a3;
+  background: rgb(240 231 216 / 96%);
+}
 .cashierNav {
   display: flex;
   justify-content: center;
