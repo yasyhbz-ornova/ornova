@@ -5,7 +5,7 @@ import Image from "next/image";
 import { galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
 import { galleryTrayCutout } from "@/lib/constants/gallery-tray-cutouts";
 import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/lib/constants/catalog";
-import type { CatalogProductInput } from "@/lib/catalog/product-input";
+import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "@/lib/catalog/product-input";
 import { birthMonthCategories, birthMonths, findBirthMonth } from "@/lib/constants/collections";
 import type { InternalWeightEstimate } from "@/lib/catalog/gallery-weight-estimates";
 import { toCatalogForm } from "@/lib/catalog/editor-form";
@@ -190,6 +190,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
   };
   const uploadImage = async (file: File | undefined | (() => Promise<File>), target: "image_path" | "stand_image_path" | "gallery" | "packaging_gallery") => {
     if (!file || operationInProgress.current) return;
+    if ((target === "gallery" || target === "packaging_gallery") && form[target].length >= catalogMediaLimits[target]) return;
     operationInProgress.current = true;
     setError(""); setNotice(""); setUploading(true);
     try {
@@ -232,18 +233,26 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     finally { operationInProgress.current = false; setSaving(false); }
   };
   const busy = saving || uploading;
-  const mediaEditor = (key: "gallery" | "packaging_gallery", title: string) => <fieldset className="rounded-lg border border-silver p-4">
-    <legend className="px-2 text-sm text-graphite">{title}</legend>
-    {key === "gallery" && <p className="mb-3 text-xs leading-6 text-graphite/75">عکس‌های تکمیلی مثل نمای پشت یا سه‌رخ، پس از انتشار اثر در نمای بزرگ گالری دیده می‌شوند.</p>}
-    {form[key].map((item: Media, index) => <div key={`${key}-${index}`} className="mb-3 grid gap-2 rounded-md bg-ivory-muted p-3 md:grid-cols-[1fr_1fr_auto]">
-      <label className={labelClass}>مسیر تصویر<input className={fieldClass} dir="ltr" value={item.src} onChange={(event) => updateMedia(key, index, "src", event.target.value)} placeholder="مسیر کامل فایل تصویر" /></label>
-      <label className={labelClass}>توضیح تصویر<input className={fieldClass} value={item.alt} onChange={(event) => updateMedia(key, index, "alt", event.target.value)} /></label>
-      <button type="button" onClick={() => removeMedia(key, index)} className="self-end px-3 py-2 text-sm text-sapphire">حذف</button>
-      {key === "gallery" && <label className={labelClass + " md:col-span-2"}>عنوان کوتاه در گالری<input className={fieldClass} value={item.label ?? ""} maxLength={120} placeholder="مثلاً نمای پشت" onChange={(event) => updateMedia(key, index, "label", event.target.value)} /></label>}
-    </div>)}
-    <button type="button" onClick={() => update(key, [...form[key], { src: "", alt: "" }])} className="text-sm text-sapphire underline underline-offset-4">افزودن تصویر</button>
-    <label className="mr-4 inline-block cursor-pointer text-sm text-sapphire underline underline-offset-4">بارگذاری تصویر<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || saving} className="sr-only" onChange={(event) => { void uploadImage(event.target.files?.[0], key); event.target.value = ""; }} /></label>
-  </fieldset>;
+  const mediaEditor = (key: "gallery" | "packaging_gallery", title: string) => {
+    const limit = catalogMediaLimits[key];
+    const full = form[key].length >= limit;
+    return <fieldset className="rounded-lg border border-silver p-4">
+      <legend className="px-2 text-sm text-graphite">{title}</legend>
+      {key === "gallery" && <p className="mb-3 text-xs leading-6 text-graphite/75">عکس‌های تکمیلی مثل نمای پشت یا سه‌رخ، پس از انتشار اثر در نمای بزرگ گالری دیده می‌شوند.</p>}
+      {form[key].map((item: Media, index) => <div key={`${key}-${index}`} className="mb-3 grid gap-2 rounded-md bg-ivory-muted p-3 md:grid-cols-[4rem_1fr_1fr_auto]">
+        {catalogImagePath.safeParse(item.src).success && <a href={item.src} target="_blank" rel="noopener" className="w-fit self-start rounded-sm focus-visible:outline-2 focus-visible:outline-sapphire">
+          <Image src={item.src} alt={item.alt.trim() || `تصویر ${number.format(index + 1)}`} width={64} height={64} unoptimized className="h-16 w-16 rounded-sm border border-silver bg-ivory object-contain" />
+        </a>}
+        <label className={`${labelClass} md:col-start-2`}>مسیر تصویر<input className={fieldClass} dir="ltr" value={item.src} onChange={(event) => updateMedia(key, index, "src", event.target.value)} placeholder="مسیر کامل فایل تصویر" /></label>
+        <label className={labelClass}>توضیح تصویر<input className={fieldClass} value={item.alt} onChange={(event) => updateMedia(key, index, "alt", event.target.value)} /></label>
+        <button type="button" onClick={() => removeMedia(key, index)} className="self-end px-3 py-2 text-sm text-sapphire">حذف</button>
+        {key === "gallery" && <label className={`${labelClass} md:col-span-2 md:col-start-2`}>عنوان کوتاه در گالری<input className={fieldClass} value={item.label ?? ""} maxLength={120} placeholder="مثلاً نمای پشت" onChange={(event) => updateMedia(key, index, "label", event.target.value)} /></label>}
+      </div>)}
+      <button type="button" disabled={full} onClick={() => update(key, [...form[key], { src: "", alt: "" }])} className="text-sm text-sapphire underline underline-offset-4 disabled:opacity-50">افزودن تصویر</button>
+      <label className={`mr-4 inline-block text-sm text-sapphire underline underline-offset-4 ${full ? "opacity-50" : "cursor-pointer"}`}>بارگذاری تصویر<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || full} className="sr-only" onChange={(event) => { void uploadImage(event.target.files?.[0], key); event.target.value = ""; }} /></label>
+      {full && <p className="mt-2 text-xs leading-6 text-graphite/75">سقف این بخش {number.format(limit)} تصویر است. برای افزودن عکس تازه، یکی از تصاویر را حذف کنید.</p>}
+    </fieldset>;
+  };
   return <div className="mt-8 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
     <aside className="rounded-xl border border-silver bg-ivory-muted p-4" aria-label="فهرست آثار مدیر">
       {weightEstimates.length > 0 && <details className="mb-4 border-b border-silver pb-3">
@@ -326,7 +335,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
                 if (!draft) return;
                 setSelected(""); setForm(draft); setNotice(""); setError("");
               }} className="min-h-8 underline underline-offset-4 disabled:opacity-50">پیش‌نویس تازه</button>
-              {form.slug && photo.categoryId === form.category_id && <button type="button" disabled={busy || form.gallery.length >= 12} onClick={() => appendView(photo)} className="min-h-8 underline underline-offset-4 disabled:opacity-50">افزودن به اثر باز</button>}
+              {form.slug && photo.categoryId === form.category_id && <button type="button" disabled={busy || form.gallery.length >= catalogMediaLimits.gallery} onClick={() => appendView(photo)} className="min-h-8 underline underline-offset-4 disabled:opacity-50">افزودن به اثر باز</button>}
             </div>
           </li>)}
         </ul> : <p className="mt-3 text-xs leading-6 text-graphite/70">در این دسته عکسی برای پیوند باقی نمانده است.</p>}
@@ -368,7 +377,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
         <legend className="px-2 text-sm text-graphite">پیوند به عکس نهایی ویترین</legend>
         <p className="mb-3 text-xs leading-6 text-graphite/70">عکس اصلیِ همین اثر را به شناسنامه پیوند دهید. اگر برش آماده دارد، می‌توانید همان برش را برای نمایش روی سینی انتخاب کنید.</p>
         <label className={labelClass}>عکس نهایی
-          <select className={fieldClass} value="" disabled={!form.slug.trim() || form.gallery.length >= 12} onChange={(event) => {
+          <select className={fieldClass} value="" disabled={!form.slug.trim() || form.gallery.length >= catalogMediaLimits.gallery} onChange={(event) => {
             const sample = availableViews.find((item) => item.src === event.target.value);
             if (sample) appendView(sample);
           }}>

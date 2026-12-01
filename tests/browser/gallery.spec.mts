@@ -760,6 +760,47 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 });
 
+test("staff preview the uploaded dossier photo and can save its caption at the album limit", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.addCookies([galleryStaffCookie()]);
+  const uploaded = "/images/ornova/catalog-media/43ac8e1e-e7e6-413a-b782-743f684f53c8.png";
+  const pixels = await sharp({ create: { width: 32, height: 24, channels: 3, background: "#d2d6d9" } }).png().toBuffer();
+  const original = galleryStaffCatalog[0];
+  let record = { ...original, gallery: Array.from({ length: 11 }, () => original.gallery[0]) };
+  const saves: { gallery: { src: string; label?: string }[] }[] = [];
+  let uploads = 0;
+  await page.route(`**${uploaded}`, (route) => route.fulfill({ contentType: "image/png", body: pixels }));
+  await page.route("**/api/admin/catalog/media", (route) => {
+    uploads++;
+    return route.fulfill({ status: 201, json: { path: uploaded } });
+  });
+  await page.route("**/api/admin/catalog", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { products: [record] } });
+    const change = route.request().postDataJSON();
+    saves.push(change);
+    record = { ...record, ...change, revision: record.revision + 1 };
+    return route.fulfill({ json: { product: record } });
+  });
+
+  await page.goto("/admin/catalog");
+  await page.getByRole("button").filter({ hasText: original.name }).click();
+  const gallery = page.getByRole("group", { name: "تصاویر شناسنامه", exact: true });
+  const file = gallery.getByLabel("بارگذاری تصویر", { exact: true });
+  await file.setInputFiles({ name: "rear-view.png", mimeType: "image/png", buffer: pixels });
+  const preview = gallery.locator(`img[src="${uploaded}"]`);
+  await preview.scrollIntoViewIfNeeded();
+  expect(await preview.evaluate(async (image: HTMLImageElement) => { await image.decode(); return image.naturalWidth; })).toBe(32);
+  await expect(gallery.getByRole("link", { name: original.name, exact: true })).toHaveAttribute("href", uploaded);
+  await expect(gallery.getByRole("button", { name: "افزودن تصویر", exact: true })).toBeDisabled();
+  await expect(file).toBeDisabled();
+  expect(uploads).toBe(1);
+  expect(saves).toHaveLength(0);
+
+  await gallery.getByRole("textbox", { name: "عنوان کوتاه در گالری" }).last().fill("نمای پشت");
+  await page.getByRole("button", { name: "ذخیرهٔ اثر", exact: true }).click();
+  await expect.poll(() => saves[0]?.gallery.at(-1)).toMatchObject({ src: uploaded, label: "نمای پشت" });
+});
+
 test("staff can update a dossier while its old tray photo stays withdrawn, then approve a replacement", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.addCookies([galleryStaffCookie()]);

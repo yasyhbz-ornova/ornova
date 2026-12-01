@@ -2,10 +2,11 @@ import { z } from "zod";
 import { resolveCatalogSelection } from "@/lib/constants/catalog";
 import { birthMonthCategories, findBirthMonth } from "@/lib/constants/collections";
 
-const imagePath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/).max(240);
+export const catalogImagePath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/).max(240);
+export const catalogMediaLimits = { gallery: 12, packaging_gallery: 8 } as const;
 const videoPath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:webm|mp4)$/).max(240);
 const photo = z.strictObject({
-  src: imagePath,
+  src: catalogImagePath,
   alt: z.string().trim().min(1).max(200),
   label: z.string().trim().max(120).optional(),
   notice: z.string().trim().max(300).optional(),
@@ -22,11 +23,11 @@ export const catalogProductInput = z.strictObject({
   subtype_id: z.string().nullish(),
   birth_month_id: z.string().nullish(),
   description: z.string().trim().min(1).max(2000),
-  image_path: imagePath.nullish(),
-  stand_image_path: imagePath.nullish(),
-  gallery: z.array(photo).max(12),
+  image_path: catalogImagePath.nullish(),
+  stand_image_path: catalogImagePath.nullish(),
+  gallery: z.array(photo).max(catalogMediaLimits.gallery),
   details: z.array(detail).max(20),
-  packaging_gallery: z.array(packagingPhoto).max(8),
+  packaging_gallery: z.array(packagingPhoto).max(catalogMediaLimits.packaging_gallery),
   turntable_video_path: videoPath.nullish(),
   image_fit: z.enum(["contain", "cover"]),
   gallery_placement_verified: z.boolean(),

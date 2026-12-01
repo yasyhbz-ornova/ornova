@@ -1,4 +1,4 @@
-import type { CatalogProductInput } from "./product-input";
+import { catalogMediaLimits, type CatalogProductInput } from "./product-input";
 import type { GalleryRender } from "../constants/gallery-renders";
 import { resolveCatalogSelection } from "../constants/catalog";
 import { galleryTrayCutout } from "../constants/gallery-tray-cutouts";
@@ -39,7 +39,7 @@ export function reviewCatalogPhotos(photos: readonly GalleryRender[], works: rea
 
 export function appendCatalogPhotoView(form: CatalogProductInput, photo: GalleryRender): CatalogProductInput | null {
   if (photo.status !== "ready" || !form.slug.trim() || photo.categoryId !== form.category_id
-    || form.gallery.length >= 12 || form.gallery.some(({ src }) => src === photo.src)) return null;
+    || form.gallery.length >= catalogMediaLimits.gallery || form.gallery.some(({ src }) => src === photo.src)) return null;
   return { ...form, gallery: [...form.gallery, { src: photo.src, alt: photo.title }] };
 }
 

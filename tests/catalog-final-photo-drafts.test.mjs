@@ -1,22 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import test from "node:test";
+import { loadTs } from "./helpers/load-ts.mjs";
 
-const require = createRequire(import.meta.url);
-const ts = require("typescript");
-function load(file, dependencies = {}) {
-  const loaded = { exports: {} };
-  const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } });
-  new Function("require", "exports", compiled.outputText)((name) => dependencies[name] ?? require(name), loaded.exports);
-  return loaded.exports;
-}
-
-const catalog = load("lib/constants/catalog.ts");
-const { galleryRenders, visibleGalleryRenders } = load("lib/constants/gallery-renders.ts");
-const trayCutouts = load("lib/constants/gallery-tray-cutouts.ts");
-const photoDraft = load("lib/catalog/photo-draft.ts", { "../constants/catalog": catalog, "../constants/gallery-tray-cutouts": trayCutouts });
+const { galleryRenders, visibleGalleryRenders } = loadTs("lib/constants/gallery-renders.ts");
+const { galleryTrayCutout } = loadTs("lib/constants/gallery-tray-cutouts.ts");
+const photoDraft = loadTs("lib/catalog/photo-draft.ts");
 const { draftCatalogFormFromPhoto } = photoDraft;
 
 test("ready final photos start private review records, but the marked duplicate cannot", () => {
@@ -79,7 +68,7 @@ test("the recovered signets have review drafts with complete tray images and the
 
 test("a claim on an exact tray derivative keeps the source photo out of the unassigned queue", () => {
   const photo = galleryRenders.find(({ number }) => number === "02");
-  const owner = { slug: "pendant", name: "آویز", image_path: null, stand_image_path: trayCutouts.galleryTrayCutout(photo).src, gallery: [] };
+  const owner = { slug: "pendant", name: "آویز", image_path: null, stand_image_path: galleryTrayCutout(photo).src, gallery: [] };
   const review = photoDraft.reviewCatalogPhotos([photo], [owner]);
   assert.deepEqual(review.available, []);
   assert.deepEqual(review.assigned.map(({ photo: assigned, owners }) => [assigned.src, owners[0].slug]), [[photo.src, owner.slug]]);
