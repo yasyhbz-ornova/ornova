@@ -346,7 +346,19 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   }, [closeDrawer, drawer, returnToMagazine, studioContact]);
 
   useEffect(() => {
-    const clearLocalDrawer = () => { setDrawer(null); setProductTray(null); setSubtypeId(null); setStudioContact(null); };
+    const clearLocalDrawer = () => {
+      setDrawer(null);
+      setProductTray(null);
+      setSubtypeId(null);
+      setStudioContact(null);
+      if (window.location.pathname !== "/" || readGalleryLocation().panel) return;
+      const trigger = returnFocusRef.current;
+      window.requestAnimationFrame(() => {
+        if (trigger?.isConnected && !drawerRef.current && document.activeElement === document.body) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    };
     window.addEventListener("popstate", clearLocalDrawer);
     return () => window.removeEventListener("popstate", clearLocalDrawer);
   }, []);

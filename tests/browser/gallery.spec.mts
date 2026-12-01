@@ -11,6 +11,32 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ornova.gallery.guide.v1", "5"));
 });
 
+test("browser Back returns focus to the room object that opened the panel", async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const targets = [
+      { link: magazine(page), panel: "magazine" },
+      { link: page.getByRole("link", { name: "باز کردن صندوق درخواست‌ها", exact: true }), panel: "basket" },
+      { link: page.getByRole("link", { name: "ارتباط با اُرنوا از تلفن گالری", exact: true }), panel: "phone" },
+      { link: page.getByRole("link", { name: "ورود به کارگاه طراحی", exact: true }), panel: "studio" },
+    ];
+    for (const { link, panel } of targets) {
+      await link.press("Enter");
+      await expect(page).toHaveURL(`/?galleryPanel=${panel}`);
+      await expect(drawer(page)).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL("/");
+      await expect(drawer(page)).toBeHidden();
+      await expect(link).toBeFocused();
+    }
+    await page.goForward();
+    await expect(page).toHaveURL("/?galleryPanel=studio");
+    await expect(drawer(page)).toBeVisible();
+    await expect(drawer(page).locator(":focus")).toHaveCount(1);
+  }
+});
+
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 740, height: 400 }, { width: 1440, height: 900 }]) {
   test(`the personal ledger fills a ${viewport.width}px viewport`, async ({ page, context }) => {
     await page.setViewportSize(viewport);
