@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { galleryOrderHistory, galleryStaffCatalog, galleryStaffCookie, galleryTestCookie } from "./gallery-fixture.mjs";
+import { galleryOrderHistory, galleryQA, galleryStaffCatalog, galleryStaffCookie, galleryTestCookie } from "./gallery-fixture.mjs";
 
 const tray = (page: Page) => page.getByRole("group", { name: "سینی مخمل آبی افغانی", exact: true });
 const drawer = (page: Page) => page.getByRole("dialog");
@@ -37,6 +37,20 @@ test("browser Back returns focus to the room object that opened the panel", asyn
   }
 });
 
+test("the magazine opens the personal designs and ring builder with named, focused headings", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const { button, title } of [
+    { button: "دفتر طرح‌های شخصی", title: "گالری من" },
+    { button: "طراحی انگشتر", title: "فرمِ یک خاطره را پیدا کن." },
+  ]) {
+    await page.goto("/?galleryPanel=magazine");
+    await drawer(page).getByText("صفحه‌های دیگر", { exact: true }).press("Enter");
+    await drawer(page).getByRole("button", { name: button, exact: true }).press("Enter");
+    await expect(drawer(page)).toHaveAccessibleName(title);
+    await expect(drawer(page).getByRole("heading", { name: title, exact: true })).toBeFocused();
+  }
+});
+
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 740, height: 400 }, { width: 1440, height: 900 }]) {
   test(`the personal ledger fills a ${viewport.width}px viewport`, async ({ page, context }) => {
     await page.setViewportSize(viewport);
@@ -69,6 +83,36 @@ test("a guest can open the ledger cover and is asked to sign in", async ({ page 
   await page.getByRole("button", { name: "دفتر شخصی اُرنوا", exact: true }).click();
   await expect(page.locator('input[autocomplete="email"]')).toBeVisible();
   await expect(page.getByRole("navigation", { name: "برگ‌های دفتر مشتری" })).toHaveCount(0);
+});
+
+test("email registration resumes the workshop after an incomplete link and a successful retry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?galleryPanel=studio");
+  await page.getByRole("button", { name: "دفتر شخصی اُرنوا", exact: true }).click();
+  const form = drawer(page);
+  const sendLink = async () => {
+    await form.getByLabel("ایمیل", { exact: true }).fill(galleryQA.user.email);
+    const sent = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth/v1/otp" && request.method() === "POST");
+    await form.getByRole("button", { name: "ارسال لینک ورود یا ثبت‌نام", exact: true }).click();
+    const request = await sent;
+    expect(request.postDataJSON()).toMatchObject({ email: galleryQA.user.email, create_user: true, code_challenge_method: "s256" });
+    await expect(form.getByRole("status").filter({ hasText: "لینک را در همین مرورگر باز کنید" })).toBeVisible();
+    return new URL(new URL(request.url()).searchParams.get("redirect_to")!);
+  };
+
+  const destination = "/?galleryPanel=studio&customerPage=profile";
+  const incomplete = await sendLink();
+  expect(incomplete.pathname).toBe("/auth/callback");
+  expect(incomplete.searchParams.get("next")).toBe(destination);
+  await page.goto(incomplete.href);
+  await expect(page).toHaveURL(`${destination}&error=missing_code`);
+  await expect(form.getByRole("alert").filter({ hasText: "پیوند ورود کامل نیست" })).toBeVisible();
+  const retry = await sendLink();
+  retry.searchParams.set("code", galleryQA.authCode);
+  await page.goto(retry.href);
+  await expect(page).toHaveURL(destination);
+  await expect(form.getByRole("heading", { name: "مشخصات من", exact: true })).toBeVisible();
+  await expect(form.getByRole("navigation", { name: "برگ‌های دفتر مشتری" })).toBeVisible();
 });
 
 test("mobile order summaries load on demand and keep an open conversation on quote return", async ({ page, context }) => {

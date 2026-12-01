@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, type Ref } from "react";
 import { parseRingDesignDraft, RING_BAND_WIDTHS } from "@/lib/commerce/ring-design";
 
 const bases = RING_BAND_WIDTHS.map((width) => width.label);
@@ -26,11 +26,12 @@ function getRingDraftSnapshot() {
   try { return window.localStorage.getItem(DRAFT_KEY); } catch { return null; }
 }
 
-export function RingDesignBuilder({ onContinueRequest, onContinueWithoutDraft, onOpenProduct, onOpenSizeGuide }: {
+export function RingDesignBuilder({ onContinueRequest, onContinueWithoutDraft, onOpenProduct, onOpenSizeGuide, headingRef }: {
   onContinueRequest(): void;
   onContinueWithoutDraft(): void;
   onOpenProduct(): void;
   onOpenSizeGuide(): void;
+  headingRef: Ref<HTMLHeadingElement>;
 }) {
   const storedDraft = useSyncExternalStore(subscribeToRingDraft, getRingDraftSnapshot, () => null);
   const restoredSelection = useMemo(() => parseRingDesignDraft(storedDraft, { shapes, colors, details }), [storedDraft]);
@@ -62,7 +63,7 @@ export function RingDesignBuilder({ onContinueRequest, onContinueWithoutDraft, o
   return <div className="ring-atelier ring-atelier-embedded">
     <section className="ring-atelier-intro">
       <p className="ritual-label">استودیو فرم / طراحی انگشتر</p>
-      <h1>فرمِ یک خاطره را پیدا کن.</h1>
+      <h1 id="gallery-drawer-title" ref={headingRef} tabIndex={-1}>فرمِ یک خاطره را پیدا کن.</h1>
       <p>این‌جا یک پیش‌طرح می‌سازی؛ نه برای تصمیم عجولانه، برای دیدنِ چیزی که هنوز شکل نگرفته.</p>
     </section>
     <section className="ring-atelier-workspace">

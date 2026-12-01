@@ -43,7 +43,15 @@ export function safeInternalPath(value: string | null, fallback = "/account") {
 }
 
 export function buildAuthErrorRedirectPath(error: AuthCallbackErrorCode, next: string | null) {
-  const params = new URLSearchParams({ error, next: safeInternalPath(next) });
+  const destination = safeInternalPath(next);
+  const target = new URL(destination, "https://ornova.invalid");
+  const bookPage = target.searchParams.get("customerPage");
+  if (target.pathname === "/" && target.searchParams.get("galleryPanel") === "studio"
+    && (bookPage === "profile" || bookPage === "orders" || bookPage === "idea")) {
+    target.searchParams.set("error", error);
+    return `${target.pathname}${target.search}`;
+  }
+  const params = new URLSearchParams({ error, next: destination });
   return `/login?${params.toString()}`;
 }
 

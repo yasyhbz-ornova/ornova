@@ -12,6 +12,7 @@ const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url
 export const galleryQA = {
   app: "http://localhost:3108",
   backend: "http://127.0.0.1:54382",
+  authCode: "gallery-registration-fixture-code",
   user,
   session: {
     access_token: `${encode({ typ: "JWT", alg: "HS256" })}.${encode({ exp: expires, sub: user.id })}.dGVzdA`,

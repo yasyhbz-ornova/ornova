@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import styles from "./GalleryLibraryPanel.module.css";
@@ -9,7 +9,7 @@ type Generation = { id: string; idea: string; state: string; created_at: string 
 type LibraryState = "loading" | "guest" | "ready" | "unavailable";
 const date = new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric" });
 
-export function GalleryLibraryPanel({ onOpenAccount }: { onOpenAccount(): void }) {
+export function GalleryLibraryPanel({ onOpenAccount, headingRef }: { onOpenAccount(): void; headingRef: Ref<HTMLHeadingElement> }) {
   const [state, setState] = useState<LibraryState>("loading");
   const [rows, setRows] = useState<Generation[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -41,7 +41,7 @@ export function GalleryLibraryPanel({ onOpenAccount }: { onOpenAccount(): void }
 
   return <section className={styles.library} aria-label="گالری خصوصی طرح‌های همراهی">
     <p className={styles.eyebrow}>دفتر طرح‌های شخصی</p>
-    <h2>گالری من</h2>
+    <h2 id="gallery-drawer-title" ref={headingRef} tabIndex={-1}>گالری من</h2>
     <p className={styles.intro}>پیش‌طرح‌های ساخته‌شده برای همین حساب؛ هر تصویر تا پیش از بررسی فنی، پیشنهاد اولیه است و تأیید ساخت نیست.</p>
     {state === "loading" && <p role="status" className={styles.notice}>در حال بازکردن دفتر طرح‌ها…</p>}
     {state === "guest" && <div className={styles.notice}><p>این دفتر خصوصی است. برای دیدن پیش‌طرح‌های ذخیره‌شده وارد حساب اُرنوا شو.</p><button type="button" className={styles.action} onClick={onOpenAccount}>ورود به حساب در گالری ←</button></div>}

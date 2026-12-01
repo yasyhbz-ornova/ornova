@@ -16,7 +16,7 @@ type Conversation = { answers: string[]; input: string; note: string };
 
 export type StudioInquiryMode = "transferred" | "review-existing";
 
-export function DesignStudio({ draftId, userId, initialBookPage = null, imageMode = "offline", embedded = false, active = true, onOpenInquiry, onReturnToInquiry, onOpenAccountGallery }: { draftId: string | null; userId: string | null; initialBookPage?: WorkshopBookPage | null; imageMode?: "offline" | "preview"; embedded?: boolean; active?: boolean; onOpenInquiry?: (mode: StudioInquiryMode) => void; onReturnToInquiry?: () => void; onOpenAccountGallery?: () => void }) {
+export function DesignStudio({ draftId, userId, initialBookPage = null, initialAuthError, imageMode = "offline", embedded = false, active = true, onOpenInquiry, onReturnToInquiry, onOpenAccountGallery }: { draftId: string | null; userId: string | null; initialBookPage?: WorkshopBookPage | null; initialAuthError?: string | null; imageMode?: "offline" | "preview"; embedded?: boolean; active?: boolean; onOpenInquiry?: (mode: StudioInquiryMode) => void; onReturnToInquiry?: () => void; onOpenAccountGallery?: () => void }) {
   const router = useRouter();
   const [conversation, setConversation] = useState<Conversation>({ answers: [], input: "", note: "" });
   const [currentUserId, setCurrentUserId] = useState(userId);
@@ -241,7 +241,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, imageMod
     {!embedded ? ideaPage : <section id="studio-customer-account" aria-label="دفتر شخصی اُرنوا" className={styles.customerAccount} data-book-requested={Boolean(bookPage)}>
       {!bookPage ? <button className={styles.closedBook} type="button" onClick={() => openAccount("profile")}><OrnovaSymbol />دفتر شخصی اُرنوا</button> : <>
         <header><h2 id={active ? "gallery-drawer-title" : undefined} ref={accountRef} tabIndex={-1}>دفتر شخصی اُرنوا</h2><button type="button" onClick={closeAccount} disabled={busy}>بستن دفتر</button></header>
-        <GalleryAccountPanel completionMode={false} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
+        <GalleryAccountPanel completionMode={false} initialError={initialAuthError} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
       </>}
     </section>}
   </div>;

@@ -34,20 +34,28 @@ const artworkAtlas = [{
   dimensions: "12 × 20", form: "فرم آزمایشی",
 }];
 
-// The test process is isolated from the configured Supabase project and accepts reads only.
-const fixture = createServer((request, response) => {
+// The test process is isolated from the configured Supabase project and never sends real email.
+const fixture = createServer(async (request, response) => {
   const { pathname, searchParams } = new URL(request.url, galleryQA.backend);
   const authorized = request.headers.authorization === `Bearer ${galleryQA.session.access_token}`;
   const staffAuthorized = request.headers.authorization === `Bearer ${galleryStaffSession.access_token}`;
   response.setHeader("Access-Control-Allow-Origin", galleryQA.app);
   response.setHeader("Access-Control-Allow-Headers", request.headers["access-control-request-headers"] ?? "authorization,apikey,content-type");
-  response.setHeader("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS");
+  response.setHeader("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS,POST");
   function send(status, body) {
     response.writeHead(status, { "Content-Type": "application/json" });
     response.end(body === undefined ? undefined : JSON.stringify(body));
   }
 
   if (request.method === "OPTIONS") return send(204);
+  if (request.method === "POST" && (pathname === "/auth/v1/otp" || pathname === "/auth/v1/token")) {
+    let data;
+    try { data = JSON.parse(await new Response(request).text()); }
+    catch { return send(400, { message: "Invalid fixture auth request" }); }
+    if (pathname === "/auth/v1/otp" && data.email === galleryQA.user.email && data.create_user === true && data.code_challenge_method === "s256") return send(200, {});
+    if (pathname === "/auth/v1/token" && searchParams.get("grant_type") === "pkce" && data.auth_code === galleryQA.authCode && /^[A-Za-z0-9._~-]{43,128}$/.test(data.code_verifier ?? "")) return send(200, galleryQA.session);
+    return send(400, { message: "Invalid fixture registration or code" });
+  }
   if (request.method !== "GET" && request.method !== "HEAD") return send(405);
   if (pathname === "/auth/v1/user") {
     if (staffAuthorized) return send(200, galleryStaffSession.user);

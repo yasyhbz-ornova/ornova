@@ -156,7 +156,8 @@ function getCashierViewSnapshot() {
 }
 function getGalleryAuthErrorSnapshot() {
   const params = new URLSearchParams(window.location.search);
-  return params.get("galleryPanel") === "account" ? getAuthCallbackErrorMessage(params.get("error")) : null;
+  const panel = params.get("galleryPanel");
+  return panel === "account" || panel === "studio" ? getAuthCallbackErrorMessage(params.get("error")) : null;
 }
 function getGallerySignOutFailureSnapshot() {
   const params = new URLSearchParams(window.location.search);
@@ -277,7 +278,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     if (activePanel === "account") for (const key of ["complete", "archive", "next", "error", "signout"]) url.searchParams.delete(key);
     if (activePanel === "basket") for (const key of ["view", "receipt"]) url.searchParams.delete(key);
     if (activePanel === "contact") for (const key of ["draftTransfer", "product", "archive", "selection", "from", "intent", "withoutDraft"]) url.searchParams.delete(key);
-    if (activePanel === "studio") for (const key of ["draft", "customerPage"]) url.searchParams.delete(key);
+    if (activePanel === "studio") for (const key of ["draft", "customerPage", "error"]) url.searchParams.delete(key);
     if (activePanel === "guide") url.searchParams.delete("chapter");
     if (activePanel === "magazine") for (const key of ["category", "collection", "month"]) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
@@ -301,6 +302,11 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     setSubtypeId(null);
     setDrawer(null);
     setGalleryHref(magazineHref, "replaceState");
+  }, []);
+
+  const focusLoadedDrawerHeading = useCallback((heading: HTMLHeadingElement | null) => {
+    // The drawer can receive initial focus while its content is still loading.
+    if (heading && document.activeElement === drawerRef.current) heading.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
@@ -553,7 +559,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     onOpenPanel={openGalleryPanel}
   />
 
-    {drawer && <div className={styles.overlay} data-studio-open={drawer.kind === "studio" ? "true" : "false"} data-basket-open={drawer.kind === "basket" ? "true" : undefined} data-book-open={drawer.kind === "magazine" || drawer.kind === "category" || drawer.kind === "collection" || drawer.kind === "guide" || drawer.kind === "about" || drawer.kind === "size-guide" || undefined} data-phone-open={drawer.kind === "phone" ? "true" : undefined} data-account-open={drawer.kind === "account" || undefined} role="dialog" aria-modal="true" aria-labelledby="gallery-drawer-title" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
+    {drawer && <div className={styles.overlay} data-studio-open={drawer.kind === "studio" ? "true" : "false"} data-basket-open={drawer.kind === "basket" ? "true" : undefined} data-book-open={drawer.kind === "magazine" || drawer.kind === "category" || drawer.kind === "collection" || drawer.kind === "guide" || drawer.kind === "about" || drawer.kind === "size-guide" || undefined} data-phone-open={drawer.kind === "phone" ? "true" : undefined} data-account-open={drawer.kind === "account" || undefined} role="dialog" aria-modal="true" aria-labelledby="gallery-drawer-title" aria-label={drawer.kind === "library" ? "گالری من" : drawer.kind === "ring-builder" ? "طراحی انگشتر" : undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
       <aside className={styles.drawer} ref={drawerRef} tabIndex={-1}>
         <div className={styles.drawerTop}>
           {magazineNavigation ? <>
@@ -729,12 +735,12 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
             ? <p role="alert" className={styles.intro}>این اثر پیدا نشد. دوباره از روی سینی انتخابش کن.</p>
             : <GalleryAccountPanel completionMode={accountCompletionMode} initialError={accountInitialError} signOutFailed={accountSignOutFailed} onContinueCheckout={reviewCheckout} checkoutTitle={checkoutPhoto?.title} nextDestination={accountCompletionMode ? checkoutLoginPath : accountReturnDestination} />}
         </section>}
-        {drawer.kind === "library" && <><span id="gallery-drawer-title" className="sr-only">گالری من</span><GalleryLibraryPanel onOpenAccount={openLibraryAccount} /></>}
+        {drawer.kind === "library" && <GalleryLibraryPanel onOpenAccount={openLibraryAccount} headingRef={focusLoadedDrawerHeading} />}
         {drawer.kind === "guide" && <>
           <p className={styles.eyebrow}>دفتر همراهی اُرنوا</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>راهنمای گالری</h1>
           <GalleryGuidePanel initialChapter={guideChapter} onContact={() => openDrawer({ kind: "phone" })} onSizeGuide={() => { setSizeGuideFromBuilder(false); openDrawer({ kind: "size-guide" }); }} />
         </>}
-        {drawer.kind === "ring-builder" && <RingDesignBuilder onContinueRequest={() => openRingBuilderContact(false)} onContinueWithoutDraft={() => openRingBuilderContact(true)} onOpenProduct={openRingBuilderProduct} onOpenSizeGuide={openRingSizeGuide} />}
+        {drawer.kind === "ring-builder" && <RingDesignBuilder onContinueRequest={() => openRingBuilderContact(false)} onContinueWithoutDraft={() => openRingBuilderContact(true)} onOpenProduct={openRingBuilderProduct} onOpenSizeGuide={openRingSizeGuide} headingRef={focusLoadedDrawerHeading} />}
         {drawer.kind === "size-guide" && <>
           <p className={styles.eyebrow}>راهنمای اندازه‌گیری</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>سایز انگشتر را دقیق‌تر پیدا کن</h1>
           <p className={styles.intro}>برای ثبت سایز در پیش‌طرح، اندازهٔ داخلی یکی از انگشترهای راحت خود را بر حسب میلی‌متر بررسی کن. اندازهٔ نهایی پیش از ساخت باید با تیم اُرنوا تأیید شود.</p>
@@ -752,6 +758,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         {(drawer.kind === "studio" || (drawer.kind === "contact" && studioContact)) && <div className={styles.studioSurface} hidden={drawer.kind !== "studio"} inert={drawer.kind !== "studio"}>
           <DesignStudio
             initialBookPage={workshopBookPage}
+            initialAuthError={accountInitialError}
             draftId={studioContact ? studioContact.studioDraftId : studioDraftId}
             userId={studioDraftOwner}
             imageMode={imageMode}
