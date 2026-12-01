@@ -104,11 +104,11 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     window.requestAnimationFrame(() => accountTrigger.current?.focus());
   }
 
+  const studioAccountPath = `/?galleryPanel=studio&customerPage=${bookPage ?? "profile"}`;
   function prepareAccountDestination() {
-    const studioPath = `/?galleryPanel=studio&customerPage=${bookPage ?? "profile"}`;
-    if (!answers.length && !input.trim()) return studioPath;
+    if (!answers.length && !input.trim()) return studioAccountPath;
     const id = saveDeviceDraft();
-    return id ? `${studioPath}&draft=${encodeURIComponent(id)}` : null;
+    return id ? `${studioAccountPath}&draft=${encodeURIComponent(id)}` : null;
   }
 
   function login() {
@@ -241,7 +241,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     {!embedded ? ideaPage : <section id="studio-customer-account" aria-label="دفتر شخصی اُرنوا" className={styles.customerAccount} data-book-requested={Boolean(bookPage)}>
       {!bookPage ? <button className={styles.closedBook} type="button" onClick={() => openAccount("profile")}><OrnovaSymbol />دفتر شخصی اُرنوا</button> : <>
         <header><h2 id={active ? "gallery-drawer-title" : undefined} ref={accountRef} tabIndex={-1}>دفتر شخصی اُرنوا</h2><button type="button" onClick={closeAccount} disabled={busy}>بستن دفتر</button></header>
-        <GalleryAccountPanel completionMode={false} initialError={initialAuthError} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
+        <GalleryAccountPanel completionMode={false} initialError={initialAuthError} nextDestination={studioAccountPath} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
       </>}
     </section>}
   </div>;

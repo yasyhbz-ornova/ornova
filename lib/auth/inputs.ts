@@ -58,7 +58,10 @@ export function buildAuthErrorRedirectPath(error: AuthCallbackErrorCode, next: s
 export function buildAuthCallbackUrl(activeOrigin: string, configuredSite: string | undefined, next: string | null) {
   const active = new URL(activeOrigin);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(active.hostname);
-  const callback = new URL("/auth/callback", local ? active.origin : configuredSite || active.origin);
+  const canonical = "https://www.ornova.ir";
+  const configured = new URL(configuredSite || canonical);
+  const siteOrigin = configured.hostname === "ornova.ir" ? canonical : configured.origin;
+  const callback = new URL("/auth/callback", local ? active.origin : siteOrigin);
   callback.searchParams.set("next", safeInternalPath(next));
   return callback.toString();
 }

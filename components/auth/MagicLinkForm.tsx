@@ -31,6 +31,7 @@ export function MagicLinkForm({
   const [awaitingPhoneOtp, setAwaitingPhoneOtp] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const [registrationSiteHref, setRegistrationSiteHref] = useState<string | null>(null);
   const [pendingKind, setPendingKind] = useState<AuthKind | null>(null);
   const loading = pendingKind !== null;
   const active = useRef<object | null>(null), mounted = useRef(true);
@@ -45,12 +46,12 @@ export function MagicLinkForm({
   function begin(kind: AuthKind) {
     if (!mounted.current || active.current) return null;
     const operation = {}; active.current = operation;
-    setPendingKind(kind); setMessage(null); setError(null);
+    setPendingKind(kind); clearFeedback();
     return operation;
   }
   function owns(operation: object) { return mounted.current && active.current === operation; }
   function finish(operation: object) { if (owns(operation)) { active.current = null; setPendingKind(null); } }
-  function clearFeedback() { setMessage(null); setError(null); }
+  function clearFeedback() { setMessage(null); setError(null); setRegistrationSiteHref(null); }
   function changePhone() { if (active.current) return; setAwaitingPhoneOtp(false); setPhoneOtp(""); clearFeedback(); }
 
   function nextPath() {
@@ -59,8 +60,24 @@ export function MagicLinkForm({
     return safeInternalPath(requested);
   }
 
-  function callbackUrl(destination?: string) {
-    return buildAuthCallbackUrl(window.location.origin, process.env.NEXT_PUBLIC_SITE_URL, destination ?? nextPath());
+  function prepareSignInCallback() {
+    const activeOrigin = window.location.origin;
+    const next = nextPath();
+    const callback = new URL(buildAuthCallbackUrl(activeOrigin, process.env.NEXT_PUBLIC_SITE_URL, next));
+    if (callback.origin !== activeOrigin) {
+      const registrationPage = new URL(next, callback.origin);
+      registrationPage.searchParams.delete("draft");
+      setRegistrationSiteHref(registrationPage.href);
+      setError("برای ورود یا ثبت‌نام، فرم را در سایت اصلی اُرنوا باز کنید و ایمیل را همان‌جا وارد کنید.");
+      return null;
+    }
+    const destination = prepareEmailDestination?.();
+    if (destination === null) {
+      setError("پیش‌نویس ایده در این مرورگر ذخیره نشد. به کارگاه برگرد و متن ایده‌ات را پیش از ورود کپی کن.");
+      return null;
+    }
+    if (destination) callback.searchParams.set("next", safeInternalPath(destination));
+    return callback.href;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -70,15 +87,12 @@ export function MagicLinkForm({
 
     try {
       if (!target) { setError("ایمیل خود را وارد کنید."); return; }
-      const destination = prepareEmailDestination?.();
-      if (destination === null) {
-        setError("پیش‌نویس ایده در این مرورگر ذخیره نشد. به کارگاه برگرد و متن ایده‌ات را پیش از ورود کپی کن.");
-        return;
-      }
+      const emailRedirectTo = prepareSignInCallback();
+      if (!emailRedirectTo) return;
       const supabase = createSupabaseBrowserClient();
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: target,
-        options: { shouldCreateUser: true, emailRedirectTo: callbackUrl(destination) },
+        options: { shouldCreateUser: true, emailRedirectTo },
       });
       if (!owns(operation)) return;
       if (authError) throw authError;
@@ -157,15 +171,12 @@ export function MagicLinkForm({
     const operation = begin("google"); if (!operation) return;
 
     try {
-      const destination = prepareEmailDestination?.();
-      if (destination === null) {
-        setError("پیش‌نویس در این مرورگر ذخیره نشد. ابتدا متن ایده‌ات را کپی کن.");
-        return;
-      }
+      const redirectTo = prepareSignInCallback();
+      if (!redirectTo) return;
       const supabase = createSupabaseBrowserClient();
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: callbackUrl(destination), skipBrowserRedirect: true },
+        options: { redirectTo, skipBrowserRedirect: true },
       });
       if (!owns(operation)) return;
       if (authError || !data?.url) throw authError ?? new Error("OAuth URL unavailable");
@@ -204,6 +215,7 @@ export function MagicLinkForm({
 
       {message && <p role="status" aria-live="polite" className="text-sm leading-7 text-sapphire">{message}</p>}
       {error && <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm leading-7 text-graphite/70">{error}</p>}
+      {registrationSiteHref && <a href={registrationSiteHref} className="w-fit border-b border-silver pb-1 text-sm text-sapphire">ادامه در سایت اصلی اُرنوا</a>}
     </div>
   );
 }
