@@ -92,18 +92,23 @@ export function showcaseEntryTrayImage({ product, sample }: GalleryShowcaseEntry
 export function showcaseInspectionPhotos(entry: GalleryShowcaseEntry) {
   const { product, sample } = entry;
   const trayImage = showcaseEntryTrayImage(entry);
-  const photos = product && isPublicGalleryProduct(product)
-    ? product.gallery.filter(({ src }) => !isReferenceOnlyGalleryPhoto(src) && !isWithheldGalleryPhoto(src))
-    : [];
-  const first = sample?.src
+  const published = product && isPublicGalleryProduct(product) ? product : null;
+  const isFullPhoto = (src: string) => src !== published?.standImage && galleryWorkInspectionImage(src) !== trayImage
+    && !isReferenceOnlyGalleryPhoto(src) && !isWithheldGalleryPhoto(src);
+  const photos = published?.gallery.filter(({ src }) => isFullPhoto(src)) ?? [];
+  const cover = published?.image && isFullPhoto(published.image)
+    ? photos.find(({ src }) => src === published.image) ?? { src: published.image, alt: published.name, label: "نمای اصلی" }
+    : undefined;
+  // Catalog shelf samples store the tray cutout. Use the full catalog photo for inspection.
+  const first = sample?.src && !sample.productSlug
     ? { src: sample.src, alt: product?.name ?? sample.title, label: "روی استند" }
-    : photos[0] ?? (trayImage && product ? { src: trayImage, alt: product.name, label: "نمای اثر" } : undefined);
+    : cover ?? photos[0] ?? (trayImage && published ? { src: trayImage, alt: published.name, label: "نمای اثر" } : undefined);
   if (!first) return [];
 
   const seen = new Set<string>();
   return [first, ...photos].flatMap((image) => {
     const src = galleryWorkInspectionImage(image.src);
-    if (seen.has(src) || (image !== first && (image.src === product?.standImage || src === trayImage))) return [];
+    if (seen.has(src)) return [];
     seen.add(src);
     return [{ src, alt: image.alt, label: image.label?.trim() || image.alt }];
   });

@@ -114,6 +114,19 @@ test("the viewer opens the exact stand photo and offers only unique published vi
   assert.equal(room.showcaseInspectionPhotos({ sample, product: null }).length, 1);
 });
 
+test("an uploaded work opens its full main photo before supplemental views, even on an approved shelf", () => {
+  const ring = load("lib/constants/products.ts").getProductBySlug("lajvard-shab-ring");
+  const reference = renders.galleryRenders.find(({ src }) => renders.isReferenceOnlyGalleryPhoto(src));
+  const rear = { src: photo, alt: "حلقه از پشت", label: "نمای پشت" };
+  const cover = { src: ring.image, alt: ring.name, label: "نمای اصلی" };
+  const product = { ...ring, gallery: [rear, { src: ring.standImage, alt: "برش سینی" }] };
+  const mounted = { ...room.galleryRoomSamples[0], src: product.standImage, productSlug: product.slug };
+
+  assert.deepEqual(room.showcaseInspectionPhotos({ product }), [cover, rear]);
+  assert.deepEqual(room.showcaseInspectionPhotos({ product, sample: mounted }), [cover, rear]);
+  assert.deepEqual(room.showcaseInspectionPhotos({ product: { ...product, image: reference.src }, sample: mounted }), [rear]);
+});
+
 test("the corrected Fibonacci stand renders show open connectors and retain their gallery identities", async () => {
   const readImage = (name) => sharp(fileURLToPath(new URL(`../public${name}`, import.meta.url)))
     .raw().toBuffer({ resolveWithObject: true });
