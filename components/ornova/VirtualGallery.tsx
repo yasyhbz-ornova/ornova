@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -8,6 +7,7 @@ import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
 import { GalleryShowcaseConcept, type GalleryTrayWork } from "./GalleryShowcaseConcept";
+import { GalleryPublicImage } from "./GalleryTray";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import { GalleryPhoneNotebook } from "./GalleryPhoneNotebook";
 import { findGalleryShowcasePhoto, galleryRoomSamples, galleryRoomSamplesByCategory, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
@@ -100,7 +100,7 @@ function publicTrayHref(work: GalleryTrayWork, drawer: Drawer | null, month?: st
 function GalleryIndexWork({ id, name, image, href, caption, archiveNumber, onOpen }: { id: string; name: string; image: string; href: string; caption?: string; archiveNumber?: string; onOpen(): void }) {
   return <li>
     <Link id={id} href={href} prefetch={false} className={styles.indexWork} data-archive-photo={archiveNumber} aria-label={`نمایش ${name}${caption ? `، ${caption}` : ""} روی سینی`} onNavigate={(event) => { event.preventDefault(); onOpen(); }}>
-      <span className={styles.indexWorkImage}><Image src={image} alt="" fill sizes="66px" unoptimized /></span>
+      <span className={styles.indexWorkImage}><GalleryPublicImage src={image} alt="" fill sizes="66px" unoptimized /></span>
       <span>{caption && <small className={styles.indexWorkCaption}>{caption}</small>}{name}</span>
     </Link>
   </li>;
@@ -556,7 +556,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         {drawer.kind === "category" && category && <section className={styles.chapterSheet} aria-labelledby="gallery-drawer-title">
           <header className={`${styles.magazineCover} ${styles.chapterHeading}`}>
             <div><p className={styles.eyebrow}>{catalogFamilies.find((family) => family.id === category.family)?.label}</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>{category.label}</h1></div>
-            {chapterImage && <div className={styles.magazineFeature} aria-hidden="true"><Image src={chapterImage} alt="" width={220} height={120} loading="eager" unoptimized /></div>}
+            {chapterImage && <div className={styles.magazineFeature} aria-hidden="true"><GalleryPublicImage src={chapterImage} alt="" width={220} height={120} loading="eager" unoptimized /></div>}
           </header>
           {availableTypes.length > 0 && <div className={styles.subtypes} role="group" aria-label={`گونه‌های ${category.label}`}>
             <button type="button" aria-pressed={!subtypeId} className={!subtypeId ? styles.selectedSubtype : ""} onClick={() => setSubtypeId(null)}>همهٔ گونه‌ها</button>
@@ -602,7 +602,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
               const href = chapterHref("collection", collection.id);
               const image = collection.flowerMonths ? "sculpture-work-pendants.webp" : "sculpture-work-bracelets.webp";
               return <Link id={`gallery-magazine-collection-${collection.id}`} href={href} prefetch={false} key={collection.id} onNavigate={(event) => { event.preventDefault(); openChapter(href); }}>
-                <Image src={`/images/ornova/gallery/review/${image}`} alt="" width={72} height={60} unoptimized />
+                <GalleryPublicImage src={`/images/ornova/gallery/review/${image}`} alt="" width={72} height={60} unoptimized />
                 <span>{collection.name}</span><span aria-hidden="true">↖</span>
               </Link>;
             })}</div>
@@ -677,7 +677,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
                     if (product) openProductOnTray(product, "بازگشت به دفتر", id, selectedBirthMonth.id);
                     else if (photo) openGalleryPhoto(photo, id, "بازگشت به دفتر", selectedBirthMonth.id);
                   }}>
-                    <Image src={thumbnail} alt="" fill sizes="(max-width: 640px) 32vw, 220px" unoptimized />
+                    <GalleryPublicImage src={thumbnail} alt="" fill sizes="(max-width: 640px) 32vw, 220px" unoptimized />
                   </Link>}
                 </article>;
                 })}

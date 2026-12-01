@@ -552,6 +552,15 @@ test("a published work keeps its stand view first and loads each extra photo on 
   await expect(inspect).toBeFocused();
   await inspect.press("Enter");
   await expect(photo).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+
+  await next.click();
+  await expect(photo).toHaveAttribute("src", /lajvard-shab-01\.jpg/);
+  await inspect.evaluate((link) => {
+    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+    (link as HTMLElement).click();
+  });
+  await expect(photo).toHaveAttribute("src", /final-renders.*15-f1e14d13/);
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
 });
 
 test("swiping from the product changes work and a fresh tap opens its photo", async ({ browser }) => {

@@ -40,6 +40,7 @@ export function GalleryWorkInspection({ name, trayImage, photos, fibonacciPhotoS
   function openPhoto() {
     if (!dialog.current?.showModal || dialog.current.open) return;
     showLens(false);
+    setPhotoIndex(0);
     dialog.current.showModal();
     onOpenChange(true);
     setOpened(true);
@@ -127,10 +128,10 @@ export function GalleryWorkInspection({ name, trayImage, photos, fibonacciPhotoS
         }
       }}
       onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
-      onClose={() => {
+      onClose={(event) => {
+        if (event.currentTarget.open) return;
         onOpenChange(false);
         setOpened(false);
-        setPhotoIndex(0);
         button.current?.focus();
       }}
     >
