@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   description: "خانه‌ای آرام برای جواهرات نقره با طراحی دیجیتال",
   metadataBase: new URL(getSiteOrigin()),
   robots: { index: true, follow: true },
+  verification: { google: "ceqBE9hxVO24DMf3EGnWUd60mID2Dcas76zlyH8QULc" },
 };
 
 export const viewport: Viewport = {
