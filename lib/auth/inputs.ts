@@ -2,6 +2,11 @@ const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
 export type AuthCallbackErrorCode = "missing_code" | "auth_callback" | "auth_unavailable";
+export type AccountAuthMode = "login" | "signup";
+
+export function getAccountAuthMode(value: unknown): AccountAuthMode {
+  return value === "signup" ? "signup" : "login";
+}
 type AuthCallbackErrorMessage = {
   [Code in AuthCallbackErrorCode]: string;
 };
@@ -42,17 +47,27 @@ export function safeInternalPath(value: string | null, fallback = "/account") {
   }
 }
 
-export function buildAuthErrorRedirectPath(error: AuthCallbackErrorCode, next: string | null) {
+export function buildAuthErrorRedirectPath(error: AuthCallbackErrorCode, next: string | null, mode: AccountAuthMode = "login") {
   const destination = safeInternalPath(next);
   const target = new URL(destination, "https://ornova.invalid");
   const bookPage = target.searchParams.get("customerPage");
   if (target.pathname === "/" && target.searchParams.get("galleryPanel") === "studio"
     && (bookPage === "profile" || bookPage === "orders" || bookPage === "idea")) {
     target.searchParams.set("error", error);
+    if (mode === "signup") target.searchParams.set("auth", mode);
     return `${target.pathname}${target.search}`;
   }
   const params = new URLSearchParams({ error, next: destination });
+  if (mode === "signup") params.set("auth", mode);
   return `/login?${params.toString()}`;
+}
+
+export function accountEntryPath(mode: AccountAuthMode, next: unknown, error?: unknown) {
+  const params = new URLSearchParams({ galleryPanel: "account" });
+  params.set("next", safeInternalPath(typeof next === "string" ? next : null, "/?galleryPanel=studio&customerPage=profile"));
+  if (mode === "signup") params.set("auth", mode);
+  if (typeof error === "string" && getAuthCallbackErrorMessage(error)) params.set("error", error);
+  return `/?${params.toString()}`;
 }
 
 export function buildAuthCallbackUrl(activeOrigin: string, configuredSite: string | undefined, next: string | null) {

@@ -360,7 +360,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
           />
         </picture>
       <Link {...panelLink("/?galleryPanel=studio", "studio")} className={styles.door} data-guide-current={visibleGuideStop === "studio" || undefined} aria-label="ورود به کارگاه طراحی">
-        <span className={styles.doorTag} lang="en" dir="ltr">welcome</span>
+        <span className={styles.doorTag} lang="en" dir="ltr" aria-hidden="true">Welcome</span>
       </Link>
       {galleryRoomStands.map((stand, index) => {
         const tier = shelves[index];

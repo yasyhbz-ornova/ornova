@@ -10,13 +10,14 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { buildStudioBrief, parseStudioDraft, STUDIO_QUESTIONS, studioLoginPath, type StudioDraft } from "@/lib/studio/conversation";
 import styles from "./DesignStudio.module.css";
 import { transferStudioInquiry } from "@/lib/studio/inquiry-handoff";
+import type { AccountAuthMode } from "@/lib/auth/inputs";
 
 const draftKey = (id: string) => `ornova:studio:${id}`;
 type Conversation = { answers: string[]; input: string; note: string };
 
 export type StudioInquiryMode = "transferred" | "review-existing";
 
-export function DesignStudio({ draftId, userId, initialBookPage = null, initialAuthError, imageMode = "offline", embedded = false, active = true, onOpenInquiry, onReturnToInquiry, onOpenAccountGallery }: { draftId: string | null; userId: string | null; initialBookPage?: WorkshopBookPage | null; initialAuthError?: string | null; imageMode?: "offline" | "preview"; embedded?: boolean; active?: boolean; onOpenInquiry?: (mode: StudioInquiryMode) => void; onReturnToInquiry?: () => void; onOpenAccountGallery?: () => void }) {
+export function DesignStudio({ draftId, userId, initialBookPage = null, initialAuthError, initialAuthMode, imageMode = "offline", embedded = false, active = true, onOpenInquiry, onReturnToInquiry, onOpenAccountGallery }: { draftId: string | null; userId: string | null; initialBookPage?: WorkshopBookPage | null; initialAuthError?: string | null; initialAuthMode?: AccountAuthMode; imageMode?: "offline" | "preview"; embedded?: boolean; active?: boolean; onOpenInquiry?: (mode: StudioInquiryMode) => void; onReturnToInquiry?: () => void; onOpenAccountGallery?: () => void }) {
   const router = useRouter();
   const [conversation, setConversation] = useState<Conversation>({ answers: [], input: "", note: "" });
   const [currentUserId, setCurrentUserId] = useState(userId);
@@ -241,7 +242,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     {!embedded ? ideaPage : <section id="studio-customer-account" aria-label="دفتر شخصی اُرنوا" className={styles.customerAccount} data-book-requested={Boolean(bookPage)}>
       {!bookPage ? <button className={styles.closedBook} type="button" onClick={() => openAccount("profile")}><OrnovaSymbol />دفتر شخصی اُرنوا</button> : <>
         <header><h2 id={active ? "gallery-drawer-title" : undefined} ref={accountRef} tabIndex={-1}>دفتر شخصی اُرنوا</h2><button type="button" onClick={closeAccount} disabled={busy}>بستن دفتر</button></header>
-        <GalleryAccountPanel completionMode={false} initialError={initialAuthError} nextDestination={studioAccountPath} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
+        <GalleryAccountPanel completionMode={false} initialAuthMode={initialAuthMode} initialError={initialAuthError} nextDestination={studioAccountPath} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
       </>}
     </section>}
   </div>;

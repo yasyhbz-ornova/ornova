@@ -524,6 +524,14 @@ a.closeButton { display: inline-grid; place-items: center; }
 .accountLogin { max-width: 37rem; color: #393832; }
 .accountLoginHeading { margin: 0; color: #4e4a42; font-size: .8rem; line-height: 1.7; }
 .accountLogin > :global(div) { margin-top: .6rem; gap: .9rem; }
+.accountLogin [data-auth-switch] { display: flex; gap: .45rem; border-bottom: 1px solid #b29b7c; }
+.accountLogin [data-auth-switch] button { min-height: 44px; padding: .45rem 1rem; color: #4a3b2e; border-bottom: 2px solid transparent; font-size: .85rem; }
+.accountLogin [data-auth-switch] button[aria-pressed="true"] { border-color: #405a73; background: #e9e2d4; color: #30475f; font-weight: 650; }
+.accountLogin [data-auth-switch] button:focus-visible { outline: 2px solid #385a77; outline-offset: -2px; }
+.accountLogin [data-auth-intro] h2 { margin: 0 0 .25rem; color: #3d3027; font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.8; }
+.accountLogin [data-auth-intro] p { margin: 0; color: #4e4a42; font-size: .8rem; line-height: 1.8; }
+.accountEmail { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; padding-block-end: .6rem; border-bottom: 1px solid #baaa95; color: #4e4a42; font-size: .8rem; }
+.accountEmail bdi { color: #30475f; overflow-wrap: anywhere; }
 .accountLogin :global(form) { gap: .7rem 1rem; }
 .accountLogin :global(form label) { gap: .28rem; color: #565148; font-size: .72rem; }
 .accountLogin :global(form input) { border-color: #c8c4bb; color: #393832; background: rgb(255 255 255 / 28%); font-size: .8rem; }

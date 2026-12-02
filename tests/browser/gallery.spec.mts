@@ -90,12 +90,17 @@ test("email registration resumes the workshop after an incomplete link and a suc
   await page.goto("/?galleryPanel=studio");
   await page.getByRole("button", { name: "دفتر شخصی اُرنوا", exact: true }).click();
   const form = drawer(page);
+  await expect(form.getByRole("heading", { name: "ورود به حساب" })).toBeVisible();
+  await expect(form.getByLabel("نام", { exact: true })).toHaveCount(0);
+  await form.getByRole("button", { name: "ثبت‌نام", exact: true }).click();
+  await expect(form.getByRole("heading", { name: "ساخت حساب اُرنوا" })).toBeFocused();
   const sendLink = async () => {
+    await form.getByLabel("نام", { exact: true }).fill("بازدیدکنندهٔ اُرنوا");
     await form.getByLabel("ایمیل", { exact: true }).fill(galleryQA.user.email);
     const sent = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth/v1/otp" && request.method() === "POST");
-    await form.getByRole("button", { name: "ارسال لینک ورود یا ثبت‌نام", exact: true }).click();
+    await form.getByRole("button", { name: "ارسال لینک تأیید ایمیل", exact: true }).click();
     const request = await sent;
-    expect(request.postDataJSON()).toMatchObject({ email: galleryQA.user.email, create_user: true, code_challenge_method: "s256" });
+    expect(request.postDataJSON()).toMatchObject({ email: galleryQA.user.email, create_user: true, code_challenge_method: "s256", data: { display_name: "بازدیدکنندهٔ اُرنوا" } });
     await expect(form.getByRole("status").filter({ hasText: "لینک را در همین مرورگر باز کنید" })).toBeVisible();
     return new URL(new URL(request.url()).searchParams.get("redirect_to")!);
   };
@@ -104,8 +109,9 @@ test("email registration resumes the workshop after an incomplete link and a suc
   const incomplete = await sendLink();
   expect(incomplete.pathname).toBe("/auth/callback");
   expect(incomplete.searchParams.get("next")).toBe(destination);
+  expect(incomplete.searchParams.get("auth")).toBe("signup");
   await page.goto(incomplete.href);
-  await expect(page).toHaveURL(`${destination}&error=missing_code`);
+  await expect(page).toHaveURL(`${destination}&error=missing_code&auth=signup`);
   await expect(form.getByRole("alert").filter({ hasText: "پیوند ورود کامل نیست" })).toBeVisible();
   const retry = await sendLink();
   retry.searchParams.set("code", galleryQA.authCode);
@@ -113,6 +119,17 @@ test("email registration resumes the workshop after an incomplete link and a suc
   await expect(page).toHaveURL(destination);
   await expect(form.getByRole("heading", { name: "مشخصات من", exact: true })).toBeVisible();
   await expect(form.getByRole("navigation", { name: "برگ‌های دفتر مشتری" })).toBeVisible();
+  await expect(form.getByText(galleryQA.user.email, { exact: true })).toBeVisible();
+});
+
+test("the direct login and registration pages open separate forms and keep a safe return", async ({ page }) => {
+  await page.goto("/login");
+  await expect(drawer(page).getByRole("form", { name: "ورود به حساب" })).toBeVisible();
+  await expect(drawer(page).getByLabel("نام", { exact: true })).toHaveCount(0);
+  await page.goto("/register?next=%2F%2Fexample.invalid");
+  await expect(drawer(page).getByRole("form", { name: "ساخت حساب اُرنوا" })).toBeVisible();
+  await expect(drawer(page).getByLabel("نام", { exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/?galleryPanel=studio&customerPage=profile");
 });
 
 test("mobile order summaries load on demand and keep an open conversation on quote return", async ({ page, context }) => {
@@ -491,7 +508,7 @@ test("mobile tray and cashier retain their layout", async ({ page }) => {
   const showcaseWorks = page.locator('img[data-showcase-work][src*="sculpture-work-"]');
   await expect(showcaseWorks).toHaveCount(6);
   await Promise.all((await showcaseWorks.all()).map((work) => work.evaluate((img: HTMLImageElement) => img.decode())));
-  const welcome = page.getByText("welcome", { exact: true });
+  const welcome = page.getByRole("link", { name: "ورود به کارگاه طراحی", exact: true }).getByText("Welcome", { exact: true });
   await expect(welcome).toBeVisible();
   expect(await welcome.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(9);
   await page.getByRole("link", { name: "نمایش انگشتر روی میز", exact: true }).click();

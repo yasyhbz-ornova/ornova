@@ -12,6 +12,7 @@ import { ProductPreferencesSummary } from "@/components/commerce/ProductPreferen
 import { getInquiryStatusGuidance, getInquiryStatusLabel } from "@/lib/commerce/inquiry-status";
 import type { CustomerQuoteDTO } from "@/lib/account/inquiry-quotes";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AccountAuthMode } from "@/lib/auth/inputs";
 import styles from "./VirtualGallery.module.css";
 
 type AccountProfile = {
@@ -25,7 +26,7 @@ type AccountProfile = {
 };
 
 type PanelState = "checking" | "guest" | "signed-in" | "ready" | "unavailable";
-type AccountIdentity = { phone: string; displayName: string; canOpenIdea: boolean };
+type AccountIdentity = { email: string; phone: string; displayName: string; canOpenIdea: boolean };
 type AccountInquiry = { id: string; status: string; created_at: string; message: string };
 type InquiryItem = { inquiry_id: string; product_name: string; quantity: number; preferences?: unknown };
 type InquiryFile = { id: string; inquiry_id: string; original_name: string };
@@ -40,7 +41,7 @@ const bookPages = [
 const orderDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
 type WorkshopBook = { page: WorkshopBookPage; onPageChange(page: WorkshopBookPage): void; authorizeIdea(accountId: string): boolean; idea: ReactNode; hasDraft: boolean; busy: boolean };
 
-export function GalleryAccountPanel({ completionMode, initialError, signOutFailed = false, onContinueCheckout, checkoutTitle, nextDestination, prepareEmailDestination, workshopBook }: { completionMode: boolean; initialError?: string | null; signOutFailed?: boolean; onContinueCheckout?: () => void; checkoutTitle?: string; nextDestination?: string; prepareEmailDestination?: () => string | null; workshopBook?: WorkshopBook }) {
+export function GalleryAccountPanel({ completionMode, initialAuthMode, initialError, signOutFailed = false, onContinueCheckout, checkoutTitle, nextDestination, prepareEmailDestination, workshopBook }: { completionMode: boolean; initialAuthMode?: AccountAuthMode; initialError?: string | null; signOutFailed?: boolean; onContinueCheckout?: () => void; checkoutTitle?: string; nextDestination?: string; prepareEmailDestination?: () => string | null; workshopBook?: WorkshopBook }) {
   const [state, setState] = useState<PanelState>("checking");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [identity, setIdentity] = useState<AccountIdentity | null>(null);
@@ -108,6 +109,7 @@ export function GalleryAccountPanel({ completionMode, initialError, signOutFaile
           .maybeSingle();
         if (!active) return;
         setIdentity({
+          email: user.email ?? "",
           phone: user.phone ?? "",
           displayName: typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name : typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "",
           canOpenIdea: authorizeIdea?.(user.id) ?? false,
@@ -153,7 +155,7 @@ export function GalleryAccountPanel({ completionMode, initialError, signOutFaile
     setEditingCheckoutProfile(false);
   }, []);
   const profileForm = <ProfileForm
-    displayName={profile?.display_name ?? identity?.displayName ?? ""}
+    displayName={profile?.display_name?.trim() || identity?.displayName || ""}
     phone={profile?.phone ?? identity?.phone ?? ""}
     designNote={profile?.design_note ?? ""}
     province={profile?.province ?? ""}
@@ -170,9 +172,9 @@ export function GalleryAccountPanel({ completionMode, initialError, signOutFaile
   else if (state === "unavailable") content = <div className="grid gap-3 text-sm leading-7 text-graphite/70" role="alert"><p>{workshopBook ? "حساب فعلاً در دسترس نیست. برای بازکردن دفتر دوباره تلاش کن." : "اتصال امن حساب فعلاً پاسخ نداد؛ انتخاب‌های صندوق در همین مرورگر محفوظ‌اند."}</p><button type="button" className="w-fit border-b border-silver pb-1 text-sapphire" onClick={() => setAttempt((value) => value + 1)}>تلاش دوباره</button></div>;
   else if (state === "guest") content = <>
     <div className={styles.accountLogin}>
-      <p className={styles.accountLoginHeading}>{completionMode ? "برای ادامهٔ سفارش، وارد دفتر شخصی‌ات شو." : prepareEmailDestination ? "برای ورود یا ثبت‌نام، ایمیلت را وارد کن. لینک یک‌بارمصرف تو را به همین کارگاه برمی‌گرداند." : "لینک ورود یک‌بارمصرف به ایمیلت فرستاده می‌شود."}</p>
+      {completionMode && <p className={styles.accountLoginHeading}>برای ادامهٔ سفارش، وارد دفتر شخصی‌ات شو.</p>}
       {workshopBook?.hasDraft && <p className={styles.accountLoginHeading}>برای ادامه بعد از ورود، پیش‌نویس تا ۳۰ دقیقه در همین مرورگر می‌ماند.</p>}
-      <MagicLinkForm compact initialError={initialError} nextDestination={nextDestination ?? (completionMode ? "/?galleryPanel=account&complete=1" : undefined)} prepareEmailDestination={prepareEmailDestination} />
+      <MagicLinkForm key={initialAuthMode} compact initialMode={initialAuthMode} initialError={initialError} nextDestination={nextDestination ?? (completionMode ? "/?galleryPanel=account&complete=1" : undefined)} prepareEmailDestination={prepareEmailDestination} />
     </div>
   </>;
   else if (state === "signed-in" && !workshopBook) content = <details className={styles.accountProfile} open={profileUnavailable || undefined}>
@@ -190,6 +192,7 @@ export function GalleryAccountPanel({ completionMode, initialError, signOutFaile
     </div>;
   else content = <div className="grid gap-4">
       {profileUnavailable && <p className="text-sm leading-7" role="status">نشانی قبلی در دسترس نیست. برای ادامهٔ درخواست، شمارهٔ تماس و نشانی را وارد کن.</p>}
+      {identity?.email && <p className={styles.accountEmail}>ایمیل حساب <bdi dir="ltr">{identity.email}</bdi></p>}
       {profileForm}
     </div>;
 

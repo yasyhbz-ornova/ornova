@@ -20,7 +20,7 @@ import { galleryRoomStands } from "@/lib/constants/gallery-room";
 import { galleryCollections } from "@/lib/constants/collections";
 import type { Product } from "@/lib/constants/products";
 import { REQUEST_LINE_ID_PATTERN } from "@/lib/commerce/request-basket";
-import { getAuthCallbackErrorMessage } from "@/lib/auth/inputs";
+import { getAccountAuthMode, getAuthCallbackErrorMessage } from "@/lib/auth/inputs";
 import { isStudioId } from "@/lib/studio/conversation";
 import styles from "./VirtualGallery.module.css";
 
@@ -159,6 +159,9 @@ function getGalleryAuthErrorSnapshot() {
   const panel = params.get("galleryPanel");
   return panel === "account" || panel === "studio" ? getAuthCallbackErrorMessage(params.get("error")) : null;
 }
+function getGalleryAuthModeSnapshot() {
+  return getAccountAuthMode(new URLSearchParams(window.location.search).get("auth"));
+}
 function getGallerySignOutFailureSnapshot() {
   const params = new URLSearchParams(window.location.search);
   return params.get("galleryPanel") === "account" && params.get("signout") === "failed";
@@ -195,6 +198,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const checkoutArchive = useSyncExternalStore(subscribeToGalleryPanel, getCheckoutArchiveSnapshot, () => null);
   const receiptSelection = useSyncExternalStore(subscribeToGalleryPanel, getCashierViewSnapshot, () => null);
   const accountInitialError = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthErrorSnapshot, () => null);
+  const accountInitialMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthModeSnapshot, () => "login" as const);
   const accountSignOutFailed = useSyncExternalStore(subscribeToGalleryPanel, getGallerySignOutFailureSnapshot, () => false);
   const guideChapter = useSyncExternalStore(subscribeToGalleryPanel, getGalleryGuideChapterSnapshot, (): GuideChapter => "overview");
   const contactContextSnapshot = useSyncExternalStore(subscribeToGalleryPanel, getGalleryContactSnapshot, () => null);
@@ -275,10 +279,10 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     if (!getGalleryPanelSnapshot() && activePanel !== "product") return;
     url.searchParams.delete("galleryPanel");
     if (activePanel === "product") for (const key of ["product", "archive", "category", "collection", "month", "from"]) url.searchParams.delete(key);
-    if (activePanel === "account") for (const key of ["complete", "archive", "next", "error", "signout"]) url.searchParams.delete(key);
+    if (activePanel === "account") for (const key of ["auth", "complete", "archive", "next", "error", "signout"]) url.searchParams.delete(key);
     if (activePanel === "basket") for (const key of ["view", "receipt"]) url.searchParams.delete(key);
     if (activePanel === "contact") for (const key of ["draftTransfer", "product", "archive", "selection", "from", "intent", "withoutDraft"]) url.searchParams.delete(key);
-    if (activePanel === "studio") for (const key of ["draft", "customerPage", "error"]) url.searchParams.delete(key);
+    if (activePanel === "studio") for (const key of ["auth", "draft", "customerPage", "error"]) url.searchParams.delete(key);
     if (activePanel === "guide") url.searchParams.delete("chapter");
     if (activePanel === "magazine") for (const key of ["category", "collection", "month"]) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
@@ -733,7 +737,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
           </header>
           {accountCompletionMode && checkoutArchive !== null && !checkoutPhoto
             ? <p role="alert" className={styles.intro}>این اثر پیدا نشد. دوباره از روی سینی انتخابش کن.</p>
-            : <GalleryAccountPanel completionMode={accountCompletionMode} initialError={accountInitialError} signOutFailed={accountSignOutFailed} onContinueCheckout={reviewCheckout} checkoutTitle={checkoutPhoto?.title} nextDestination={accountCompletionMode ? checkoutLoginPath : accountReturnDestination} />}
+            : <GalleryAccountPanel completionMode={accountCompletionMode} initialAuthMode={accountInitialMode} initialError={accountInitialError} signOutFailed={accountSignOutFailed} onContinueCheckout={reviewCheckout} checkoutTitle={checkoutPhoto?.title} nextDestination={accountCompletionMode ? checkoutLoginPath : accountReturnDestination} />}
         </section>}
         {drawer.kind === "library" && <GalleryLibraryPanel onOpenAccount={openLibraryAccount} headingRef={focusLoadedDrawerHeading} />}
         {drawer.kind === "guide" && <>
@@ -759,6 +763,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
           <DesignStudio
             initialBookPage={workshopBookPage}
             initialAuthError={accountInitialError}
+            initialAuthMode={accountInitialMode}
             draftId={studioContact ? studioContact.studioDraftId : studioDraftId}
             userId={studioDraftOwner}
             imageMode={imageMode}

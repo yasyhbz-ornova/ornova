@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildAuthErrorRedirectPath, safeInternalPath, type AuthCallbackErrorCode } from "@/lib/auth/inputs";
+import { buildAuthErrorRedirectPath, getAccountAuthMode, safeInternalPath, type AuthCallbackErrorCode } from "@/lib/auth/inputs";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const safeNext = safeInternalPath(url.searchParams.get("next"));
   const redirectToLoginWithError = (error: AuthCallbackErrorCode) =>
-    NextResponse.redirect(new URL(buildAuthErrorRedirectPath(error, url.searchParams.get("next")), url.origin));
+    NextResponse.redirect(new URL(buildAuthErrorRedirectPath(error, url.searchParams.get("next"), getAccountAuthMode(url.searchParams.get("auth"))), url.origin));
 
   if (!code) {
     return redirectToLoginWithError("missing_code");

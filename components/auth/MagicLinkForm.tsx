@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { buildAuthCallbackUrl, normalizeIranianPhone, safeInternalPath, toLatinDigits } from "@/lib/auth/inputs";
+import { buildAuthCallbackUrl, normalizeIranianPhone, safeInternalPath, toLatinDigits, type AccountAuthMode } from "@/lib/auth/inputs";
 
 const PHONE_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true";
 const GOOGLE_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true";
@@ -11,6 +11,7 @@ type AuthKind = "email" | "phone" | "verify" | "google";
 
 export function MagicLinkForm({
   initialError,
+  initialMode = "login",
   phoneAuthEnabled = PHONE_AUTH_ENABLED,
   googleAuthEnabled = GOOGLE_AUTH_ENABLED,
   nextDestination,
@@ -18,6 +19,7 @@ export function MagicLinkForm({
   compact = false,
 }: {
   initialError?: string | null;
+  initialMode?: AccountAuthMode;
   phoneAuthEnabled?: boolean;
   googleAuthEnabled?: boolean;
   nextDestination?: string;
@@ -25,6 +27,8 @@ export function MagicLinkForm({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const [mode, setMode] = useState(initialMode);
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneOtp, setPhoneOtp] = useState("");
@@ -34,6 +38,9 @@ export function MagicLinkForm({
   const [registrationSiteHref, setRegistrationSiteHref] = useState<string | null>(null);
   const [pendingKind, setPendingKind] = useState<AuthKind | null>(null);
   const loading = pendingKind !== null;
+  const signingUp = mode === "signup";
+  const heading = signingUp ? "ساخت حساب اُرنوا" : "ورود به حساب";
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const active = useRef<object | null>(null), mounted = useRef(true);
   const errorRef = useRef<HTMLParagraphElement>(null), otpRef = useRef<HTMLInputElement>(null), phoneRef = useRef<HTMLInputElement>(null), wasAwaitingOtp = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; active.current = null; }; }, []);
@@ -52,12 +59,18 @@ export function MagicLinkForm({
   function owns(operation: object) { return mounted.current && active.current === operation; }
   function finish(operation: object) { if (owns(operation)) { active.current = null; setPendingKind(null); } }
   function clearFeedback() { setMessage(null); setError(null); setRegistrationSiteHref(null); }
+  function changeMode(next: AccountAuthMode) {
+    if (active.current || mode === next) return;
+    setMode(next);
+    clearFeedback();
+    window.requestAnimationFrame(() => headingRef.current?.focus());
+  }
   function changePhone() { if (active.current) return; setAwaitingPhoneOtp(false); setPhoneOtp(""); clearFeedback(); }
 
   function nextPath() {
     if (nextDestination) return safeInternalPath(nextDestination);
     const requested = new URLSearchParams(window.location.search).get("next");
-    return safeInternalPath(requested);
+    return safeInternalPath(requested, "/?galleryPanel=studio&customerPage=profile");
   }
 
   function prepareSignInCallback() {
@@ -67,6 +80,7 @@ export function MagicLinkForm({
     if (callback.origin !== activeOrigin) {
       const registrationPage = new URL(next, callback.origin);
       registrationPage.searchParams.delete("draft");
+      if (signingUp && ["account", "studio"].includes(registrationPage.searchParams.get("galleryPanel") ?? "")) registrationPage.searchParams.set("auth", mode);
       setRegistrationSiteHref(registrationPage.href);
       setError("برای ورود یا ثبت‌نام، فرم را در سایت اصلی اُرنوا باز کنید و ایمیل را همان‌جا وارد کنید.");
       return null;
@@ -77,6 +91,7 @@ export function MagicLinkForm({
       return null;
     }
     if (destination) callback.searchParams.set("next", safeInternalPath(destination));
+    if (signingUp) callback.searchParams.set("auth", mode);
     return callback.href;
   }
 
@@ -84,21 +99,25 @@ export function MagicLinkForm({
     event.preventDefault();
     const operation = begin("email"); if (!operation) return;
     const target = email.trim();
+    const name = displayName.trim();
 
     try {
       if (!target) { setError("ایمیل خود را وارد کنید."); return; }
+      if (signingUp && (name.length < 2 || name.length > 80)) { setError("نام خود را در ۲ تا ۸۰ نویسه وارد کنید."); return; }
       const emailRedirectTo = prepareSignInCallback();
       if (!emailRedirectTo) return;
       const supabase = createSupabaseBrowserClient();
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: target,
-        options: { shouldCreateUser: true, emailRedirectTo },
+        options: { shouldCreateUser: signingUp, emailRedirectTo, ...(signingUp ? { data: { display_name: name } } : {}) },
       });
       if (!owns(operation)) return;
-      if (authError) throw authError;
-      setMessage("لینک به ایمیل واردشده ارسال شد. صندوق ورودی و پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید.");
+      if (authError && (signingUp || !["signup_disabled", "user_not_found", "otp_disabled"].includes(authError.code ?? ""))) throw authError;
+      setMessage(signingUp
+        ? "لینک تأیید به ایمیل واردشده ارسال شد. صندوق ورودی یا پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید."
+        : "اگر این ایمیل برای حساب اُرنوا ثبت شده باشد، لینک ورود می‌رسد. صندوق ورودی و پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید.");
     } catch {
-      if (owns(operation)) setError("ارسال لینک ورود تأیید نشد. اتصال را بررسی کنید و کمی بعد دوباره تلاش کنید؛ ممکن است لینک قبلی رسیده باشد.");
+      if (owns(operation)) setError("ارسال لینک تأیید نشد. صندوق ایمیل را بررسی کنید و کمی بعد دوباره تلاش کنید.");
     } finally {
       finish(operation);
     }
@@ -193,10 +212,18 @@ export function MagicLinkForm({
 
   return (
     <div className="mt-8 grid gap-6" aria-busy={loading}>
-      <form onSubmit={handleSubmit} className="grid gap-4">
+      <div role="group" aria-label="ورود و ثبت‌نام" data-auth-switch>
+        <button type="button" aria-pressed={!signingUp} disabled={loading} onClick={() => changeMode("login")}>ورود</button>
+        <button type="button" aria-pressed={signingUp} disabled={loading} onClick={() => changeMode("signup")}>ثبت‌نام</button>
+      </div>
+      <form onSubmit={handleSubmit} aria-label={heading} className="grid gap-4">
+        <div data-auth-intro>
+          <h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
+          <p>{signingUp ? "نام و ایمیل خود را وارد کنید. بعد از تأیید ایمیل می‌توانید اطلاعات دفتر را کامل کنید." : "ایمیلی را وارد کنید که با آن حساب ساخته‌اید. لینک ورود یک‌بارمصرف است."}</p>
+        </div>
+        {signingUp && <label className="grid gap-2 text-sm text-graphite"><span>نام</span><input required minLength={2} maxLength={80} autoComplete="name" disabled={loading} value={displayName} onChange={(event) => { if (!active.current) { setDisplayName(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire" /></label>}
         <label className="grid gap-2 text-sm text-graphite"><span>ایمیل</span><input required type="email" autoComplete="email" dir="ltr" disabled={loading} value={email} onChange={(event) => { if (active.current) return; setEmail(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="you@example.com" /></label>
-        <button type="submit" disabled={loading} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال ارسال…" : "ارسال لینک ورود یا ثبت‌نام"}</button>
-        {!compact && <p className="text-xs leading-6 text-graphite/55">لینک یک‌بارمصرف به ایمیل شما فرستاده می‌شود؛ بعد از ورود، می‌توانید درخواستتان را ادامه دهید.</p>}
+        <button type="submit" disabled={loading} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال ارسال…" : signingUp ? "ارسال لینک تأیید ایمیل" : "ارسال لینک ورود"}</button>
       </form>
 
       {phoneAuthEnabled && awaitingPhoneOtp ? <form onSubmit={handlePhoneOtpSubmit} className="grid gap-4">

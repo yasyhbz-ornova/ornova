@@ -39,20 +39,33 @@
   position: absolute;
   top: 53.5%;
   left: 83%;
-  padding: .12em .37em .17em;
+  padding: .21em .44em .23em;
   border: 1px solid #b69a75;
-  border-radius: 2px 3px 3px 2px;
+  border-radius: 1px 3px 2px 2px;
   background: #ecd6af url("/images/ornova/gallery/review/ornova-cotton-paper-192.webp") center / cover;
-  box-shadow: 1px 1px 2px #301b1680;
+  box-shadow: inset 0 1px #fff3d56b, 1px 2px 2px #32221e86;
   color: #37271e;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(.59rem, 1.09cqw, .94rem);
+  font-family: "Segoe Print", "Bradley Hand", Georgia, serif;
+  font-size: clamp(.62rem, 1.08cqw, .91rem);
   font-style: italic;
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
-  transform: translate(-50%, -50%) rotate(-4deg);
+  transform: translate(-50%, -50%) rotate(-6deg) skewY(1deg);
   pointer-events: none;
+}
+.doorTag::before {
+  content: "";
+  position: absolute;
+  top: -.5em;
+  left: 52%;
+  width: .32em;
+  height: .66em;
+  border: 1px solid #70553d;
+  border-bottom-color: #513928;
+  border-radius: 48%;
+  box-shadow: 1px 1px 1px #31241d5f;
+  transform: rotate(12deg);
 }
 .shelf { position: absolute; z-index: 4; top: var(--shelf-top); left: calc(13.4% + var(--shelf-column) * 14.35%); width: 13.1%; height: var(--shelf-height); --work-x: var(--desktop-work-x); --work-y: var(--desktop-work-y); }
 .shelf[data-tooltip-open] { z-index: 7; }

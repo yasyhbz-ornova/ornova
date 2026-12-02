@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { loadTs } from "./helpers/load-ts.mjs";
 const require=createRequire(import.meta.url),ts=require("typescript"),mounted=new Set();
 afterEach(()=>{for(const cleanup of mounted)cleanup();mounted.clear();});
-function form({run=async()=>({error:null}),phone=true,google=true,prepareEmailDestination,origin="http://localhost:3058",siteUrl}={}){
+function form({run=async()=>({error:null}),phone=true,google=true,prepareEmailDestination,origin="http://localhost:3058",siteUrl,initialMode}={}){
   const hooks=[],effects=[],cleanups=[],calls=[],routes=[];let cursor=0,tree;
   const browser={location:{origin,search:"?next=%2Fcontact%3Fintent%3Dprice",assign:path=>routes.push("oauth:"+path)}};
   const react={useState(value){const i=cursor++;hooks[i]??={value};return[hooks[i].value,next=>{hooks[i].value=typeof next==="function"?next(hooks[i].value):next;}];},useRef(value){const i=cursor++;hooks[i]??={current:value};return hooks[i];},useEffect(fn,deps){const i=cursor++;if(!hooks[i]||deps.some((v,n)=>v!==hooks[i].deps[n])){hooks[i]={deps};effects.push(fn);}}};
@@ -14,8 +14,8 @@ function form({run=async()=>({error:null}),phone=true,google=true,prepareEmailDe
   new Function("require","exports","window","process",ts.transpileModule(readFileSync(new URL("../components/auth/MagicLinkForm.tsx",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText)(name=>name==="react"?react:name==="react/jsx-runtime"?jsx:name==="next/navigation"?{useRouter:()=>({replace:path=>routes.push(path),refresh:()=>routes.push("refresh")})}:name==="@/lib/supabase/client"?{createSupabaseBrowserClient:()=>({auth:{signInWithOtp:args=>call(args.email!==undefined?"email":"phone",args),verifyOtp:args=>call("verify",args),signInWithOAuth:async args=>{const result=await call("google",args);if(result.data?.url&&!args.options?.skipBrowserRedirect)browser.location.assign(result.data.url);return result;}}})}:name.startsWith("@/")?loadTs(name.slice(2)+".ts"):require(name),loaded.exports,browser,{env:{NEXT_PUBLIC_SUPABASE_URL:"http://localhost:3058",NEXT_PUBLIC_SITE_URL:siteUrl}});
   const nodes=(node=tree)=>!node||typeof node!=="object"?[]:[node,...[node.props?.children].flat(Infinity).filter(v=>v!=null).flatMap(v=>nodes(v))];
   const text=(node=tree)=>typeof node==="string"?node:!node||typeof node!=="object"?" ":[node.props?.children].flat(Infinity).filter(v=>v!=null).map(v=>text(v)).join(" ");
-  function render(){cursor=0;tree=loaded.exports.MagicLinkForm({phoneAuthEnabled:phone,googleAuthEnabled:google,prepareEmailDestination});for(const effect of effects.splice(0))cleanups.push(effect());return tree;}
-  function edit(type,value){const input=nodes().find(n=>n.type==="input"&&(type==="otp"?n.props.autoComplete==="one-time-code":n.props.type===type));assert.ok(input,type);input.props.onChange({target:{value}});render();}
+  function render(){cursor=0;tree=loaded.exports.MagicLinkForm({phoneAuthEnabled:phone,googleAuthEnabled:google,prepareEmailDestination,initialMode});for(const effect of effects.splice(0))cleanups.push(effect());return tree;}
+  function edit(type,value){const input=nodes().find(n=>n.type==="input"&&(type==="otp"?n.props.autoComplete==="one-time-code":type==="name"?n.props.autoComplete==="name":n.props.type===type));assert.ok(input,type);input.props.onChange({target:{value}});render();}
   function button(label){const b=nodes().find(n=>n.type==="button"&&text(n).trim()===label);assert.ok(b,label);return b;}
   function submit(kind){const autocomplete=kind==="email"?"email":kind==="phone"?"tel":"one-time-code";const f=nodes().find(n=>n.type==="form"&&nodes(n).some(c=>c.type==="input"&&c.props.autoComplete===autocomplete));assert.ok(f,kind);return f.props.onSubmit({preventDefault(){}});}
   const unmount=()=>cleanups.forEach(fn=>fn?.());mounted.add(unmount);render();return{render,nodes,text,edit,button,submit,calls,routes,browser,unmount};
@@ -43,11 +43,26 @@ test("email and OAuth leave a preview for the canonical site without starting au
 });
 
 test("production registration can send from www with the configured apex domain", async () => {
-  const site = form({ origin: "https://www.ornova.ir", siteUrl: "https://ornova.ir" });
+  const site = form({ origin: "https://www.ornova.ir", siteUrl: "https://ornova.ir", initialMode: "signup" });
+  site.edit("name", "بازدیدکنندهٔ اُرنوا");
   site.edit("email", "gallery-test@example.invalid");
   await site.submit("email");
   assert.equal(site.calls.length, 1);
   assert.equal(new URL(site.calls[0].args.options.emailRedirectTo).origin, site.browser.location.origin);
+  assert.equal(new URL(site.calls[0].args.options.emailRedirectTo).searchParams.get("auth"), "signup");
+  assert.equal(site.calls[0].args.options.shouldCreateUser, true);
+  assert.deepEqual(site.calls[0].args.options.data, { display_name: "بازدیدکنندهٔ اُرنوا" });
+});
+
+test("email login never creates an account or displays an account-existence error", async () => {
+  const site = form({ run: async () => ({ error: { code: "signup_disabled" } }) });
+  site.edit("email", "gallery-test@example.invalid");
+  await site.submit("email");
+  site.render();
+  assert.equal(site.calls[0].args.options.shouldCreateUser, false);
+  assert.equal(site.calls[0].args.options.data, undefined);
+  assert.equal(site.nodes().find((node) => node.props?.role === "alert"), undefined);
+  assert.ok(site.text().includes("اگر این ایمیل برای حساب اُرنوا ثبت شده باشد"));
 });
 test("same-tick repeated email sends are single flight and pending inputs are locked",async()=>{
   let done;const response=new Promise(resolve=>{done=resolve;});const c=form({run:()=>response});c.edit("email","yas@example.com");const first=c.submit("email"),again=c.submit("email");c.render();
