@@ -98,30 +98,35 @@ function publicTrayHref(work: GalleryTrayWork, drawer: Drawer | null, month?: st
   return trayHref("product" in work ? { product: work.product.slug } : { archive: work.photo.number }, drawer, month);
 }
 
+const subscribeToObserverSupport = () => () => {};
+const browserCanObserve = () => typeof IntersectionObserver !== "undefined";
+const serverCanObserve = () => true;
+
 function MagazineContinuation({ works, renderWork }: {
   works: ReturnType<typeof buildMagazineIndex>;
   renderWork(work: ReturnType<typeof buildMagazineIndex>[number]): React.ReactNode;
 }) {
   const pageSize = 8;
   const [limit, setLimit] = useState(pageSize);
-  const more = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLDivElement>(null);
+  const canObserve = useSyncExternalStore(subscribeToObserverSupport, browserCanObserve, serverCanObserve);
   const count = works.length;
   const loadMore = useCallback(() => setLimit((current) => Math.min(current + pageSize, count)), [count]);
 
   useEffect(() => {
-    if (limit >= count || !more.current || typeof IntersectionObserver === "undefined") return;
+    if (limit >= count || !more.current || !canObserve) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && document.activeElement !== entry.target) loadMore();
+      if (entry?.isIntersecting) loadMore();
     }, { rootMargin: "0px 0px 100px" });
     observer.observe(more.current);
     return () => observer.disconnect();
-  }, [count, limit, loadMore]);
+  }, [canObserve, count, limit, loadMore]);
 
   if (!count) return null;
   return <section className={styles.indexSection} aria-labelledby="gallery-other-works">
     <h2 id="gallery-other-works">آثار دسته‌های دیگر</h2>
-    <ul className={styles.indexWorks}>{works.slice(0, limit).map(renderWork)}</ul>
-    {limit < count && <button ref={more} type="button" className={styles.secondaryLink} onClick={loadMore}>نمایش آثار بیشتر</button>}
+    <ul className={styles.indexWorks}>{works.slice(0, canObserve ? limit : count).map(renderWork)}</ul>
+    {canObserve && limit < count && <div ref={more} className="h-px" data-magazine-more aria-hidden="true" />}
   </section>;
 }
 
