@@ -4,7 +4,7 @@ This service is an isolated calculation preview, not an online accounting backen
 
 ## Reviewed behavior
 
-- `cost-plus`: compiles the original PCS `StandardPricingEngine.cs`, `QuoteContracts.cs`, common result/error types and domain enums. Engine and contract SHA256 are checked by MSBuild. Source originals remain read-only; the verification runner builds from a fresh source-only copy.
+- `cost-plus`: compiles the original PCS `StandardPricingEngine.cs`, `QuoteContracts.cs`, common result/error types and domain enums. Engine and contract SHA256 are checked by MSBuild. The reviewed 1.3.3 archive uses the same engine and adds one repository interface member, `GetQuickSalePriceAsync`, to the contracts. Both reviewed contract hashes are accepted. Source originals remain read-only; the verification runner builds from a fresh source-only copy.
 - `gram-sale`: new pure C# extraction of working desktop quick pricing. The base uses milligram weight and integer rial/gram, then rounds to **whole toman, midpoint-to-even**. Light-piece thresholds remain `<2000mg`, `<4000mg`, otherwise0. All fee amounts are mandatory explicit inputs; no old template rates, contact details or preset prices are included.
 - The gram method has no tax policy; its `tax_rial="0"` is NOT an assertion of tax exemption or an invoice tax decision. Its warning must not be suppressed in later UI.
 - Neither method produces an accepted, stored or customer-safe quote. Policy version is an input label, not a server-approved pricing-policy registry. The response is a transient private calculation snapshot, not durable persistence.

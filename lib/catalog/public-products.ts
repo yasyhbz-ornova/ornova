@@ -4,6 +4,7 @@ import { isReferenceOnlyGalleryPhoto } from "@/lib/constants/gallery-renders";
 import { getProductBySlug, products as legacyProducts, type Product } from "@/lib/constants/products";
 import { roomPlacementSchema } from "@/lib/catalog/room-placement";
 import { birthMonthCategories, findBirthMonth } from "@/lib/constants/collections";
+import { isCanonicalRial } from "@/lib/commerce/quote-money";
 
 type CatalogRow = {
   slug: string; name: string; category_id: string; category_label: string; subtype_id: string | null;
@@ -12,6 +13,7 @@ type CatalogRow = {
   turntable_video_path: string | null; image_fit: "contain" | "cover"; gallery_placement_verified: boolean;
   room_placement: unknown;
   birth_month_id?: string | null;
+  display_price_rial?: string | null;
 };
 
 const catalogFields = "slug,name,category_id,category_label,subtype_id,description,image_path,stand_image_path,gallery,details,packaging_gallery,turntable_video_path,image_fit,gallery_placement_verified,room_placement";
@@ -23,9 +25,14 @@ export async function getPublishedProducts(signal?: AbortSignal): Promise<Produc
     const query = client.from("catalog_products").select(fields).eq("status", "published").order("slug").limit(200);
     return signal ? query.abortSignal(signal) : query;
   };
-  let { data, error } = await readPublished(`${catalogFields},birth_month_id`);
-  if (error?.code === "42703" && error.message.includes("birth_month_id")) {
-    ({ data, error } = await readPublished(catalogFields));
+  let optionalFields = ["birth_month_id", "display_price_rial"];
+  const selectFields = () => readPublished([catalogFields, ...optionalFields].join(","));
+  let { data, error } = await selectFields();
+  while (error?.code === "42703") {
+    const missing = optionalFields.find((field) => error?.message.includes(field));
+    if (!missing) break;
+    optionalFields = optionalFields.filter((field) => field !== missing);
+    ({ data, error } = await selectFields());
   }
   // Existing installations show the original catalog until migration 017 is applied.
   if (error?.code === "42P01" || error?.code === "PGRST205") return legacyProducts;
@@ -63,6 +70,7 @@ export async function getPublishedProducts(signal?: AbortSignal): Promise<Produc
       slug: row.slug, name: row.name, category: row.category_label, categoryId: category.id as Product["categoryId"],
       ...(row.subtype_id ? { subtypeId: row.subtype_id } : {}), image, standImage,
       ...(month ? { birthMonthId: month.id } : {}),
+      ...(isCanonicalRial(row.display_price_rial) && row.display_price_rial !== "0" ? { displayPriceRial: row.display_price_rial } : {}),
       imageFit: row.image_fit, galleryPlacementVerified: Boolean(standImage && row.gallery_placement_verified), publicationStatus: "published" as const,
       roomPlacement: standImage ? (roomPlacementSchema.safeParse(row.room_placement).data ?? null) : null,
       gallery, details: row.details, packagingGallery: row.packaging_gallery.filter(({ src }) => !isReferenceOnlyGalleryPhoto(src)), description: row.description,

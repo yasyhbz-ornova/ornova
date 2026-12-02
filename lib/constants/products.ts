@@ -8,6 +8,7 @@ export type Product = {
   categoryId: CatalogCategoryId;
   subtypeId?: string;
   birthMonthId?: string;
+  displayPriceRial?: string;
   image: string;
   imageFit?: "contain" | "cover";
   standImage?: string;

@@ -25,7 +25,10 @@ export async function GET() {
     const hasBirthMonthField = result.data?.length
       ? Object.hasOwn(result.data[0], "birth_month_id")
       : !(await client.from("catalog_products").select("birth_month_id", { head: true }).limit(1)).error;
-    return NextResponse.json({ products: result.data, hasBirthMonthField }, { headers });
+    const hasDisplayPriceField = result.data?.length
+      ? Object.hasOwn(result.data[0], "display_price_rial")
+      : !(await client.from("catalog_products").select("display_price_rial", { head: true }).limit(1)).error;
+    return NextResponse.json({ products: result.data, hasBirthMonthField, hasDisplayPriceField }, { headers });
   } catch { return failure(503); }
 }
 

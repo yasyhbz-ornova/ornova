@@ -505,7 +505,7 @@ test("the camera reaches the tray in one short motion", async ({ page }) => {
 test("mobile tray and cashier retain their layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const showcaseWorks = page.locator('img[data-showcase-work][src*="sculpture-work-"]');
+  const showcaseWorks = page.locator('img[data-showcase-work][src*="category-symbols/"]');
   await expect(showcaseWorks).toHaveCount(6);
   await Promise.all((await showcaseWorks.all()).map((work) => work.evaluate((img: HTMLImageElement) => img.decode())));
   const welcome = page.getByRole("link", { name: "ورود به کارگاه طراحی", exact: true }).getByText("Welcome", { exact: true });
@@ -816,6 +816,31 @@ test("staff preview the uploaded dossier photo and can save its caption at the a
   await gallery.getByRole("textbox", { name: "عنوان کوتاه در گالری" }).last().fill("نمای پشت");
   await page.getByRole("button", { name: "ذخیرهٔ اثر", exact: true }).click();
   await expect.poll(() => saves[0]?.gallery.at(-1)).toMatchObject({ src: uploaded, label: "نمای پشت" });
+});
+
+test("staff see the toman preview and save an explicit positive rial display price", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.addCookies([galleryStaffCookie()]);
+  const record = { ...galleryStaffCatalog[0], display_price_rial: null };
+  const prices: unknown[] = [];
+  await page.route("**/api/admin/catalog", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { products: [record], hasDisplayPriceField: true } });
+    const body = route.request().postDataJSON();
+    prices.push(body.display_price_rial);
+    return route.fulfill({ json: { product: { ...record, ...body, revision: 2 } } });
+  });
+  await page.goto("/admin/catalog");
+  await page.getByRole("button", { name: /لاجورد شب/ }).click();
+  const price = page.getByLabel("قیمت عمومی به ریال");
+  const save = page.getByRole("button", { name: "ذخیرهٔ اثر", exact: true });
+  await price.fill("۰");
+  await save.click();
+  await expect(page.getByText("قیمت عمومی را به‌صورت مبلغ صحیح و مثبتِ ریالی وارد کنید.")).toBeVisible();
+  expect(prices).toHaveLength(0);
+  await price.fill("۷۲٬۰۰۰٬۰۰۰");
+  await expect(page.getByText("نمایش در گالری: ۷٬۲۰۰٬۰۰۰ تومان", { exact: true })).toBeVisible();
+  await save.click();
+  await expect.poll(() => prices).toEqual(["72000000"]);
 });
 
 test("staff can update a dossier while its old tray photo stays withdrawn, then approve a replacement", async ({ page, context }) => {
@@ -1161,7 +1186,7 @@ test.describe("touch gallery orientation", () => {
   test("lights each object in turn while keeping its touch target usable", async ({ page }) => {
     let releaseArt!: () => void;
     const artResponse = new Promise<void>((resolve) => { releaseArt = resolve; });
-    await page.route(/\/ornova-sculpture-room-portrait-v\d+-\d+\.(?:avif|webp)$/, async (route) => {
+    await page.route(/\/ornova-sculpture-room-portrait-v\d+-abacus-\d+\.(?:avif|webp)$/, async (route) => {
       await artResponse;
       await route.continue();
     });

@@ -21,6 +21,7 @@ import { galleryCollections } from "@/lib/constants/collections";
 import type { Product } from "@/lib/constants/products";
 import { REQUEST_LINE_ID_PATTERN } from "@/lib/commerce/request-basket";
 import { getAccountAuthMode, getAuthCallbackErrorMessage } from "@/lib/auth/inputs";
+import { formatRialAsToman } from "@/lib/commerce/quote-money";
 import { isStudioId } from "@/lib/studio/conversation";
 import styles from "./VirtualGallery.module.css";
 
@@ -95,6 +96,33 @@ function trayHref(work: { product: string } | { archive: string }, drawer: Drawe
 function publicTrayHref(work: GalleryTrayWork, drawer: Drawer | null, month?: string) {
   if (drawer && drawer.kind !== "category" && drawer.kind !== "collection" && drawer.kind !== "magazine") return undefined;
   return trayHref("product" in work ? { product: work.product.slug } : { archive: work.photo.number }, drawer, month);
+}
+
+function MagazineContinuation({ works, renderWork }: {
+  works: ReturnType<typeof buildMagazineIndex>;
+  renderWork(work: ReturnType<typeof buildMagazineIndex>[number]): React.ReactNode;
+}) {
+  const pageSize = 8;
+  const [limit, setLimit] = useState(pageSize);
+  const more = useRef<HTMLButtonElement>(null);
+  const count = works.length;
+  const loadMore = useCallback(() => setLimit((current) => Math.min(current + pageSize, count)), [count]);
+
+  useEffect(() => {
+    if (limit >= count || !more.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && document.activeElement !== entry.target) loadMore();
+    }, { rootMargin: "0px 0px 100px" });
+    observer.observe(more.current);
+    return () => observer.disconnect();
+  }, [count, limit, loadMore]);
+
+  if (!count) return null;
+  return <section className={styles.indexSection} aria-labelledby="gallery-other-works">
+    <h2 id="gallery-other-works">آثار دسته‌های دیگر</h2>
+    <ul className={styles.indexWorks}>{works.slice(0, limit).map(renderWork)}</ul>
+    {limit < count && <button ref={more} type="button" className={styles.secondaryLink} onClick={loadMore}>نمایش آثار بیشتر</button>}
+  </section>;
 }
 
 function GalleryIndexWork({ id, name, image, href, caption, archiveNumber, onOpen }: { id: string; name: string; image: string; href: string; caption?: string; archiveNumber?: string; onOpen(): void }) {
@@ -260,7 +288,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
   const category = drawer?.kind === "category" ? catalogCategories.find((item) => item.id === drawer.id) : null;
   const activeCollection = drawer?.kind === "collection" ? galleryCollections.find((item) => item.id === drawer.id) : undefined;
-  const needsMagazineIndex = drawer?.kind === "magazine" || Boolean(activeCollection?.flowerMonths);
+  const needsMagazineIndex = drawer?.kind === "magazine" || drawer?.kind === "category" || Boolean(activeCollection?.flowerMonths);
   const magazineIndex = useMemo(() => needsMagazineIndex ? buildMagazineIndex(products) : [], [needsMagazineIndex, products]);
   const searchingMagazine = Boolean(magazineFilters.query.trim() || magazineFilters.category || magazineFilters.collection);
   const magazineWorks = useMemo(() => searchingMagazine ? findMagazineWorks(magazineIndex, magazineFilters) : [], [magazineIndex, magazineFilters, searchingMagazine]);
@@ -589,7 +617,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
             <ul className={styles.indexWorks}>{filteredProducts.map((product) => {
               if (!product.standImage) return null;
               const id = `gallery-index-product-${product.slug}`;
-              return <GalleryIndexWork key={id} id={id} name={product.name} image={galleryTrayWorkImage(product.standImage)} href={trayHref({ product: product.slug }, drawer)} onOpen={() => openProductOnTray(product, "بازگشت به صفحهٔ مجله", id)} />;
+              return <GalleryIndexWork key={id} id={id} name={product.name} caption={product.displayPriceRial ? formatRialAsToman(product.displayPriceRial) : undefined} image={galleryTrayWorkImage(product.standImage)} href={trayHref({ product: product.slug }, drawer)} onOpen={() => openProductOnTray(product, "بازگشت به صفحهٔ مجله", id)} />;
             })}</ul>
           </section>}
           {archiveWorks.length > 0 && <section className={styles.indexSection} aria-labelledby="gallery-archive-title">
@@ -603,6 +631,16 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
             <p>{subtypeId ? "برای این گونه هنوز اثری منتشر نشده است." : "برای این دسته هنوز اثری آمادهٔ نمایش نیست."}</p>
             {!subtypeId && <button type="button" className={styles.primaryLink} onClick={() => openDrawer({ kind: "studio" })}>درخواست طراحی شخصی <span aria-hidden="true">←</span></button>}
           </div>}
+          {!subtypeId && <MagazineContinuation key={category.id} works={magazineIndex.filter((work) => work.categoryId !== category.id)} renderWork={(work) => {
+            const id = `gallery-other-work-${work.id}`;
+            if (work.product) {
+              const product = work.product;
+              return <GalleryIndexWork key={id} id={id} name={work.name} caption={work.category} image={work.image} href={trayHref({ product: product.slug }, drawer)} onOpen={() => openProductOnTray(product, "بازگشت به صفحهٔ مجله", id)} />;
+            }
+            if (!work.archive) return null;
+            const photo = work.archive;
+            return <GalleryIndexWork key={id} id={id} name={work.name} caption={work.category} image={work.image} archiveNumber={photo.number} href={trayHref({ archive: photo.number }, drawer)} onOpen={() => openGalleryPhoto(photo, id, "بازگشت به مجله")} />;
+          }} />}
         </section>}
         {drawer.kind === "basket" && <>
           <span id="gallery-drawer-title" tabIndex={-1} className="sr-only">صندوق سفارش‌ها</span>
@@ -614,7 +652,10 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         {drawer.kind === "magazine" && <>
           <header className={`${styles.magazineCover} ${styles.magazineContents}`}>
             <div><p className={styles.eyebrow}>مجلهٔ اُرنوا</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>فهرست آثار</h1></div>
-            <OrnovaSymbol className={styles.magazineSeal} />
+            <div className={styles.magazineSeal}>
+              <OrnovaSymbol />
+              <span dir="ltr" lang="en">Ornova by Yas</span>
+            </div>
           </header>
           {categoryBookmarks}
           {catalogUnavailable && <p className={styles.intro} role="status">کاتالوگ برخط موقتاً در دسترس نیست. آثار آرشیو را می‌توانید در مجله و روی سینی ببینید.</p>}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { resolveCatalogSelection } from "@/lib/constants/catalog";
 import { birthMonthCategories, findBirthMonth } from "@/lib/constants/collections";
+import { isCanonicalRial } from "@/lib/commerce/quote-money";
 
 export const catalogImagePath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/).max(240);
 export const catalogMediaLimits = { gallery: 12, packaging_gallery: 8 } as const;
@@ -22,6 +23,7 @@ export const catalogProductInput = z.strictObject({
   category_label: z.string().trim().min(1).max(100),
   subtype_id: z.string().nullish(),
   birth_month_id: z.string().nullish(),
+  display_price_rial: z.string().refine((value) => value !== "0" && isCanonicalRial(value)).nullish(),
   description: z.string().trim().min(1).max(2000),
   image_path: catalogImagePath.nullish(),
   stand_image_path: catalogImagePath.nullish(),

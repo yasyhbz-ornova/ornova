@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReceiptDetail, ReceiptList } from "@/lib/account/inquiry-receipts";
 import { getInquiryStatusLabel } from "@/lib/commerce/inquiry-status";
 import { GalleryOrderReceipt } from "./GalleryOrderReceipt";
+import { SettledInvoiceLink } from "@/components/account/SettledInvoiceLink";
 import styles from "./GalleryCashierReceipts.module.css";
 
 type Result = { kind: "loading" | "guest" | "missing" | "error" } | { kind: "list"; data: ReceiptList } | { kind: "detail"; data: ReceiptDetail };
@@ -75,6 +76,7 @@ export function GalleryCashierReceipts({ selection, onSelectReceipt, onOpenAccou
       />
       <p>{getInquiryStatusLabel(result.data.status)}</p>
       {result.data.price.kind === "accepted" && <Link className={styles.action} href={`/account/inquiries/${result.data.receipt.id}/quotes/${result.data.price.quoteId}`}>بازکردن برگهٔ مبلغ تأییدشده</Link>}
+      {result.data.price.kind === "accepted" && <SettledInvoiceLink inquiryId={result.data.receipt.id} className={styles.action} />}
       {result.data.price.kind === "pending" && <p>مبلغ بعد از بررسی سفارش در همین صندوق در دسترس قرار می‌گیرد.</p>}
       {result.data.price.kind === "unavailable" && <p role="status">برگهٔ مبلغ موقتاً در دسترس نیست.</p>}
     </>}

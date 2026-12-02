@@ -18,6 +18,7 @@ import { GalleryTrayDossier } from "@/components/ornova/GalleryTray";
 import trayStyles from "@/components/ornova/GalleryShowcaseConcept.module.css";
 import { CatalogTrayPreview } from "./CatalogTrayPreview";
 import { RoomPlacementEditor } from "./RoomPlacementEditor";
+import { formatRialAsToman, parseRialInput } from "@/lib/commerce/quote-money";
 
 type CatalogRow = CatalogProductInput & { room_placement?: RoomPlacement | null; created_at?: string; updated_at?: string };
 type Media = CatalogProductInput["gallery"][number];
@@ -73,6 +74,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
   const [loading, setLoading] = useState(true);
   const [catalogReadReady, setCatalogReadReady] = useState(false);
   const [hasBirthMonthField, setHasBirthMonthField] = useState(false);
+  const [hasDisplayPriceField, setHasDisplayPriceField] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const operationInProgress = useRef(false);
@@ -82,10 +84,11 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     const controller = new AbortController();
     fetch("/api/admin/catalog", { cache: "no-store", signal: controller.signal }).then(async (response) => {
       if (!response.ok) throw new Error("فهرست آثار بارگذاری نشد.");
-      const result = await response.json() as { products: CatalogRow[]; hasBirthMonthField?: boolean };
+      const result = await response.json() as { products: CatalogRow[]; hasBirthMonthField?: boolean; hasDisplayPriceField?: boolean };
       if (!controller.signal.aborted) {
         setRows(result.products ?? []);
         setHasBirthMonthField(result.hasBirthMonthField === true);
+        setHasDisplayPriceField(result.hasDisplayPriceField === true);
         setCatalogReadReady(true);
       }
     }).catch(() => { if (!controller.signal.aborted) setError("فهرست آثار بارگذاری نشد. برای ویرایش، صفحه را دوباره باز کنید."); })
@@ -110,6 +113,8 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
   const trayReady = trayPath && trayPath === trayPreview?.path ? trayPreview.transparent : null;
   const previewName = form.name.trim() || "نام اثر";
   const previewMonth = findBirthMonth(form.birth_month_id)?.name;
+  const rawDisplayPrice = form.display_price_rial?.trim() ?? "";
+  const displayPrice = rawDisplayPrice ? parseRialInput(rawDisplayPrice) : null;
   const missingLabels = dossierFields.filter(({ id }) => formGaps.includes(id)).map(({ label }) => label).join("، ");
   const photoReview = useMemo(() => reviewCatalogPhotos(galleryRenders, rows), [rows]);
   const monthPhotoQueue = useMemo(() => birthMonths.flatMap((month) => monthPhotoSlots.flatMap((slot) => {
@@ -212,6 +217,10 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (operationInProgress.current) return;
+    if (hasDisplayPriceField && rawDisplayPrice && (!displayPrice || displayPrice === "0")) {
+      setError("قیمت عمومی را به‌صورت مبلغ صحیح و مثبتِ ریالی وارد کنید.");
+      return;
+    }
     if (form.status === "published" && referenceCover) {
       setError("برای انتشار، نمای کامل اثر را به‌عنوان تصویر اصلی انتخاب کنید.");
       return;
@@ -223,7 +232,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     operationInProgress.current = true;
     setError(""); setNotice(""); setSaving(true);
     try {
-      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, subtype_id: form.subtype_id || null, image_path: form.image_path || null, stand_image_path: form.stand_image_path || null, turntable_video_path: form.turntable_video_path || null }) });
+      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, display_price_rial: hasDisplayPriceField ? displayPrice : undefined, subtype_id: form.subtype_id || null, image_path: form.image_path || null, stand_image_path: form.stand_image_path || null, turntable_video_path: form.turntable_video_path || null }) });
       const body = await response.json() as { product?: CatalogRow; error?: string };
       if (!response.ok || !body.product) throw new Error(body.error || "ذخیرهٔ اثر تأیید نشد.");
       setRows((current) => [body.product!, ...current.filter((item) => item.slug !== body.product!.slug)]);
@@ -344,6 +353,11 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     <form onSubmit={save} aria-busy={busy} className="space-y-5 rounded-xl border border-silver bg-ivory p-5 md:p-7">
       <fieldset disabled={busy} className="min-w-0 space-y-5 border-0 p-0">
       <h2 className="text-xl text-graphite">{selected ? "ویرایش اثر" : "ثبت اثر تازه"}</h2>
+      {hasDisplayPriceField && <fieldset className="rounded-lg border border-silver p-4">
+        <legend className="px-2 text-sm text-graphite">قیمت روی سایت</legend>
+        <label className={labelClass}>قیمت عمومی به ریال<input dir="ltr" inputMode="numeric" maxLength={26} className={fieldClass} value={form.display_price_rial ?? ""} onChange={(event) => update("display_price_rial", event.target.value)} /></label>
+        <p className="mt-2 text-xs leading-6 text-graphite/75">{displayPrice && displayPrice !== "0" ? `نمایش در گالری: ${formatRialAsToman(displayPrice)}` : "قیمت تأییدشدهٔ اثر را وارد کنید. کادر خالی یعنی قیمت عمومی نمایش داده نمی‌شود."}</p>
+      </fieldset>}
       <div className="grid gap-4 md:grid-cols-2">
         <label className={labelClass}>نام اثر<input ref={productName} required maxLength={120} className={fieldClass} value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
         <label className={labelClass}>شناسهٔ پایدار انگلیسی<input required disabled={form.revision > 0} pattern="[a-z0-9][a-z0-9-]{1,118}[a-z0-9]" className={fieldClass} dir="ltr" value={form.slug} onChange={(event) => update("slug", event.target.value)} /></label>
@@ -438,7 +452,7 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
           />
           <details className={trayStyles.staffDossierText}>
             <summary>متن شناسنامه</summary>
-            <GalleryTrayDossier name={previewName} details={form.details} month={previewMonth} heading="h2" />
+            <GalleryTrayDossier name={previewName} details={form.details} priceRial={displayPrice === "0" ? undefined : displayPrice ?? undefined} month={previewMonth} heading="h2" />
           </details>
         </>}
         <details className="mt-4 border-t border-silver pt-3">

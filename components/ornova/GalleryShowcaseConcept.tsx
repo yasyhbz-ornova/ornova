@@ -15,16 +15,16 @@ import { galleryAssetOrigin, GalleryPublicImage, GalleryTrayBackdrop, GalleryTra
 import { GalleryWorkInspection } from "./GalleryWorkInspection";
 import styles from "./GalleryShowcaseConcept.module.css";
 
-const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-840.webp";
-const roomMedium = "/images/ornova/gallery/review/ornova-sculpture-room-1280.webp";
-const roomLarge = "/images/ornova/gallery/review/ornova-sculpture-room-1672.webp";
+const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-840.webp";
+const roomMedium = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-1280.webp";
+const roomLarge = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-1672.webp";
 const portraitRoom = {
-  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-768.avif"],
-  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-768.webp"],
+  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-768.avif"],
+  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-768.webp"],
 };
 const compactPortraitRoom = {
-  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-768.avif"],
-  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-compact-768.webp"],
+  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-768.avif"],
+  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-768.webp"],
 };
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
 const compactPortraitMedia = portraitMedia + " and (min-aspect-ratio: 13/25)";
@@ -367,8 +367,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
         const entries = entriesByCategory[stand.categoryId] ?? [];
         const count = entries.length;
         const mountedIndex = entries.findIndex(({ sample }) => sample?.number === tier.number);
-        const mounted = entries[mountedIndex];
-        const mountedName = mounted?.product?.name ?? mounted?.sample?.title;
+
         const tooltip = `${tooltipPrefix}-${stand.id}`;
         return (
           <div
@@ -420,17 +419,17 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               }}
             >
               <span className={styles.shelfGlow} aria-hidden="true" />
-              {mounted && <GalleryPublicImage
+              <GalleryPublicImage
                 className={styles.shelfWork}
                 data-showcase-work={stand.categoryId}
-                src={`/images/ornova/gallery/review/sculpture-work-${stand.categoryId}.webp`}
+                src={`/images/ornova/gallery/category-symbols/${stand.categoryId}.webp`}
                 width={180}
                 height={180}
                 loading="eager"
                 fetchPriority="low"
                 unoptimized
-                alt={mountedName ?? ""}
-              />}
+                alt=""
+              />
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
               <span aria-hidden="true">{stand.label}</span>
@@ -445,7 +444,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
         showMagazine(roomBook.current);
       }} aria-label="باز کردن کتاب فهرست همهٔ آثار" />
       <Link {...panelLink("/?galleryPanel=phone", "phone")} className={styles.phone} data-guide-current={visibleGuideStop === "phone" || undefined} aria-label="ارتباط با اُرنوا از تلفن گالری" />
-      <Link {...panelLink("/?galleryPanel=basket", "cashier")} className={styles.register} data-guide-current={visibleGuideStop === "cashier" || undefined} aria-label="باز کردن صندوق درخواست‌ها" />
+      <Link {...panelLink("/?galleryPanel=basket", "cashier")} className={styles.register} data-guide-current={visibleGuideStop === "cashier" || undefined} aria-label="باز کردن صندوق درخواست‌ها" title="چرتکهٔ اُرنوا" />
       <GalleryPublicImage className={styles.cashierNotebook} src="/images/ornova/gallery/review/ornova-cashier-notebook-v1.webp"
         alt="" width={192} height={98} unoptimized fetchPriority="low" />
       {!tableOpen && !magazineOpen && !panelOpen && <GalleryRoomGuide step={guide.step} />}
@@ -492,6 +491,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
                   month: findGalleryBirthMonth(activeEntry.sample)?.name,
                 }}
                 details={linkedProduct?.details}
+                priceRial={linkedProduct?.displayPriceRial}
                 live={autoAdvance ? "off" : "polite"}
               />
             </div>

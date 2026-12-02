@@ -15,7 +15,7 @@ function load(path, dependencies = {}, network = globalThis.fetch, runtime = pro
 const catalog = load("lib/constants/catalog.ts");
 const renders = load("lib/constants/gallery-renders.ts");
 const collections = load("lib/constants/collections.ts", { "./gallery-renders": renders });
-const schema = load("lib/catalog/product-input.ts", { "@/lib/constants/catalog": catalog, "@/lib/constants/collections": collections });
+const schema = load("lib/catalog/product-input.ts", { "@/lib/constants/catalog": catalog, "@/lib/constants/collections": collections, "@/lib/commerce/quote-money": load("lib/commerce/quote-money.ts") });
 const authorization = load("lib/auth/authorization.ts");
 const requestBody = load("lib/commerce/quote-request.ts");
 const tray = load("lib/catalog/tray-image.ts");
@@ -139,6 +139,7 @@ test("public catalog filters reference-only imagery and resolves a usable cover 
       : { data: rows, error: null } }) }) };
   } }) };
   const { getPublishedProducts } = load("lib/catalog/public-products.ts", {
+    "@/lib/commerce/quote-money": load("lib/commerce/quote-money.ts"),
     "@/lib/supabase/server": { createSupabaseServerClient: async () => client },
     "@/lib/constants/catalog": catalog,
     "@/lib/constants/gallery-renders": renders,

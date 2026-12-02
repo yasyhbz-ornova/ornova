@@ -1,6 +1,7 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 import { displayDossierField, incompleteDossierFields, type DossierFieldId } from "@/lib/catalog/dossier-fields";
+import { formatRialAsToman, isCanonicalRial } from "@/lib/commerce/quote-money";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import styles from "./GalleryShowcaseConcept.module.css";
 
@@ -43,21 +44,23 @@ const trayFields: readonly { id: DossierFieldId; label: string }[] = [
   { id: "dimensions", label: "ابعاد" },
 ];
 
-export function GalleryTrayDossier({ name, details = [], month, archive, heading: Heading = "h1", live }: {
+export function GalleryTrayDossier({ name, details = [], priceRial, month, archive, heading: Heading = "h1", live }: {
   name: string;
   details?: readonly { label: string; value: string }[];
+  priceRial?: string;
   month?: string;
   archive?: { number: string; category?: string; month?: string };
   heading?: "h1" | "h2";
   live?: "off" | "polite";
 }) {
   const pending = archive ? [] : incompleteDossierFields(details);
+  const price = !archive && isCanonicalRial(priceRial) && priceRial !== "0" ? formatRialAsToman(priceRial) : null;
   const recorded = archive ? [] : trayFields.flatMap(({ id, label }) => {
     const value = displayDossierField(details, id);
     return value && !pending.includes(id) ? [{ id, label, value }] : [];
   });
 
-  return <article className={styles.dossier} data-archive-card={Boolean(archive) || undefined} data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) <= 2 || undefined} tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
+  return <article className={styles.dossier} data-archive-card={Boolean(archive) || undefined} data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) + Number(Boolean(price)) <= 2 || undefined} tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
     <header className={styles.dossierHeader}>
       <OrnovaSymbol className={styles.dossierSymbol} />
       <span>شناسنامهٔ اثر</span>
@@ -65,6 +68,7 @@ export function GalleryTrayDossier({ name, details = [], month, archive, heading
     </header>
     <Heading className={styles.workTitle}>{name}</Heading>
     <dl className={styles.workDetails}>
+      {price && <div className={styles.dossierWideDetail}><dt>قیمت اثر</dt><dd>{price}</dd></div>}
       {month && <div className={styles.dossierWideDetail}><dt>ماه تولد</dt><dd>{month}</dd></div>}
       {archive
         ? <>

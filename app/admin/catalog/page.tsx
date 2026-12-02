@@ -18,7 +18,10 @@ export default async function CatalogAdminPage() {
     <p className="ritual-label">میز آثار / Ornova by Yas</p>
     <h1 className="mt-3 text-3xl text-graphite">کاتالوگ گالری</h1>
     <p className="mt-3 max-w-3xl text-sm leading-8 text-graphite/75">هر اثر ابتدا در بازبینی می‌ماند. انتشار آن، رسانهٔ اصلی، تصویر روی استند و تأیید جای‌گذاری را لازم دارد. مشخصات و قیمت تأییدنشده وارد نکنید.</p>
-    <Link href="/admin/artwork-atlas" prefetch={false} className="button-quiet mt-4">دفتر فنی آثار</Link>
+    <nav className="mt-4 flex flex-wrap gap-3" aria-label="مدیریت کاتالوگ">
+      <Link href="/admin/artwork-atlas" prefetch={false} className="button-quiet">دفتر فنی آثار</Link>
+      <Link href="/admin/discounts" prefetch={false} className="button-quiet">کدهای تخفیف</Link>
+    </nav>
     <CatalogEditor weightEstimates={readInternalWeightEstimates()} />
   </main>;
 }

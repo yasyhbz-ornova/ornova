@@ -30,6 +30,8 @@ export function MagicLinkForm({
   const [mode, setMode] = useState(initialMode);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneOtp, setPhoneOtp] = useState("");
   const [awaitingPhoneOtp, setAwaitingPhoneOtp] = useState(false);
@@ -39,6 +41,7 @@ export function MagicLinkForm({
   const [pendingKind, setPendingKind] = useState<AuthKind | null>(null);
   const loading = pendingKind !== null;
   const signingUp = mode === "signup";
+  const passwordMode = !signingUp && usePassword;
   const heading = signingUp ? "ساخت حساب اُرنوا" : "ورود به حساب";
   const headingRef = useRef<HTMLHeadingElement>(null);
   const active = useRef<object | null>(null), mounted = useRef(true);
@@ -62,6 +65,8 @@ export function MagicLinkForm({
   function changeMode(next: AccountAuthMode) {
     if (active.current || mode === next) return;
     setMode(next);
+    setUsePassword(false);
+    setPassword("");
     clearFeedback();
     window.requestAnimationFrame(() => headingRef.current?.focus());
   }
@@ -107,6 +112,15 @@ export function MagicLinkForm({
       const emailRedirectTo = prepareSignInCallback();
       if (!emailRedirectTo) return;
       const supabase = createSupabaseBrowserClient();
+      if (passwordMode) {
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: target, password });
+        if (!owns(operation)) return;
+        if (authError) throw authError;
+        setPassword("");
+        router.replace(safeInternalPath(new URL(emailRedirectTo).searchParams.get("next"), nextPath()));
+        router.refresh();
+        return;
+      }
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: target,
         options: { shouldCreateUser: signingUp, emailRedirectTo, ...(signingUp ? { data: { display_name: name } } : {}) },
@@ -117,7 +131,7 @@ export function MagicLinkForm({
         ? "لینک تأیید به ایمیل واردشده ارسال شد. صندوق ورودی یا پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید."
         : "اگر این ایمیل برای حساب اُرنوا ثبت شده باشد، لینک ورود می‌رسد. صندوق ورودی و پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید.");
     } catch {
-      if (owns(operation)) setError("ارسال لینک تأیید نشد. صندوق ایمیل را بررسی کنید و کمی بعد دوباره تلاش کنید.");
+      if (owns(operation)) setError(passwordMode ? "ورود تأیید نشد. ایمیل یا رمز را بررسی کنید یا با لینک وارد شوید." : "ارسال لینک تأیید نشد. صندوق ایمیل را بررسی کنید و کمی بعد دوباره تلاش کنید.");
     } finally {
       finish(operation);
     }
@@ -219,11 +233,13 @@ export function MagicLinkForm({
       <form onSubmit={handleSubmit} aria-label={heading} className="grid gap-4">
         <div data-auth-intro>
           <h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
-          <p>{signingUp ? "نام و ایمیل خود را وارد کنید. بعد از تأیید ایمیل می‌توانید اطلاعات دفتر را کامل کنید." : "ایمیلی را وارد کنید که با آن حساب ساخته‌اید. لینک ورود یک‌بارمصرف است."}</p>
+          <p>{signingUp ? "نام و ایمیل خود را وارد کنید. بعد از تأیید ایمیل می‌توانید اطلاعات دفتر را کامل کنید." : passwordMode ? "ایمیل حساب و رمز ورود را وارد کنید." : "ایمیلی را وارد کنید که با آن حساب ساخته‌اید. لینک ورود یک‌بارمصرف است."}</p>
         </div>
         {signingUp && <label className="grid gap-2 text-sm text-graphite"><span>نام</span><input required minLength={2} maxLength={80} autoComplete="name" disabled={loading} value={displayName} onChange={(event) => { if (!active.current) { setDisplayName(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire" /></label>}
         <label className="grid gap-2 text-sm text-graphite"><span>ایمیل</span><input required type="email" autoComplete="email" dir="ltr" disabled={loading} value={email} onChange={(event) => { if (active.current) return; setEmail(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="you@example.com" /></label>
-        <button type="submit" disabled={loading} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال ارسال…" : signingUp ? "ارسال لینک تأیید ایمیل" : "ارسال لینک ورود"}</button>
+        {passwordMode && <label className="grid gap-2 text-sm text-graphite"><span>رمز ورود</span><input required type="password" autoComplete="current-password" dir="ltr" disabled={loading} maxLength={128} value={password} onChange={(event) => { if (!active.current) { setPassword(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" /></label>}
+        <button type="submit" disabled={loading} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال بررسی…" : passwordMode ? "ورود با رمز" : signingUp ? "ارسال لینک تأیید ایمیل" : "ارسال لینک ورود"}</button>
+        {!signingUp && <button type="button" disabled={loading} className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4" onClick={() => { if (!active.current) { setUsePassword(!passwordMode); setPassword(""); clearFeedback(); } }}>{passwordMode ? "ورود با لینک ایمیل" : "استفاده از رمز ورود"}</button>}
       </form>
 
       {phoneAuthEnabled && awaitingPhoneOtp ? <form onSubmit={handlePhoneOtpSubmit} className="grid gap-4">

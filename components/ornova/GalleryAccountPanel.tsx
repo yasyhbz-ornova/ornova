@@ -4,9 +4,12 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { signOutCurrentSession } from "@/app/account/actions";
 import { MagicLinkForm } from "@/components/auth/MagicLinkForm";
+import { AccountPasswordForm } from "@/components/account/AccountPasswordForm";
 import { ProfileForm } from "@/components/account/ProfileForm";
 import { InquiryConversation } from "@/components/account/InquiryConversation";
 import { CustomerQuoteDocument } from "@/components/account/CustomerQuoteDocument";
+import { SettledInvoiceLink } from "@/components/account/SettledInvoiceLink";
+import { InquiryDiscountForm } from "@/components/account/InquiryDiscountForm";
 import { InquiryQuoteCard } from "@/components/commerce/InquiryQuoteCard";
 import { ProductPreferencesSummary } from "@/components/commerce/ProductPreferencesSummary";
 import { getInquiryStatusGuidance, getInquiryStatusLabel } from "@/lib/commerce/inquiry-status";
@@ -26,7 +29,7 @@ type AccountProfile = {
 };
 
 type PanelState = "checking" | "guest" | "signed-in" | "ready" | "unavailable";
-type AccountIdentity = { email: string; phone: string; displayName: string; canOpenIdea: boolean };
+type AccountIdentity = { id: string; email: string; phone: string; displayName: string; canOpenIdea: boolean };
 type AccountInquiry = { id: string; status: string; created_at: string; message: string };
 type InquiryItem = { inquiry_id: string; product_name: string; quantity: number; preferences?: unknown };
 type InquiryFile = { id: string; inquiry_id: string; original_name: string };
@@ -109,6 +112,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
           .maybeSingle();
         if (!active) return;
         setIdentity({
+          id: user.id,
           email: user.email ?? "",
           phone: user.phone ?? "",
           displayName: typeof user.user_metadata?.display_name === "string" ? user.user_metadata.display_name : typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "",
@@ -181,6 +185,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     <summary>ویرایش تماس و نشانی</summary>
     {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات قبلی در دسترس نیست. قبل از ثبت درخواست، تماس و نشانی را بررسی کن.</p>}
     {profileForm}
+    {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
   </details>;
   else if (checkoutSummary && profile) content = <div className={styles.checkoutLeaf}>
       <h2>اطلاعات سفارش</h2>
@@ -194,6 +199,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
       {profileUnavailable && <p className="text-sm leading-7" role="status">نشانی قبلی در دسترس نیست. برای ادامهٔ درخواست، شمارهٔ تماس و نشانی را وارد کن.</p>}
       {identity?.email && <p className={styles.accountEmail}>ایمیل حساب <bdi dir="ltr">{identity.email}</bdi></p>}
       {profileForm}
+    {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
     </div>;
 
   const historyPage = state === "signed-in" && <section className={`${styles.accountHistory} account-inquiries`} aria-labelledby="gallery-account-inquiries-title">
@@ -237,6 +243,8 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
                     </div>;
                   })}</div> : <p className="text-sm leading-7 text-graphite/65">هنوز پیشنهاد قیمت مستقلی در این پرونده ثبت نشده است.</p>}
                 </section>
+                {openedInquiries.has(inquiry.id) && quotes.some((quote) => quote.accepted_at) && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.primaryLink} />}
+                {openedInquiries.has(inquiry.id) && !history.quoteError && !quotes.some((quote) => quote.accepted_at) && <InquiryDiscountForm inquiryId={inquiry.id} />}
                 {openedInquiries.has(inquiry.id) && <InquiryConversation inquiryId={inquiry.id} status={inquiry.status} viewer="customer" />}
               </div>
             </details>;

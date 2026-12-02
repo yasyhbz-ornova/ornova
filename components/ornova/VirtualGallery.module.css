@@ -197,7 +197,9 @@ a.closeButton { display: inline-grid; place-items: center; }
 .magazineBookmarks a:focus-visible, :is(.magazineQuickIndex, .magazineSearch) summary:focus-visible { outline: 2px solid #405771; outline-offset: 2px; }
 .magazineContents { grid-template-columns: minmax(0, 1fr) auto; padding-block: .45rem .65rem; border-block: 0 1px solid #aa947c; }
 .magazineContents h1 { font-size: clamp(1.55rem, 4vw, 2.35rem); }
-.magazineContents > .magazineSeal { grid-area: 1 / 2; width: clamp(1.55rem, 4vw, 2.3rem); margin-inline: .5rem; color: #405771; }
+.magazineContents > .magazineSeal { grid-area: 1 / 2; display: grid; justify-items: center; gap: .35rem; margin-inline: .5rem; color: #405771; text-align: center; }
+.magazineSeal svg { width: clamp(1.55rem, 4vw, 2.3rem); height: auto; }
+.magazineSeal span { font-size: clamp(.58rem, 1.7vw, .75rem); letter-spacing: .045em; white-space: nowrap; }
 .magazineCollections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .magazineCollections a {
   display: grid;

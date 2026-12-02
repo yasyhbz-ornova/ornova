@@ -15,6 +15,11 @@ function scaled(text: string, places: number): string | null {
   return isCanonicalRial(value) ? value : null;
 }
 
+export function parseGramWeight(text: string): string | null {
+  const parsed = scaled(text, 3);
+  return parsed === "0" ? null : parsed;
+}
+
 export function buildPricingRequest(draft: PricingDraft, requestId: string): { success: true; request: PricingRequest } | { success: false; errors: FormErrors } {
   const errors: FormErrors = {}, fields = draft.fields;
   function money(key: string, positive = false) {
@@ -43,8 +48,8 @@ export function buildPricingRequest(draft: PricingDraft, requestId: string): { s
       override_reason: reason || null,
     };
   } else if (draft.method === "gram-sale") {
-    const weight = scaled(fields.weight_g ?? "", 3);
-    if (weight === null || weight === "0") errors.weight_g = "وزن مثبت به گرم با حداکثر سه رقم اعشار وارد کنید.";
+    const weight = parseGramWeight(fields.weight_g ?? "");
+    if (weight === null) errors.weight_g = "وزن مثبت به گرم با حداکثر سه رقم اعشار وارد کنید.";
     const count = parseRialInput(fields.stone_count ?? "");
     if (count === null || BigInt(count) > BigInt(2147483647)) errors.stone_count = "تعداد صحیح از صفر تا ۲٬۱۴۷٬۴۸۳٬۶۴۷ وارد کنید.";
     input = {

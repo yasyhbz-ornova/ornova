@@ -23,6 +23,6 @@
       <Output TaskParameter="Hash" PropertyName="ContractsHash" />
     </GetFileHash>
     <Error Condition="'$(EngineHash)' != '48C17189FD76F18DB89F290B1981E448D0FAED7770EC4F7BDC870DAB0220819A'" Text="PCS engine differs from reviewed source." />
-    <Error Condition="'$(ContractsHash)' != '1F9336F21758F7BE098201A1E4A787D49C29C9C461D131B0D1C7520B4223BCB5'" Text="PCS contracts differ from reviewed source." />
+    <Error Condition="'$(ContractsHash)' != '1F9336F21758F7BE098201A1E4A787D49C29C9C461D131B0D1C7520B4223BCB5' And '$(ContractsHash)' != 'AF5D678A21D617CF34371BA539584575D563BE205927D44C670B44E1863C1596'" Text="PCS contracts differ from either reviewed source version." />
   </Target>
 </Project>

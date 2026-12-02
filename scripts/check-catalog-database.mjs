@@ -129,5 +129,15 @@ try {
   await as(staff,saveAssigned("birthday-flower",2,{...assigned,birth_month_id:null}),true);
   assert.equal((await one("select birth_month_id from public.catalog_products where slug='birthday-flower'")).birth_month_id,null);
   assert.equal((await as(staff,saveAssigned("duplicate-flower",0,assigned),true))[0].revision,1);
+  await db.exec(read("20261202143000_catalog_display_price.sql"));
+  const priced = { ...assigned, display_price_rial: "9007199254740993" };
+  await assert.rejects(as(customer,saveAssigned("duplicate-flower",1,priced)),/CATALOG_FORBIDDEN/);
+  await assert.rejects(as(staff,saveAssigned("duplicate-flower",1,{...priced,display_price_rial:"0"}),true),/catalog_display_price_valid/);
+  assert.equal((await as(staff,saveAssigned("duplicate-flower",1,priced),true))[0].revision,2);
+  assert.equal((await as(customer,"select display_price_rial from public.catalog_products where slug='duplicate-flower'"))[0].display_price_rial,"9007199254740993");
+  await as(staff,saveAssigned("duplicate-flower",2,assigned),true);
+  assert.equal((await one("select display_price_rial from public.catalog_products where slug='duplicate-flower'")).display_price_rial,"9007199254740993");
+  await as(staff,saveAssigned("duplicate-flower",3,{...assigned,display_price_rial:null}),true);
+  assert.equal((await one("select display_price_rial from public.catalog_products where slug='duplicate-flower'")).display_price_rial,null);
   console.log("PASS: catalog migrations, verified detail restoration, RLS, staff media, measured room placement, revisions, publication and request snapshots");
 } finally { await db.close(); }

@@ -1,10 +1,12 @@
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { galleryQA, galleryStaffCatalog, galleryStaffSession } from "../tests/browser/gallery-fixture.mjs";
+import { galleryOrderHistory, galleryQA, galleryStaffCatalog, galleryStaffSession } from "../tests/browser/gallery-fixture.mjs";
 
 const command = process.argv[2] ?? "start";
 if (command !== "build" && command !== "start") throw new Error("Expected build or start");
 const monthAssignment = process.env.ORNOVA_QA_MONTH_ASSIGNMENT === "1";
+const financePreview = process.env.ORNOVA_QA_FINANCE === "1";
+const pricedWork = { ...galleryStaffCatalog[0], display_price_rial: "72000000" };
 const assignedFlower = {
   ...galleryStaffCatalog[0],
   slug: "test-birth-month-flower",
@@ -48,6 +50,16 @@ const fixture = createServer(async (request, response) => {
   }
 
   if (request.method === "OPTIONS") return send(204);
+  if (financePreview && request.method === "POST" && pathname === "/rest/v1/rpc/get_settled_order_invoice") {
+    if (!authorized) return send(401);
+    const body = await new Response(request).json();
+    const quote = galleryOrderHistory.quotes[0];
+    return send(200, body.p_inquiry_id === quote.inquiry_id ? {
+      inquiry_id: quote.inquiry_id, invoice_id: quote.id, settled_at: "2026-12-01T10:00:00Z",
+      customer_name: "مشتری آزمایشی اُرنوا", weight_mg: "6370",
+      quote: { version: 1, source_quote_no: quote.source_quote_no, source_order_no: quote.source_order_no, source_revision: quote.source_revision, ...quote.payload },
+    } : null);
+  }
   if (request.method === "POST" && (pathname === "/auth/v1/otp" || pathname === "/auth/v1/token")) {
     let data;
     try { data = JSON.parse(await new Response(request).text()); }
@@ -62,9 +74,11 @@ const fixture = createServer(async (request, response) => {
     return authorized ? send(200, galleryQA.user) : send(401);
   }
   if (pathname === "/rest/v1/catalog_products" && staffAuthorized && searchParams.get("select") === "*") {
+    if (financePreview) return send(200, [pricedWork]);
     return send(200, monthAssignment ? [{ ...galleryStaffCatalog[0], birth_month_id: null }, assignedFlower] : galleryStaffCatalog);
   }
   if (pathname === "/rest/v1/catalog_products") {
+    if (financePreview) return send(200, [pricedWork]);
     if (process.env.ORNOVA_QA_CATALOG_FAULT === "error") return send(500, { code: "QA500", message: "Catalog test error" });
     if (process.env.ORNOVA_QA_CATALOG_FAULT === "stall") {
       const deadline = setTimeout(() => send(504, { code: "QA504", message: "Catalog test delay" }), 15_000);
