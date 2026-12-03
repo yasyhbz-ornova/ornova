@@ -708,6 +708,11 @@ a.closeButton { display: inline-grid; place-items: center; }
 .magazineQuickIndex details { min-width: 0; }
 .magazineQuickIndex details[open] { grid-column: 1 / -1; border-block-end: 1px solid #b8a99480; }
 .magazineMorePages .magazineFooter { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+.scriptUnavailable { display: none; }
+@media (scripting: none) {
+  .scriptPending { display: none; }
+  .scriptUnavailable { display: block; }
+}
 @media (max-width: 620px) {
   .magazineBookmarks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .22rem; }
 }

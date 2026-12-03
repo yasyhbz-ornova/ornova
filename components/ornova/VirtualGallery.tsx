@@ -26,13 +26,22 @@ import { isStudioId } from "@/lib/studio/conversation";
 import styles from "./VirtualGallery.module.css";
 
 function LoadingLeaf() { return <p role="status" className={styles.intro}>در حال بازکردن صفحه…</p>; }
+function LoadingInteractiveLeaf({ title }: { title: string }) {
+  return <>
+    <p role="status" className={`${styles.intro} ${styles.scriptPending}`}>در حال بازکردن صفحه…</p>
+    <div className={styles.scriptUnavailable}>
+      <h1 className={styles.title}>{title}</h1>
+      <p className={styles.intro}>برای استفاده از این صفحه، جاوااسکریپت مرورگر را فعال کن.</p>
+    </div>
+  </>;
+}
 const InquiryForm = dynamic(() => import("@/components/commerce/InquiryForm").then((mod) => mod.InquiryForm), { loading: LoadingLeaf });
-const RingDesignBuilder = dynamic(() => import("@/components/commerce/RingDesignBuilder").then((mod) => mod.RingDesignBuilder), { loading: LoadingLeaf });
+const RingDesignBuilder = dynamic(() => import("@/components/commerce/RingDesignBuilder").then((mod) => mod.RingDesignBuilder), { loading: () => <LoadingInteractiveLeaf title="فرمِ یک خاطره را پیدا کن." /> });
 const RequestBasketView = dynamic(() => import("@/components/commerce/RequestBasketView").then((mod) => mod.RequestBasketView), { loading: LoadingLeaf });
 const GalleryCashierReceipts = dynamic(() => import("@/components/commerce/GalleryCashierReceipts").then((mod) => mod.GalleryCashierReceipts), { loading: LoadingLeaf });
 const GalleryAccountPanel = dynamic(() => import("@/components/ornova/GalleryAccountPanel").then((mod) => mod.GalleryAccountPanel), { loading: LoadingLeaf });
 const GalleryGuidePanel = dynamic(() => import("@/components/ornova/GalleryGuidePanel").then((mod) => mod.GalleryGuidePanel), { loading: LoadingLeaf });
-const GalleryLibraryPanel = dynamic(() => import("@/components/ornova/GalleryLibraryPanel").then((mod) => mod.GalleryLibraryPanel), { loading: LoadingLeaf });
+const GalleryLibraryPanel = dynamic(() => import("@/components/ornova/GalleryLibraryPanel").then((mod) => mod.GalleryLibraryPanel), { loading: () => <LoadingInteractiveLeaf title="گالری من" /> });
 const DesignStudio = dynamic(() => import("@/components/studio/DesignStudio").then((mod) => mod.DesignStudio), { loading: LoadingLeaf });
 
 const number = new Intl.NumberFormat("fa-IR");
@@ -46,6 +55,24 @@ type TraySelection = GalleryTrayWork & {
 const galleryPanelEvent = "ornova-gallery-panel-change";
 const magazineHref = "/?galleryPanel=magazine";
 const magazineBookmarkCategories = new Set<string>(galleryRoomStands.map(({ categoryId }) => categoryId));
+const magazinePageLinks = [
+  { panel: "about", label: "دربارهٔ اُرنوا" },
+  { panel: "guide", label: "دفتر راهنما" },
+  { panel: "phone", label: "دفترچهٔ تلفن" },
+  { panel: "account", label: "حساب من" },
+  { panel: "library", label: "دفتر طرح‌های شخصی" },
+  { panel: "basket", label: "صندوق درخواست" },
+  { panel: "studio", label: "کارگاه طراحی" },
+  { panel: "ring-builder", label: "طراحی انگشتر" },
+  { panel: "size-guide", label: "راهنمای سایز انگشتر" },
+] as const satisfies readonly { panel: GalleryPanel; label: string }[];
+
+function magazinePageOrigin(location?: GalleryLocation) {
+  if (location?.from !== "magazine") return null;
+  return magazinePageLinks.find(({ panel }) => panel === location.panel)?.panel ?? null;
+}
+
+function magazinePageLinkId(panel: GalleryPanel) { return `gallery-magazine-page-${panel}`; }
 
 function chapterHref(kind: Chapter["kind"], id: string, month?: string) {
   return `${magazineHref}&${kind}=${encodeURIComponent(id)}${month ? `&month=${encodeURIComponent(month)}` : ""}`;
@@ -77,6 +104,8 @@ function readGalleryLocation(): GalleryLocation {
   };
   return { panel: read("galleryPanel"), category: read("category"), collection: read("collection"), month: read("month"), product: read("product"), archive: read("archive"), from: read("from") };
 }
+
+function getMagazinePageOriginSnapshot() { return magazinePageOrigin(readGalleryLocation()); }
 
 function magazineDrawer(chapter: string | null): Chapter | null {
   if (!chapter) return null;
@@ -219,9 +248,11 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const drawerRef = useRef<HTMLElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const returnDrawerFocusId = useRef<string | undefined>(undefined);
+  const magazinePageInHistory = useRef<GalleryPanel | null>(null);
   const [sizeGuideFromBuilder, setSizeGuideFromBuilder] = useState(false);
   const initialPanel = initialLocation?.panel;
-  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" ? initialPanel : null);
+  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" ? initialPanel : magazinePageOrigin(initialLocation));
+  const sourceMagazinePage = useSyncExternalStore(subscribeToGalleryPanel, getMagazinePageOriginSnapshot, () => magazinePageOrigin(initialLocation));
   const chapter = useSyncExternalStore(subscribeToGalleryPanel, getMagazineChapterSnapshot, () => magazineChapter(initialLocation));
   const linkedTrayKey = useSyncExternalStore(subscribeToGalleryPanel, getGalleryTraySnapshot, () => trayKey(initialLocation));
   const linkedMonth = useSyncExternalStore(subscribeToGalleryPanel, getGalleryMonthSnapshot, () => initialLocation?.month ?? null);
@@ -241,6 +272,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   const [accountReturnDestination, setAccountReturnDestination] = useState<string | undefined>();
   const [magazineFilters, setMagazineFilters] = useState<MagazineFilters>(emptyMagazineFilters);
   const [moreCategoriesOpen, setMoreCategoriesOpen] = useState(false);
+  const [morePagesOpen, setMorePagesOpen] = useState(false);
   const [magazineSearchOpen, setMagazineSearchOpen] = useState(false);
   const magazineSearchInput = useRef<HTMLInputElement>(null);
   const checkoutPhoto = checkoutArchive ? galleryRoomSamples.find((photo) => photo.number === checkoutArchive && photo.trayImage) : undefined;
@@ -289,6 +321,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     if (returnPanel === "magazine") return magazineDrawer(chapter) ?? { kind: "magazine" };
     return returnPanel ? { kind: returnPanel } : null;
   }, [chapter, drawerState, returnPanel]);
+  const openedFromMagazine = drawer?.kind === sourceMagazinePage ? sourceMagazinePage : null;
   const tray = productTray ?? linkedTray;
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
   const category = drawer?.kind === "category" ? catalogCategories.find((item) => item.id === drawer.id) : null;
@@ -318,6 +351,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     if (activePanel === "studio") for (const key of ["auth", "draft", "customerPage", "error"]) url.searchParams.delete(key);
     if (activePanel === "guide") url.searchParams.delete("chapter");
     if (activePanel === "magazine") for (const key of ["category", "collection", "month"]) url.searchParams.delete(key);
+    if (getMagazinePageOriginSnapshot()) url.searchParams.delete("from");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     window.dispatchEvent(new Event(galleryPanelEvent));
   }, []);
@@ -359,6 +393,10 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         returnTarget.focus({ preventScroll: true });
         returnTarget.scrollIntoView({ block: "nearest" });
       } else {
+        const active = document.activeElement;
+        const surface = drawerRef.current;
+        // A visitor can reach a native link or disclosure before the drawer hydrates.
+        if (active && active !== surface && surface?.contains(active) && !active.closest(`.${styles.drawerTop}`)) return;
         const review = drawer.kind === "studio" && studioContact ? drawerRef.current?.querySelector<HTMLElement>("[data-studio-review]") : null;
         const heading = review ?? document.getElementById("gallery-drawer-title");
         (heading ?? drawerRef.current)?.focus({ preventScroll: true });
@@ -376,7 +414,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         return;
       }
       if (event.key !== "Tab") return;
-      const focusable = [...(drawerRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])]
+      const focusable = [...(drawerRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), summary, input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? [])]
         .filter((element) => !element.closest('[hidden], [inert], [aria-hidden="true"]') && element.getClientRects().length > 0);
       if (!focusable.length) return;
       const first = focusable[0];
@@ -394,7 +432,14 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
       setProductTray(null);
       setSubtypeId(null);
       setStudioContact(null);
-      if (window.location.pathname !== "/" || readGalleryLocation().panel) return;
+      const location = readGalleryLocation();
+      if (window.location.pathname !== "/") return;
+      if (location.panel === "magazine" && magazinePageInHistory.current) {
+        returnDrawerFocusId.current = magazinePageLinkId(magazinePageInHistory.current);
+        setMorePagesOpen(true);
+        return;
+      }
+      if (location.panel) return;
       const trigger = returnFocusRef.current;
       window.requestAnimationFrame(() => {
         if (trigger?.isConnected && !drawerRef.current && document.activeElement === document.body) {
@@ -463,6 +508,13 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     setDrawer(null);
     setGalleryHref(href, "pushState");
   }
+  function openMagazinePage(panel: GalleryPanel, href: string) {
+    magazinePageInHistory.current = panel;
+    setSizeGuideFromBuilder(false);
+    setStudioContact(null);
+    setDrawer(null);
+    setGalleryHref(href, "pushState");
+  }
   function restoreDrawer(next: Drawer, focusId?: string, month?: string) {
     returnDrawerFocusId.current = focusId;
     setDrawer(next);
@@ -523,6 +575,17 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     if (drawer?.kind === "contact" && studioContact) { setDrawer({ kind: "studio" }); return; }
     if (drawer?.kind === "contact" && contactContext?.sourceContext === "ring-builder") { returnToRingBuilder(); return; }
     if (drawer?.kind === "size-guide" && sizeGuideFromBuilder) { setDrawer({ kind: "ring-builder" }); return; }
+    if (openedFromMagazine) {
+      if (magazinePageInHistory.current === openedFromMagazine) {
+        window.history.back();
+      } else {
+        returnDrawerFocusId.current = magazinePageLinkId(openedFromMagazine);
+        setMorePagesOpen(true);
+        setDrawer(null);
+        setGalleryHref(magazineHref, "replaceState");
+      }
+      return;
+    }
     closeDrawer();
   }
   function openBasketProduct(slug: string, focusId: string) {
@@ -599,8 +662,8 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     {drawer && <div className={styles.overlay} data-studio-open={drawer.kind === "studio" ? "true" : "false"} data-basket-open={drawer.kind === "basket" ? "true" : undefined} data-book-open={drawer.kind === "magazine" || drawer.kind === "category" || drawer.kind === "collection" || drawer.kind === "guide" || drawer.kind === "about" || drawer.kind === "size-guide" || undefined} data-phone-open={drawer.kind === "phone" ? "true" : undefined} data-account-open={drawer.kind === "account" || undefined} role="dialog" aria-modal="true" aria-labelledby="gallery-drawer-title" aria-label={drawer.kind === "library" ? "گالری من" : drawer.kind === "ring-builder" ? "طراحی انگشتر" : undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDrawer(); }}>
       <aside className={styles.drawer} ref={drawerRef} tabIndex={-1}>
         <div className={styles.drawerTop}>
-          {magazineNavigation ? <>
-            <Link href={magazineChapterOpen ? magazineHref : "/"} prefetch={false} onNavigate={(event) => { event.preventDefault(); handleDrawerBack(); }} className={styles.backButton}>{magazineChapterOpen ? "بازگشت به فهرست" : "بازگشت به گالری"} <span aria-hidden="true">↙</span></Link>
+          {magazineNavigation || openedFromMagazine ? <>
+            <Link href={openedFromMagazine ? `${magazineHref}#${magazinePageLinkId(openedFromMagazine)}` : magazineChapterOpen ? magazineHref : "/"} prefetch={false} onNavigate={(event) => { event.preventDefault(); handleDrawerBack(); }} className={styles.backButton}>{openedFromMagazine ? "بازگشت به مجله" : magazineChapterOpen ? "بازگشت به فهرست" : "بازگشت به گالری"} <span aria-hidden="true">↙</span></Link>
             <Link href="/" prefetch={false} onNavigate={(event) => { event.preventDefault(); closeDrawer(); }} className={styles.closeButton} aria-label="بستن پنل">×</Link>
           </> : <>
             <button type="button" onClick={handleDrawerBack} className={styles.backButton}>{drawer.kind === "contact" && studioContact ? "بازگشت به کارگاه" : (drawer.kind === "contact" && contactContext?.sourceContext === "ring-builder") || (drawer.kind === "size-guide" && sizeGuideFromBuilder) ? "بازگشت به طراحی انگشتر" : "بازگشت به گالری"} <span aria-hidden="true">↙</span></button>
@@ -714,9 +777,17 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
               })}</div>
             </section>)}</div>
           </details>
-          <details className={styles.magazineMorePages}>
+          <details className={styles.magazineMorePages} open={morePagesOpen} onToggle={(event) => setMorePagesOpen(event.currentTarget.open)}>
             <summary>صفحه‌های دیگر</summary>
-            <div className={styles.magazineFooter}><button type="button" onClick={() => openDrawer({ kind: "about" })}>دربارهٔ اُرنوا <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "guide" })}>دفتر راهنما <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "phone" })}>دفترچهٔ تلفن <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "account" })}>حساب من <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "library" })}>دفتر طرح‌های شخصی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "basket" })}>صندوق درخواست <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "studio" })}>کارگاه طراحی <span aria-hidden="true">↖</span></button><button type="button" onClick={() => openDrawer({ kind: "ring-builder" })}>طراحی انگشتر <span aria-hidden="true">↖</span></button><button type="button" onClick={() => { setSizeGuideFromBuilder(false); openDrawer({ kind: "size-guide" }); }}>راهنمای سایز انگشتر <span aria-hidden="true">↖</span></button></div>
+            <div className={styles.magazineFooter}>
+              {magazinePageLinks.map(({ panel, label }) => {
+                const href = `/?galleryPanel=${panel}&from=magazine`;
+                return <Link key={panel} id={magazinePageLinkId(panel)} href={href} prefetch={false}
+                  onNavigate={(event) => { event.preventDefault(); openMagazinePage(panel, href); }}>
+                  {label} <span aria-hidden="true">↖</span>
+                </Link>;
+              })}
+            </div>
           </details>
           </div>
         </>}

@@ -37,17 +37,23 @@ test("browser Back returns focus to the room object that opened the panel", asyn
   }
 });
 
-test("the magazine opens the personal designs and ring builder with named, focused headings", async ({ page }) => {
+test("the magazine opens personal designs and ring builder links and restores the index focus", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const { button, title } of [
-    { button: "دفتر طرح‌های شخصی", title: "گالری من" },
-    { button: "طراحی انگشتر", title: "فرمِ یک خاطره را پیدا کن." },
+  await page.goto("/?galleryPanel=magazine");
+  await drawer(page).getByText("صفحه‌های دیگر", { exact: true }).press("Enter");
+  for (const { label, title, panel } of [
+    { label: "دفتر طرح‌های شخصی", title: "گالری من", panel: "library" },
+    { label: "طراحی انگشتر", title: "فرمِ یک خاطره را پیدا کن.", panel: "ring-builder" },
   ]) {
-    await page.goto("/?galleryPanel=magazine");
-    await drawer(page).getByText("صفحه‌های دیگر", { exact: true }).press("Enter");
-    await drawer(page).getByRole("button", { name: button, exact: true }).press("Enter");
+    const link = drawer(page).getByRole("link", { name: label, exact: true });
+    await link.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`galleryPanel=${panel}&from=magazine$`));
     await expect(drawer(page)).toHaveAccessibleName(title);
     await expect(drawer(page).getByRole("heading", { name: title, exact: true })).toBeFocused();
+    if (panel === "library") await page.goBack();
+    else await drawer(page).getByRole("link", { name: "بازگشت به مجله" }).press("Enter");
+    await expect(page).toHaveURL(/galleryPanel=magazine$/);
+    await expect(link).toBeFocused();
   }
 });
 
@@ -355,6 +361,25 @@ test.describe("magazine before client scripts load", () => {
     await drawer(page).getByRole("link", { name: "انگشتر", exact: true }).click();
     await expect(page).toHaveURL(/galleryPanel=magazine&category=rings$/);
     await expect(drawer(page).getByRole("heading", { name: "انگشتر", exact: true })).toBeVisible();
+    await drawer(page).getByRole("link", { name: "بستن پنل" }).click();
+    await expect(drawer(page)).toHaveCount(0);
+  });
+
+  test("the magazine's other pages remain addressable and return to the open index without scripts", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?galleryPanel=magazine");
+    await drawer(page).getByText("صفحه‌های دیگر", { exact: true }).click();
+    const ringBuilder = drawer(page).getByRole("link", { name: "طراحی انگشتر", exact: true });
+    await ringBuilder.click();
+    const heading = drawer(page).getByRole("heading", { name: "فرمِ یک خاطره را پیدا کن.", exact: true });
+    await expect(heading).toBeVisible();
+    await expect(drawer(page).getByText("برای استفاده از این صفحه، جاوااسکریپت مرورگر را فعال کن.")).toBeVisible();
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await drawer(page).getByRole("link", { name: "بازگشت به مجله" }).click();
+    await expect(ringBuilder).toBeVisible();
+    await drawer(page).getByRole("link", { name: "دفتر طرح‌های شخصی", exact: true }).click();
+    await expect(drawer(page).getByRole("heading", { name: "گالری من", exact: true })).toBeVisible();
     await drawer(page).getByRole("link", { name: "بستن پنل" }).click();
     await expect(drawer(page)).toHaveCount(0);
   });
