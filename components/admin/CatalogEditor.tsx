@@ -8,6 +8,7 @@ import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/l
 import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "@/lib/catalog/product-input";
 import { birthMonthCategories, birthMonths, findBirthMonth } from "@/lib/constants/collections";
 import type { InternalWeightEstimate } from "@/lib/catalog/gallery-weight-estimates";
+import type { CatalogPriceReview } from "@/lib/catalog/price-review";
 import { toCatalogForm } from "@/lib/catalog/editor-form";
 import { isPublicGalleryProduct, isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
 import { prepareTrayImage } from "@/lib/catalog/rotate-tray-image";
@@ -28,6 +29,7 @@ const fieldClass = "w-full rounded-md border border-silver bg-ivory px-3 py-2 te
 const labelClass = "block text-sm leading-7 text-graphite";
 const number = new Intl.NumberFormat("fa-IR");
 const weightNumber = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2, useGrouping: false });
+const reviewDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
 const catalogWeightReferences: Readonly<Partial<Record<string, string>>> = {
   "lajvard-shab-ring": "L",
   "silent-vase-pin": "V",
@@ -62,7 +64,7 @@ function hasVisibleCutout(image: HTMLImageElement): boolean {
   return false;
 }
 
-export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly InternalWeightEstimate[] }) {
+export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEstimates: readonly InternalWeightEstimate[]; priceReview?: readonly CatalogPriceReview[] }) {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [form, setForm] = useState<CatalogProductInput>(blank);
   const [selected, setSelected] = useState("");
@@ -153,6 +155,10 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     setNotice(""); setError("");
     return true;
   };
+  const pricedWorks = priceReview.flatMap((review) => {
+    const row = rows.find((item) => item.slug === review.product_slug && item.status === "published");
+    return row ? [{ review, row }] : [];
+  });
   function openMonthPhoto({ month, slot, slug, existing }: (typeof monthPhotoQueue)[number]) {
     if (existing) {
       if (select(existing.slug)) window.requestAnimationFrame(() => productName.current?.focus());
@@ -263,6 +269,28 @@ export function CatalogEditor({ weightEstimates }: { weightEstimates: readonly I
     </fieldset>;
   };
   return <div className="mt-8 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    {pricedWorks.length > 0 && <section aria-labelledby="catalog-price-review" className="rounded-xl border border-silver bg-ivory-soft p-5 lg:col-span-2">
+      <h2 id="catalog-price-review" className="text-xl text-graphite">قیمت‌های پیشنهادی</h2>
+      <p className="mt-2 text-sm leading-7 text-graphite/75">یادداشت خصوصی برای بازبینی. مبالغ بر اساس الگوی استاندارد اُرنوا و پیش از ارسال و مالیات هستند.</p>
+      <a href="https://www.tgju.org/profile/silver_925/history" target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm text-sapphire underline underline-offset-4">آرشیو نرخ نقرهٔ ۹۲۵</a>
+      <ul className="mt-4 grid gap-3 md:grid-cols-3">
+        {pricedWorks.map(({ row, review }) => {
+          const low = formatRialAsToman(review.low_rial);
+          const range = review.low_rial !== review.high_rial ? `${low.replace(/ تومان$/, "")} تا ${formatRialAsToman(review.high_rial)}` : low;
+          const grams = weightNumber.format(review.weight_low_mg / 1000);
+          const weight = review.weight_low_mg === review.weight_high_mg ? grams : `${grams} تا ${weightNumber.format(review.weight_high_mg / 1000)}`;
+          return <li key={row.slug} className="grid min-w-0 content-start gap-2 rounded-md border border-silver bg-ivory p-4">
+            <h3 className="text-sm font-semibold text-graphite">{row.name}</h3>
+            <p className="text-base font-semibold leading-7 text-sapphire">{range}</p>
+            <p className="text-xs leading-6 text-graphite/80">وزن تخمینی {weight} گرم</p>
+            <p className="text-xs leading-6 text-graphite/80">{review.review_note}</p>
+            <small className="text-xs leading-6 text-graphite/75">مبنای کنترل هزینه، هر گرم نقرهٔ ۹۲۵ به ارزش {formatRialAsToman(review.silver_rial_per_gram)} در {reviewDate.format(new Date(review.silver_rate_date))}</small>
+            <button type="button" disabled={busy || selected === row.slug} onClick={() => { if (select(row.slug)) window.requestAnimationFrame(() => productName.current?.focus()); }}
+              className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4 disabled:opacity-60">باز کردن شناسنامه</button>
+          </li>;
+        })}
+      </ul>
+    </section>}
     <aside className="rounded-xl border border-silver bg-ivory-muted p-4" aria-label="فهرست آثار مدیر">
       {weightEstimates.length > 0 && <details className="mb-4 border-b border-silver pb-3">
         <summary className="cursor-pointer text-sm text-sapphire">بانک داخلی برآورد وزن ({number.format(weightEstimates.length)} اثر)</summary>

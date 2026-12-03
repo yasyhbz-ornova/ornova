@@ -2,8 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { CatalogEditor } from "@/components/admin/CatalogEditor";
-import { isOrnovaStaff } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner, isOrnovaStaff } from "@/lib/auth/authorization";
 import { readInternalWeightEstimates } from "@/lib/catalog/gallery-weight-estimates";
+import { readCatalogPriceReview } from "@/lib/catalog/price-review";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function CatalogAdminPage() {
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) redirect("/?galleryPanel=account&next=%2Fadmin%2Fcatalog");
   if (!isOrnovaStaff(user)) return <AdminAccessDenied returnTo="/admin/catalog" />;
+  const priceReview = await isOrnovaPricingOwner(client, user) ? await readCatalogPriceReview(client) : [];
   return <main dir="rtl" className="account-space mx-auto max-w-6xl px-5 py-12 md:py-16">
     <p className="ritual-label">میز آثار / Ornova by Yas</p>
     <h1 className="mt-3 text-3xl text-graphite">کاتالوگ گالری</h1>
@@ -22,6 +24,6 @@ export default async function CatalogAdminPage() {
       <Link href="/admin/artwork-atlas" prefetch={false} className="button-quiet">دفتر فنی آثار</Link>
       <Link href="/admin/discounts" prefetch={false} className="button-quiet">کدهای تخفیف</Link>
     </nav>
-    <CatalogEditor weightEstimates={readInternalWeightEstimates()} />
+    <CatalogEditor weightEstimates={readInternalWeightEstimates()} priceReview={priceReview} />
   </main>;
 }
