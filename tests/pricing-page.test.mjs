@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTs } from "./helpers/load-ts.mjs";
 const marker = () => null;
-function page(user, error = null, inquiryResult = { data: null, error: null }) {
+function page(user, error = null, inquiryResult = { data: null, error: null }, pricingOwner = true) {
   return loadTs("app/admin/pricing/page.tsx", {
     "next/navigation": { notFound() { throw Error("not-found"); }, redirect(url) { throw Error(`redirect:${url}`); } },
     "next/link": { default: "a" },
     "@/components/admin/AdminAccessDenied": { AdminAccessDenied: "denied" },
     "@/components/admin/PricingCalculator": { PricingCalculator: marker },
-    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error }) },from(name){assert.equal(name,"inquiries");return{select:()=>({eq:()=>({maybeSingle:async()=>inquiryResult})})};} }) },
+    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error }) },rpc:async()=>({data:pricingOwner,error:null}),from(name){assert.equal(name,"inquiries");return{select:()=>({eq:()=>({maybeSingle:async()=>inquiryResult})})};} }) },
     "@/lib/pricing/client": { pricingConfig: () => null },
     "@/lib/pricing/records-store": { pricingRecordsConfigured: () => false },
   });
@@ -20,6 +20,7 @@ test("staff calculator page denies anonymous, forged claims and failed session",
     assert.equal(tree.type, "denied");
   }
   await assert.rejects(() => page({ app_metadata: { ornova_role: "staff" } }, { message: "invalid token" }).default({}), /redirect:\/\?galleryPanel=account&next=%2Fadmin%2Fpricing/);
+  assert.equal((await page({ app_metadata: { ornova_role: "staff" } }, null, undefined, false).default({})).type, "denied");
 });
 test("staff calculator page sends only disabled availability and is not indexable", async () => {
   const loaded = page({ app_metadata: { ornova_role: "staff" } });
@@ -41,14 +42,17 @@ test("staff pricing page binds an explicit inquiry, canonicalizes identity and r
   await assert.rejects(()=>page(user).default({searchParams:Promise.resolve({inquiry:id})}),/not-found/);
 });
 
-test("empty admin desk still exposes the independent calculator without needing a customer record", async () => {
+test("empty admin desk exposes only the owner's calculator without needing a customer record", async () => {
+  let pricingOwner = true;
   const loaded = loadTs("app/admin/page.tsx", {
     "next/navigation": { notFound() { throw Error("not-found"); } }, "next/link": { default: "a" },
     "@/components/admin/InquiryDesk": { InquiryDesk: marker },
     "@/lib/account/inquiry-quotes": { readInquiryQuotes: () => assert.fail("no quote read for empty desk") },
-    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { app_metadata: { ornova_role: "staff" } } } }) }, from(name) { assert.equal(name, "inquiries"); return { select: () => ({ order: async () => ({ data: [], error: null }) }) }; } }) },
+    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user: { app_metadata: { ornova_role: "staff" } } } }) }, rpc: async () => ({data:pricingOwner,error:null}), from(name) { assert.equal(name, "inquiries"); return { select: () => ({ order: async () => ({ data: [], error: null }) }) }; } }) },
   });
   const tree = await loaded.default({});
   function nodes(node) { return !node || typeof node !== "object" ? [] : [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)]; }
   assert.ok(nodes(tree).some(n => n.props?.href === "/admin/pricing"));
+  pricingOwner = false;
+  assert.ok(!nodes(await loaded.default({})).some(n => n.props?.href === "/admin/pricing"));
 });

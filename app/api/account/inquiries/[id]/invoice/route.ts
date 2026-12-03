@@ -1,9 +1,19 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isQuoteDocumentId } from "@/lib/account/quote-document";
 import { parseSettledInvoice, renderSettledInvoice } from "@/lib/account/settled-invoice";
 
 const noStore = { "Cache-Control": "private, no-store" };
 type Context = { params: Promise<{ id: string }> };
+
+async function readInvoiceArt() {
+  const [paper, lettering] = await Promise.all([
+    readFile(join(process.cwd(), "public", "images", "ornova", "gallery", "review", "ornova-cotton-paper-192.webp")).catch(() => undefined),
+    readFile(join(process.cwd(), "app", "fonts", "NotoNastaliqUrdu-arabic-400.woff2")).catch(() => undefined),
+  ]);
+  return { paper: paper?.toString("base64"), lettering: lettering?.toString("base64") };
+}
 
 async function serveInvoice(request: Request, { params }: Context) {
   const { id } = await params;
@@ -19,11 +29,12 @@ async function serveInvoice(request: Request, { params }: Context) {
     const invoice = parseSettledInvoice(data, inquiryId);
     if (!invoice) return new Response(null, { status: 503, headers: noStore });
     const download = new URL(request.url).searchParams.get("download") === "1";
-    return new Response(request.method === "HEAD" ? null : renderSettledInvoice(invoice), { headers: {
+    const body = request.method === "HEAD" ? null : renderSettledInvoice(invoice, await readInvoiceArt());
+    return new Response(body, { headers: {
       ...noStore,
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename="ornova-invoice-${invoice.id}.html"`,
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",
     } });

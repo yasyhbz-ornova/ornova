@@ -6,11 +6,11 @@ const id="a1111111-abcd-4111-8111-a11111111111",calc="c3333333-abcd-4333-8333-c3
 const issuedAt=new Date(Date.now()-60000).toISOString(),validUntil=new Date(Date.now()+3600000).toISOString();
 const metadata=()=>({calculation_id:calc,source_quote_no:"Q-test",source_order_no:"O-test",source_revision:1,issued_at:issuedAt,valid_until:validUntil,description:"شرح مشتری",quantity:2,tax_rial:null});
 const row=()=>({id:calc,inquiry_id:id,revision:2,source_key:"fixture",created_at:"2026-10-23T10:00:00Z",created_by:null,snapshot:{schema_version:1,request_id:calc,method:"cost-plus",policy_version:"fixture",input:{true_cost_rial:"1000",mandatory_buffer_rial:"0",profit_method:"markup",profit_bp:0,rounding:"none",rounding_step_rial:"0",tax_bp:0,override_pre_tax_rial:null,override_reason:"SECRET-NOTE"},algorithm_version:"pcs-standard-48c17189-v1",result:{cost_floor_rial:"1000",target_rial:"1000",pre_tax_rial:"1000",tax_rial:"0",total_rial:"1000",effective_margin_bp:0,warnings:["MANDATORY_BUFFER_ZERO"]}}});
-function fixture({user={id:calc,app_metadata:{ornova_role:"staff"}},authError=null,record=row(),readError=null,rpcError=null,reply,source="fixture"}={}){
+function fixture({user={id:calc,app_metadata:{ornova_role:"staff"}},pricingOwner=true,authError=null,record=row(),readError=null,rpcError=null,reply,source="fixture"}={}){
   const reads=[],calls=[],filters=[];
   const api=loadTs("app/api/inquiries/[id]/quotes/from-calculation/route.ts",{
     "@/lib/pricing/calculated-quote-config":{calculatedQuotesSource:()=>source},
-    "@/lib/supabase/server":{createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user},error:authError})},from(name){assert.equal(name,"inquiry_pricing_calculations");return{select(columns){reads.push(columns);const query={eq:(key,value)=>{filters.push([key,value]);return query;},maybeSingle:async()=>({data:record,error:readError})};return query;}};},rpc:async(name,args)=>{calls.push({name,args});return{data:reply===undefined?{id:quote,created:true,calculation_id:calc,calculation_revision:2,payload:projection.projectCalculationQuote(record,args.p_request).value}:reply,error:rpcError};}})},
+    "@/lib/supabase/server":{createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user},error:authError})},from(name){assert.equal(name,"inquiry_pricing_calculations");return{select(columns){reads.push(columns);const query={eq:(key,value)=>{filters.push([key,value]);return query;},maybeSingle:async()=>({data:record,error:readError})};return query;}};},rpc:async(name,args)=>{if(name==="is_ornova_pricing_owner")return{data:pricingOwner,error:null};calls.push({name,args});return{data:reply===undefined?{id:quote,created:true,calculation_id:calc,calculation_revision:2,payload:projection.projectCalculationQuote(record,args.p_request).value}:reply,error:rpcError};}})},
   });
   const post=(value=metadata(),origin="http://localhost:3058",target=id)=>api.POST(new Request(`http://localhost:3058/api/inquiries/${target}/quotes/from-calculation`,{method:"POST",headers:{origin,"Content-Type":"application/json"},body:JSON.stringify(value)}),{params:Promise.resolve({id:target})});
   return{post,reads,calls,filters};
@@ -21,7 +21,7 @@ test("calculated quote config is independently off/scoped and no privileged key 
   for(const patch of [{ORNOVA_CALCULATED_QUOTES_ENABLED:"false"},{ORNOVA_PCS_SOURCE_KEY:""},{NEXT_PUBLIC_SUPABASE_URL:"https://other.supabase.co"}])assert.equal(api.calculatedQuotesSource({...env,...patch}),null);
 });
 test("origin, session and trusted staff authorization precede private reads and RPC",async()=>{
-  for(const options of [{user:null},{user:{user_metadata:{ornova_role:"staff"}}},{authError:{message:"secret"}}]){const f=fixture(options);const r=await f.post();assert.ok([401,403].includes(r.status));assert.equal(f.reads.length,0);assert.equal(f.calls.length,0);}
+  for(const options of [{user:null},{user:{user_metadata:{ornova_role:"staff"}}},{authError:{message:"secret"}},{pricingOwner:false}]){const f=fixture(options);const r=await f.post();assert.ok([401,403].includes(r.status));assert.equal(f.reads.length,0);assert.equal(f.calls.length,0);}
   const f=fixture();assert.equal((await f.post(metadata(),"https://foreign.example")).status,403);assert.equal(f.reads.length,0);
   const off=fixture({source:null});assert.equal((await off.post()).status,503);assert.equal(off.reads.length,0);assert.equal(off.calls.length,0);
 });

@@ -17,5 +17,8 @@ export function SettledInvoiceLink({ inquiryId, className }: { inquiryId: string
   }, [url]);
 
   if (availableUrl !== url) return null;
-  return <a className={className} href={`${url}?download=1`}>دانلود فاکتور تسویه</a>;
+  return <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <a className={className} href={url} target="_blank" rel="noreferrer">دیدن فاکتور تسویه <span aria-hidden="true">↗</span></a>
+    <a className="inline-flex min-h-11 items-center text-sm text-sapphire underline underline-offset-4" href={`${url}?download=1`}>دانلود فاکتور تسویه</a>
+  </div>;
 }

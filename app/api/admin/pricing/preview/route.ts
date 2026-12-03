@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isOrnovaStaff, isSameOriginRequest } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner, isSameOriginRequest } from "@/lib/auth/authorization";
 import { readQuoteBody } from "@/lib/commerce/quote-request";
 import { parsePricingRequest } from "@/lib/pricing/contract";
 import { requestPricingPreview, PricingRejected } from "@/lib/pricing/client";
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const client = await createSupabaseServerClient();
     const { data: { user }, error } = await client.auth.getUser();
     if (error || !user) return failure(401);
-    if (!isOrnovaStaff(user)) return failure(403);
+    if (!await isOrnovaPricingOwner(client, user)) return failure(403);
     const body = await readQuoteBody(request);
     if (body.status) return failure(body.status);
     const parsed = parsePricingRequest(body.value);

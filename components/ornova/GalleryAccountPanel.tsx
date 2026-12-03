@@ -10,6 +10,8 @@ import { InquiryConversation } from "@/components/account/InquiryConversation";
 import { CustomerQuoteDocument } from "@/components/account/CustomerQuoteDocument";
 import { SettledInvoiceLink } from "@/components/account/SettledInvoiceLink";
 import { InquiryDiscountForm } from "@/components/account/InquiryDiscountForm";
+import { PostalTrackingNotice } from "@/components/account/PostalTrackingNotice";
+import type { PostalTracking } from "@/lib/account/postal-tracking";
 import { InquiryQuoteCard } from "@/components/commerce/InquiryQuoteCard";
 import { ProductPreferencesSummary } from "@/components/commerce/ProductPreferencesSummary";
 import { getInquiryStatusGuidance, getInquiryStatusLabel } from "@/lib/commerce/inquiry-status";
@@ -33,7 +35,7 @@ type AccountIdentity = { id: string; email: string; phone: string; displayName: 
 type AccountInquiry = { id: string; status: string; created_at: string; message: string };
 type InquiryItem = { inquiry_id: string; product_name: string; quantity: number; preferences?: unknown };
 type InquiryFile = { id: string; inquiry_id: string; original_name: string };
-type InquiryHistory = { inquiries: AccountInquiry[]; items: InquiryItem[]; files: InquiryFile[]; quotes: CustomerQuoteDTO[]; detailsError: boolean; quoteError: boolean; quoteReadAt: string };
+type InquiryHistory = { inquiries: AccountInquiry[]; items: InquiryItem[]; files: InquiryFile[]; quotes: CustomerQuoteDTO[]; detailsError: boolean; quoteError: boolean; quoteReadAt: string; postalTracking?: PostalTracking[] };
 type ActiveQuote = { quote: CustomerQuoteDTO; isPreviousVersion: boolean; checkedAt: string };
 export type WorkshopBookPage = "profile" | "orders" | "idea";
 const bookPages = [
@@ -203,7 +205,10 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     </div>;
 
   const historyPage = state === "signed-in" && <section className={`${styles.accountHistory} account-inquiries`} aria-labelledby="gallery-account-inquiries-title">
-      <div className="account-section-title"><h2 id="gallery-account-inquiries-title">درخواست‌های من</h2></div>
+      <div className="account-section-title flex flex-wrap items-center justify-between gap-2">
+        <h2 id="gallery-account-inquiries-title">درخواست‌های من</h2>
+        {Boolean(history?.inquiries.length) && <button type="button" className="min-h-11 text-sm text-sapphire underline underline-offset-4" onClick={() => setHistory(null)}>تازه‌سازی سفارش‌ها</button>}
+      </div>
       {historyError ? <div className="account-empty" role="alert"><p>پرونده‌های درخواست فعلاً دریافت نشدند.</p><button type="button" className={styles.secondaryLink} onClick={() => setHistoryError(false)}>تلاش دوباره</button></div>
         : !history ? <p className="account-empty" role="status">در حال بازکردن پرونده‌های خصوصی…</p>
         : history.inquiries.length === 0 ? <div className="account-empty"><p>هنوز سفارشی در دفترت ثبت نشده است.</p>{workshopBook && <button type="button" className={styles.secondaryLink} disabled={workshopBook.busy} onClick={() => turnPage(2)}>ثبت ایدهٔ سفارش</button>}</div>
@@ -213,6 +218,8 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
             const items = history.items.filter((item) => item.inquiry_id === inquiry.id);
             const files = history.files.filter((file) => file.inquiry_id === inquiry.id);
             const quotes = history.quotes.filter((quote) => quote.inquiry_id === inquiry.id);
+            const tracking = history.postalTracking?.find((row) => row.inquiry_id === inquiry.id);
+            const accepted = quotes.some((quote) => quote.accepted_at);
             const title = items[0]?.product_name || inquiry.message.trim().split(/\r?\n/, 1)[0] || "درخواست گالری";
             const canShowGuidance = inquiry.status !== "quoted" || quotes.length === 0;
             return <details key={inquiry.id} className={styles.orderEntry} onToggle={(event) => {
@@ -221,10 +228,12 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
             }}>
               <summary>
                 <span className={styles.orderTitle}>{title}</span>
-                <span className={styles.orderStatus}>{getInquiryStatusLabel(inquiry.status)}</span>
+                <span className={styles.orderStatus}>{tracking ? "کد رهگیری ثبت شد" : getInquiryStatusLabel(inquiry.status)}</span>
                 <time dateTime={inquiry.created_at}>{orderDate.format(new Date(inquiry.created_at))}</time>
               </summary>
               <div className={styles.orderDetail}>
+                {tracking && <PostalTrackingNotice key={tracking.tracking_code} code={tracking.tracking_code} />}
+                {openedInquiries.has(inquiry.id) && accepted && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.primaryLink} />}
                 {canShowGuidance && getInquiryStatusGuidance(inquiry.status) && <p className="text-sm leading-7 text-graphite/75">{getInquiryStatusGuidance(inquiry.status)}</p>}
                 <div className="account-inquiry-body"><p>{inquiry.message}</p>
                   {items.length > 0 && <ul className="account-inquiry-items" aria-label="قطعات درخواست‌شده">{items.map((item, index) => <li key={`${item.product_name}-${index}`}><div>{item.product_name}<ProductPreferencesSummary value={item.preferences} /></div><span>تعداد {item.quantity.toLocaleString("fa-IR")}</span></li>)}</ul>}
@@ -243,8 +252,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
                     </div>;
                   })}</div> : <p className="text-sm leading-7 text-graphite/65">هنوز پیشنهاد قیمت مستقلی در این پرونده ثبت نشده است.</p>}
                 </section>
-                {openedInquiries.has(inquiry.id) && quotes.some((quote) => quote.accepted_at) && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.primaryLink} />}
-                {openedInquiries.has(inquiry.id) && !history.quoteError && !quotes.some((quote) => quote.accepted_at) && <InquiryDiscountForm inquiryId={inquiry.id} />}
+                {openedInquiries.has(inquiry.id) && !history.quoteError && !accepted && <InquiryDiscountForm inquiryId={inquiry.id} />}
                 {openedInquiries.has(inquiry.id) && <InquiryConversation inquiryId={inquiry.id} status={inquiry.status} viewer="customer" />}
               </div>
             </details>;

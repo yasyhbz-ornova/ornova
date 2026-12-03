@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isOrnovaStaff, isSameOriginRequest } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner, isSameOriginRequest } from "@/lib/auth/authorization";
 import { readQuoteBody, quoteError, quoteRpcStatus } from "@/lib/commerce/quote-request";
 import { parseQuoteSnapshot } from "@/lib/commerce/quote-snapshot";
 import { calculationColumns, parseCalculationRecord } from "@/lib/pricing/records";
@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const id = identity.data.toLowerCase(), client = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await client.auth.getUser();
     if (authError || !user) return quoteError(401);
-    if (!isOrnovaStaff(user)) return quoteError(403);
+    if (!await isOrnovaPricingOwner(client, user)) return quoteError(403);
     const source = calculatedQuotesSource();
     if (!source) return quoteError(503);
     const body = await readQuoteBody(request);

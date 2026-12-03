@@ -4,6 +4,7 @@ import { readInquiryItems } from "@/lib/account/inquiry-items";
 import { readInquiryQuotes } from "@/lib/account/inquiry-quotes";
 import { readInquiryReceipt, readReceiptSummaries, type ReceiptList } from "@/lib/account/inquiry-receipts";
 import { isQuoteDocumentId } from "@/lib/account/quote-document";
+import { isPostalTracking } from "@/lib/account/postal-tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,17 @@ const unavailable = "پرونده‌های درخواست فعلاً بارگذ�
 
 function errorResponse(error: string, status: number) {
   return NextResponse.json({ error }, { status, headers: noStore });
+}
+
+async function readPostalTracking(client: Awaited<ReturnType<typeof createSupabaseServerClient>>, ids: string[]) {
+  try {
+    const { data, error } = await client.from("inquiry_postal_tracking").select("inquiry_id,tracking_code,updated_at").in("inquiry_id", ids);
+    if (error || !Array.isArray(data)) return undefined;
+    const owned = new Set(ids);
+    return data.filter(isPostalTracking).filter((row) => owned.has(row.inquiry_id));
+  } catch {
+    return undefined;
+  }
 }
 
 export async function GET(request: Request) {
@@ -72,16 +84,18 @@ export async function GET(request: Request) {
     if (!inquiries.length) return NextResponse.json({ inquiries: [], items: [], files: [], quotes: [], detailsError: false, quoteError: false, quoteReadAt: new Date().toISOString() }, { headers: noStore });
 
     const ids = inquiries.map((item) => item.id);
-    const [itemResult, fileResult, quoteResult] = await Promise.all([
+    const [itemResult, fileResult, quoteResult, postalTracking] = await Promise.all([
       readInquiryItems(supabase, ids),
       supabase.from("inquiry_files").select("id,inquiry_id,original_name").in("inquiry_id", ids),
       readInquiryQuotes(supabase, ids),
+      readPostalTracking(supabase, ids),
     ]);
     return NextResponse.json({
       inquiries,
       items: itemResult.error ? [] : itemResult.data ?? [],
       files: fileResult.error ? [] : fileResult.data ?? [],
       quotes: quoteResult.data,
+      postalTracking,
       detailsError: Boolean(itemResult.error || fileResult.error),
       quoteError: quoteResult.error,
       quoteReadAt: new Date().toISOString(),

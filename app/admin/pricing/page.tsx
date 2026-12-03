@@ -4,7 +4,7 @@ import { z } from "zod";
 import { PricingCalculator } from "@/components/admin/PricingCalculator";
 import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import type { PricingInquiryContext } from "@/components/admin/PricingCalculationRecords";
-import { isOrnovaStaff } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner } from "@/lib/auth/authorization";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { pricingConfig } from "@/lib/pricing/client";
 import { pricingRecordsConfigured } from "@/lib/pricing/records-store";
@@ -16,7 +16,7 @@ export default async function PricingPage({ searchParams }: { searchParams?: Pro
   const client = await createSupabaseServerClient();
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) redirect("/?galleryPanel=account&next=%2Fadmin%2Fpricing");
-  if (!isOrnovaStaff(user)) return <AdminAccessDenied returnTo="/admin/pricing" />;
+  if (!await isOrnovaPricingOwner(client, user)) return <AdminAccessDenied returnTo="/admin" />;
   const query = await searchParams;
   let inquiry: PricingInquiryContext | undefined;
   if (query?.inquiry !== undefined) {

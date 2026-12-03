@@ -10,6 +10,7 @@ const read = name => readFileSync(new URL(`../supabase/migrations/${name}`, impo
 const a = "11111111-1111-4111-8111-111111111111";
 const b = "22222222-2222-4222-8222-222222222222";
 const staff = "33333333-3333-4333-8333-333333333333";
+const secondStaff = "66666666-6666-4666-8666-666666666666";
 const inquiry = "44444444-4444-4444-8444-444444444444";
 const other = "55555555-5555-4555-8555-555555555555";
 const json = value => `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
@@ -32,7 +33,9 @@ const payment = (actor,id,amount,reference,target=inquiry) => as(actor, `select 
 const reverse = (actor,id,reason) => as(actor, `select public.reverse_inquiry_payment('${id}','${reason}') as result`, actor === staff);
 try {
   await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin;create schema auth;
-    create table auth.users(id uuid primary key);insert into auth.users values('${a}'),('${b}'),('${staff}');
+    create table auth.users(id uuid primary key, raw_app_meta_data jsonb not null default '{}');
+    insert into auth.users values('${a}','{}'),('${b}','{}'),
+      ('${staff}','{"ornova_role":"staff"}'),('${secondStaff}','{"ornova_role":"staff"}');
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
     grant usage on schema auth to authenticated,anon;grant execute on function auth.uid(),auth.jwt() to authenticated,anon;
@@ -49,6 +52,24 @@ try {
   await db.exec(read("021_internal_payment_register.sql"));
   await db.exec(read("20261202143100_settled_order_invoice.sql"));
   await db.exec(read("20261202143200_order_discount_codes.sql"));
+  await db.exec(read("20261203100000_private_pricing_owner.sql"));
+  await db.exec(read("20261203100100_order_postal_tracking.sql"));
+  const ownerQuery = "select public.is_ornova_pricing_owner() as allowed";
+  assert.equal((await as(staff, ownerQuery, true))[0].allowed, false);
+  await db.exec(`insert into public.pricing_owner_account(user_id) values('${staff}');`);
+  assert.equal((await as(staff, ownerQuery, true))[0].allowed, true);
+  assert.equal((await as(secondStaff, ownerQuery, true))[0].allowed, false);
+  assert.equal((await as(a, ownerQuery))[0].allowed, false);
+  await assert.rejects(as(secondStaff, `select public.publish_calculated_inquiry_quote('${inquiry}','fixture','{}');`, true), /QUOTE_FORBIDDEN/);
+  await assert.rejects(as(secondStaff, `select public.publish_calculated_inquiry_quote_internal('${inquiry}','fixture','{}');`, true), /permission denied/);
+  const postalCode = "012345678901234567890123";
+  const track = `select public.save_inquiry_postal_tracking('${inquiry}','${postalCode}') as tracking`;
+  await assert.rejects(as(a, track), /TRACKING_FORBIDDEN/);
+  const [{ tracking: sent }] = await as(staff, track, true);
+  assert.equal(sent.tracking_code, postalCode);
+  assert.equal((await as(staff, track, true))[0].tracking.updated_at, sent.updated_at);
+  assert.equal((await as(a, "select tracking_code from public.inquiry_postal_tracking"))[0].tracking_code, postalCode);
+  assert.equal((await as(b, "select tracking_code from public.inquiry_postal_tracking")).length, 0);
   await assert.rejects(as(a, "insert into public.discount_codes values('SAVE12',12,true)"), /row-level security/);
   await as(staff,"insert into public.discount_codes values('SAVE12',12,true),('SUSPENDED',20,false)",true);
   assert.equal((await as(a,"select code from public.discount_codes")).length,0);
@@ -69,6 +90,9 @@ try {
   await db.exec(`insert into public.inquiry_pricing_calculations(id,inquiry_id,owner_id,request_id,revision,source_key,snapshot)
     values('${calculationId}','${inquiry}','${a}','${calculationId}',1,'fixture','{"method":"gram-sale","input":{"weight_mg":"6370"}}');
     insert into public.inquiry_quote_calculations(snapshot_id,calculation_id,tax_basis) values('${first.id}','${calculationId}','staff-entered');`);
+  assert.equal((await as(staff, "select id from public.inquiry_pricing_calculations", true)).length, 1);
+  assert.equal((await as(secondStaff, "select id from public.inquiry_pricing_calculations", true)).length, 0);
+  assert.equal((await as(secondStaff, "select snapshot_id from public.inquiry_quote_calculations", true)).length, 0);
   await assert.rejects(accept(b, first.id), /QUOTE_FORBIDDEN/);
   await assert.rejects(accept(a, first.id, other), /QUOTE_FORBIDDEN/);
   const [{ result: accepted }] = await accept(a, first.id);

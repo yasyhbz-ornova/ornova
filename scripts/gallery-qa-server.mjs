@@ -6,6 +6,15 @@ const command = process.argv[2] ?? "start";
 if (command !== "build" && command !== "start") throw new Error("Expected build or start");
 const monthAssignment = process.env.ORNOVA_QA_MONTH_ASSIGNMENT === "1";
 const financePreview = process.env.ORNOVA_QA_FINANCE === "1";
+const financeQuote = galleryOrderHistory.quotes[0];
+const financeAcceptance = {
+  ...financeQuote, accepted_at: "2026-11-25T12:05:00Z", accepted_total_rial: financeQuote.payload.total_rial,
+  payload: {
+    version: 1, source_quote_no: financeQuote.source_quote_no, source_order_no: financeQuote.source_order_no,
+    source_revision: financeQuote.source_revision, ...financeQuote.payload,
+  },
+};
+let postalTracking = null;
 const pricedWork = { ...galleryStaffCatalog[0], display_price_rial: "72000000" };
 const assignedFlower = {
   ...galleryStaffCatalog[0],
@@ -50,6 +59,14 @@ const fixture = createServer(async (request, response) => {
   }
 
   if (request.method === "OPTIONS") return send(204);
+  if (request.method === "POST" && pathname === "/rest/v1/rpc/is_ornova_pricing_owner") return send(200, staffAuthorized);
+  if (financePreview && request.method === "POST" && pathname === "/rest/v1/rpc/save_inquiry_postal_tracking") {
+    if (!staffAuthorized) return send(403);
+    const body = await new Response(request).json();
+    if (body.p_inquiry_id !== financeQuote.inquiry_id || !/^[0-9]{10,40}$/.test(body.p_tracking_code)) return send(400);
+    postalTracking = { inquiry_id: body.p_inquiry_id, tracking_code: body.p_tracking_code, updated_at: "2026-12-03T08:30:00Z" };
+    return send(200, postalTracking);
+  }
   if (financePreview && request.method === "POST" && pathname === "/rest/v1/rpc/get_settled_order_invoice") {
     if (!authorized) return send(401);
     const body = await new Response(request).json();
@@ -57,7 +74,7 @@ const fixture = createServer(async (request, response) => {
     return send(200, body.p_inquiry_id === quote.inquiry_id ? {
       inquiry_id: quote.inquiry_id, invoice_id: quote.id, settled_at: "2026-12-01T10:00:00Z",
       customer_name: "مشتری آزمایشی اُرنوا", weight_mg: "6370",
-      quote: { version: 1, source_quote_no: quote.source_quote_no, source_order_no: quote.source_order_no, source_revision: quote.source_revision, ...quote.payload },
+      quote: financeAcceptance.payload,
     } : null);
   }
   if (request.method === "POST" && (pathname === "/auth/v1/otp" || pathname === "/auth/v1/token")) {
@@ -72,6 +89,23 @@ const fixture = createServer(async (request, response) => {
   if (pathname === "/auth/v1/user") {
     if (staffAuthorized) return send(200, galleryStaffSession.user);
     return authorized ? send(200, galleryQA.user) : send(401);
+  }
+  if (financePreview && (authorized || staffAuthorized)) {
+    if (pathname === "/rest/v1/inquiry_postal_tracking") return send(200, postalTracking ? [postalTracking] : []);
+    if (pathname === "/rest/v1/customer_inquiry_quotes") return send(200, [financeAcceptance]);
+    if (staffAuthorized && pathname === "/rest/v1/staff_inquiry_payments") {
+      response.setHeader("Content-Range", "0-0/1");
+      return send(200, [{
+        id: "c2d5a5a8-d39b-4dd0-9116-a8844923df1a", inquiry_id: financeQuote.inquiry_id, amount_rial: financeQuote.payload.total_rial,
+        reference: "QA-TRANSFER", paid_at: "2026-12-01T10:00:00Z", recorded_at: "2026-12-01T10:10:00Z", note: null, reversed_at: null, reversal_reason: null,
+      }]);
+    }
+    if (staffAuthorized && pathname === "/rest/v1/inquiries" && searchParams.get("select") === "customer_name")
+      return send(200, { customer_name: "مشتری آزمایشی اُرنوا" });
+    if (authorized && pathname === "/rest/v1/inquiries" && searchParams.get("user_id") === `eq.${galleryQA.user.id}`)
+      return send(200, galleryOrderHistory.inquiries);
+    if (authorized && pathname === "/rest/v1/inquiry_items") return send(200, galleryOrderHistory.items);
+    if (authorized && pathname === "/rest/v1/inquiry_files") return send(200, []);
   }
   if (pathname === "/rest/v1/catalog_products" && staffAuthorized && searchParams.get("select") === "*") {
     if (financePreview) return send(200, [pricedWork]);

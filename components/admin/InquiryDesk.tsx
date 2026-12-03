@@ -32,7 +32,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" }).format(new Date(value));
 }
 
-export function InquiryDesk({ inquiries, quotes, quotesError, quoteReadAt, quoteEnabled, initialInquiryId }: { inquiries: StaffInquiry[]; quotes: CustomerQuoteDTO[]; quotesError: boolean; quoteReadAt: string; quoteEnabled: boolean; initialInquiryId?: string }) {
+export function InquiryDesk({ inquiries, quotes, quotesError, quoteReadAt, quoteEnabled, initialInquiryId, canCalculate }: { inquiries: StaffInquiry[]; quotes: CustomerQuoteDTO[]; quotesError: boolean; quoteReadAt: string; quoteEnabled: boolean; initialInquiryId?: string; canCalculate?: boolean }) {
   const [records, setRecords] = useState(inquiries);
   const [selectedId, setSelectedId] = useState(initialInquiryId && inquiries.some(item => item.id === initialInquiryId) ? initialInquiryId : inquiries[0]?.id ?? "");
   const selected = records.find((item) => item.id === selectedId) ?? null;
@@ -90,7 +90,7 @@ export function InquiryDesk({ inquiries, quotes, quotesError, quoteReadAt, quote
           <p className="ritual-label">پرونده‌ی درخواست / {formatDate(selected.created_at)}</p>
           <h2>{selected.customer_name || "درخواست مشتری"}</h2>
           <p className="inquiry-desk-contact">{selected.contact || selected.customer_phone || "راه تماس ثبت نشده"}</p>
-          <Link href={`/admin/pricing?inquiry=${encodeURIComponent(selected.id)}`} className="mt-3 inline-block text-sm text-sapphire underline underline-offset-4">محاسبه و تاریخچهٔ قیمت این پرونده</Link>
+          {canCalculate && <Link href={`/admin/pricing?inquiry=${encodeURIComponent(selected.id)}`} className="mt-3 inline-block text-sm text-sapphire underline underline-offset-4">محاسبه و تاریخچهٔ قیمت این پرونده</Link>}
         </header>
         <p className="inquiry-desk-original-message">{selected.message}</p>
         {selected.customer_design_note && <section className="border-y border-silver py-4" aria-label="یادداشت سلیقه‌ی طراحی مشتری">

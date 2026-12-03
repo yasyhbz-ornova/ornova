@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isOrnovaStaff, isSameOriginRequest } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner, isSameOriginRequest } from "@/lib/auth/authorization";
 import { readQuoteBody } from "@/lib/commerce/quote-request";
 import { parsePricingRequest, parsePricingResponse } from "@/lib/pricing/contract";
 import { requestPricingPreview, PricingRejected } from "@/lib/pricing/client";
@@ -23,7 +23,7 @@ async function authorize(id: string) {
   const client = await createSupabaseServerClient();
   const { data: { user }, error } = await client.auth.getUser();
   if (error || !user) return { denied: 401 as const };
-  if (!isOrnovaStaff(user)) return { denied: 403 as const };
+  if (!await isOrnovaPricingOwner(client, user)) return { denied: 403 as const };
   return { client, user };
 }
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

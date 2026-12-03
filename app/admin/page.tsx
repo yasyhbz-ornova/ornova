@@ -3,7 +3,7 @@ import Link from "next/link";
 import { z } from "zod";
 import { InquiryDesk } from "@/components/admin/InquiryDesk";
 import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
-import { isOrnovaStaff } from "@/lib/auth/authorization";
+import { isOrnovaPricingOwner, isOrnovaStaff } from "@/lib/auth/authorization";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readInquiryItems } from "@/lib/account/inquiry-items";
 import { readInquiryQuotes } from "@/lib/account/inquiry-quotes";
@@ -38,6 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/?galleryPanel=account&next=%2Fadmin");
   if (!isOrnovaStaff(user)) return <AdminAccessDenied returnTo="/admin" />;
+  const canCalculate = await isOrnovaPricingOwner(supabase, user);
   const query = await searchParams;
   let initialInquiryId: string | undefined;
   if (query?.inquiry !== undefined) {
@@ -45,7 +46,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
     if (!parsed.success) notFound();
     initialInquiryId = parsed.data.toLowerCase();
   }
-  const calculatorLink = <nav aria-label="میز مدیریت" className="mb-6 flex flex-wrap gap-5 text-sm text-sapphire"><Link href="/admin/pricing" className="underline underline-offset-4">محاسبهٔ قیمت</Link><Link href="/admin/catalog" className="underline underline-offset-4">مدیریت آثار</Link><Link href="/admin/finance" className="underline underline-offset-4">دفتر پذیرش‌های مالی</Link></nav>;
+  const calculatorLink = <nav aria-label="میز مدیریت" className="mb-6 flex flex-wrap gap-5 text-sm text-sapphire">{canCalculate && <Link href="/admin/pricing" className="underline underline-offset-4">محاسبهٔ قیمت</Link>}<Link href="/admin/catalog" className="underline underline-offset-4">مدیریت آثار</Link><Link href="/admin/finance" className="underline underline-offset-4">دفتر پذیرش‌های مالی</Link></nav>;
 
   const { data: rows, error } = await supabase
     .from("inquiries")
@@ -88,5 +89,5 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
     };
   });
 
-  return <div className="account-space mx-auto max-w-6xl px-5 py-16">{calculatorLink}<div className="account-heading"><p className="ritual-label">میز بررسی / Ornova by Yas</p><h1>پرونده‌ها را با دقت دنبال کنیم.</h1><p>درخواست، گفت‌وگو و مرحله‌ی بعد در یک مسیر خصوصی کنار هم می‌مانند.</p></div><InquiryDesk key={`${user.id}:${initialInquiryId ?? "all"}`} initialInquiryId={initialInquiryId} inquiries={staffInquiries} quotes={quoteResult.data} quotesError={quoteResult.error} quoteReadAt={new Date().toISOString()} quoteEnabled={/^[a-zA-Z0-9_-]{1,80}$/.test(process.env.ORNOVA_PCS_SOURCE_KEY ?? "")} /></div>;
+  return <div className="account-space mx-auto max-w-6xl px-5 py-16">{calculatorLink}<div className="account-heading"><p className="ritual-label">میز بررسی / Ornova by Yas</p><h1>پرونده‌ها را با دقت دنبال کنیم.</h1><p>درخواست، گفت‌وگو و مرحله‌ی بعد در یک مسیر خصوصی کنار هم می‌مانند.</p></div><InquiryDesk key={`${user.id}:${initialInquiryId ?? "all"}`} initialInquiryId={initialInquiryId} inquiries={staffInquiries} quotes={quoteResult.data} quotesError={quoteResult.error} quoteReadAt={new Date().toISOString()} quoteEnabled={/^[a-zA-Z0-9_-]{1,80}$/.test(process.env.ORNOVA_PCS_SOURCE_KEY ?? "")} canCalculate={canCalculate} /></div>;
 }
