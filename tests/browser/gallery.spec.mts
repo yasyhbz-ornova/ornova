@@ -376,12 +376,12 @@ test.describe("magazine before client scripts load", () => {
       const href = `/?galleryPanel=tray&category=${category}`;
       const shelf = page.locator('a[data-stand-id][href^="' + href + '"]');
       const start = new URL(await shelf.getAttribute("href") ?? "", page.url());
-      const mountedName = await shelf.locator("img").getAttribute("alt");
+      await expect(shelf.locator("img")).toHaveAttribute("data-showcase-work", category);
       await shelf.click();
       await expect(tray(page).locator(`[data-tray-category="${category}"] img`)).toBeVisible();
       const title = tray(page).getByRole("heading", { level: 1 });
       const first = await title.textContent();
-      expect(first).toBe(mountedName);
+      expect(first?.trim()).toBeTruthy();
       await page.getByRole("link", { name: "اثر بعدی", exact: true }).click();
       await expect(title).not.toHaveText(first!);
       const position = Number(start.searchParams.get("position") ?? 0) + 1;
@@ -675,6 +675,60 @@ test("swiping from the product changes work and a fresh tap opens its photo", as
   }
 });
 
+test("touch album swipes change only the photo and magnified photos pan at original resolution", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/?galleryPanel=tray&category=rings");
+    const work = tray(page).locator('[data-gallery-product-number="15"]');
+    const inspect = work.getByRole("link", { name: /نمای نزدیک/ });
+    await inspect.tap();
+    const album = page.getByRole("dialog", { name: /لاجورد شب/ });
+    const viewport = album.locator("[data-photo-viewport]");
+    const photo = album.getByRole("img");
+    const zoom = album.getByRole("button", { name: "بزرگ‌نمایی عکس" });
+    const session = await context.newCDPSession(page);
+
+    async function swipePhoto() {
+      const box = await viewport.boundingBox();
+      expect(box).toBeTruthy();
+      const x = Math.round(box!.x + box!.width * .67);
+      const y = Math.round(box!.y + box!.height / 2);
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (const distance of [30, 60, 100]) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - distance, y }] });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+
+    await expect(photo).toHaveAttribute("src", /15-f1e14d13/);
+    await zoom.tap();
+    await expect(zoom).toHaveAttribute("aria-pressed", "true");
+    await zoom.tap();
+    await expect(zoom).toHaveAttribute("aria-pressed", "false");
+    await swipePhoto();
+    await expect(album.getByText("۲ از ۵", { exact: true })).toBeVisible();
+    await zoom.click();
+    await expect(zoom).toHaveAttribute("aria-pressed", "true");
+    await expect(viewport).toBeFocused();
+    await expect(photo).toHaveAttribute("src", "/images/ornova/lajvard-shab-01.jpg");
+    await photo.evaluate((image: HTMLImageElement) => image.decode());
+    const atCenter = await viewport.evaluate((element) => element.scrollLeft);
+    expect(atCenter).toBeGreaterThan(0);
+    await swipePhoto();
+    await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(atCenter);
+    await expect(album.getByText("۲ از ۵", { exact: true })).toBeVisible();
+    await album.getByRole("button", { name: "عکس بعدی اثر" }).click();
+    await expect(zoom).toHaveAttribute("aria-pressed", "false");
+    await expect(album.getByText("۳ از ۵", { exact: true })).toBeVisible();
+    await album.getByRole("button", { name: "بستن عکس اثر" }).click();
+    await expect(inspect).toBeFocused();
+    await expect(work).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test("the Fibonacci stand close-up identifies the name and birth day while plain flower pendants have no callout", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?galleryPanel=tray&category=pendants");
@@ -690,6 +744,12 @@ test("the Fibonacci stand close-up identifies the name and birth day while plain
   await expect(photo.getByText("پلاک نام", { exact: true })).toBeVisible();
   await expect(photo.getByText("عدد روز تولد", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(photo.locator("svg path")).toHaveCount(2);
+  const zoom = photo.getByRole("button", { name: "بزرگ‌نمایی عکس" });
+  await zoom.click();
+  const magnified = photo.getByRole("region", { name: "عکس بزرگ‌شدهٔ اثر" });
+  expect(await magnified.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(magnified.locator("svg path")).toHaveCount(2);
+  await zoom.click();
   await photo.getByRole("button", { name: "بستن عکس اثر" }).click();
 
   await next.click();

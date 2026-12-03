@@ -86,20 +86,24 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   });
 }
 
-test("all six sculptures open their mounted works and the cashier notebook is decorative", async ({ page }) => {
+test("all six sculptures open their matching category trays and the cashier notebook is decorative", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const models = page.locator("[data-showcase-work]");
-  const labels = await models.evaluateAll((images) => images.map((image) => image.getAttribute("alt")));
-  expect(labels).toHaveLength(6);
-  expect(new Set(labels).size).toBe(6);
-  for (const label of labels) {
+  const categories = await models.evaluateAll((images) => images.map((image) => image.getAttribute("data-showcase-work")));
+  expect(categories).toHaveLength(6);
+  expect(new Set(categories).size).toBe(6);
+  for (const category of categories) {
     await page.goto("/");
-    const mount = page.locator("[data-stand-id]").filter({ has: page.locator('[data-showcase-work][alt=' + JSON.stringify(label) + ']') });
+    const symbol = page.locator('[data-showcase-work=' + JSON.stringify(category) + ']');
+    await expect(symbol).toHaveAttribute("alt", "");
+    const mount = page.locator("[data-stand-id]").filter({ has: symbol });
     await mount.focus();
     await expect(mount).toBeVisible();
     await mount.press("Enter");
-    await expect(page.getByRole("group", { name: "سینی مخمل آبی افغانی" }).getByRole("heading", { name: label ?? "", exact: true })).toBeVisible();
+    const tray = page.getByRole("group", { name: "سینی مخمل آبی افغانی" });
+    await expect(tray.locator('[data-tray-category=' + JSON.stringify(category) + '] img')).toBeVisible();
+    await expect(tray.getByRole("heading", { level: 1 })).not.toBeEmpty();
   }
   await page.goto("/");
   const notebook = page.locator('img[src*="ornova-cashier-notebook"]');

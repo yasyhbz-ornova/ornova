@@ -336,7 +336,8 @@
   gap: .75rem;
   padding: .45rem .8rem;
 }
-.workPhotoBody h2 { margin: 0; line-height: 1.5; font-size: 1rem; }
+.workPhotoBody h2 { min-width: 0; margin: 0; line-height: 1.5; font-size: 1rem; overflow-wrap: anywhere; }
+.workPhotoTools { display: flex; flex: none; gap: .35rem; }
 .workPhotoBody button {
   display: grid;
   flex: 0 0 2.75rem;
@@ -348,12 +349,33 @@
   font-size: 1.5rem;
   cursor: pointer;
 }
+.workPhotoTools button { inline-size: 2.75rem; touch-action: manipulation; }
+.workPhotoTools button[aria-pressed="true"] { color: #142135; background: #e4d7ba; }
+.workPhotoBody button:focus-visible { outline: 1px solid #f1e8d6; outline-offset: 2px; }
 .workPhotoFrame {
   position: relative;
   height: clamp(8rem, calc(88dvh - 3.6rem), 52rem);
   background: #101a2b;
 }
-.workPhotoFrame img { object-fit: contain; }
+.workPhotoBody [data-photo-viewport] {
+  overflow: hidden;
+  direction: ltr;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.workPhotoBody [data-magnified] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b6a78e #142135;
+  touch-action: auto;
+  cursor: grab;
+}
+.workPhotoBody [data-magnified]:active { cursor: grabbing; }
+.workPhotoBody [data-magnified]:focus-visible { outline: 1px solid #f1e8d6; outline-offset: -2px; }
+.workPhotoCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.workPhotoCanvas img { object-fit: contain; }
+[data-magnified] .workPhotoCanvas { width: 200%; height: 200%; }
 .workPhotoBody[data-album] .workPhotoFrame { height: clamp(8rem, calc(100dvh - 11rem), 50rem); }
 .workPhotoBody[data-album] .fibonacciPhotoImage {
   width: min(100%, calc(clamp(8rem, 100dvh - 14rem, 44rem) * var(--photo-width) / var(--photo-height)));
@@ -367,7 +389,6 @@
   text-align: center;
 }
 .workPhotoControls button { touch-action: manipulation; }
-.workPhotoControls button:focus-visible { outline: 1px solid #f1e8d6; outline-offset: 2px; }
 .workPhotoControls p { margin: 0; font-size: .81rem; line-height: 1.6; overflow-wrap: anywhere; }
 .workPhotoControls small { display: block; color: #d1c4ad; font-size: .75rem; }
 .workPhotoDialog[data-fibonacci] { width: min(calc(100% - 1.25rem), 41rem); }
@@ -383,7 +404,6 @@
   aspect-ratio: var(--photo-width) / var(--photo-height);
   direction: ltr;
 }
-.fibonacciPhotoImage img { object-fit: contain; }
 .fibonacciArrow {
   position: absolute;
   inset: 0;
