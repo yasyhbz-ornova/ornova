@@ -57,12 +57,15 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
   const [activeQuote, setActiveQuote] = useState<ActiveQuote | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [editingCheckoutProfile, setEditingCheckoutProfile] = useState(false);
+  const [accountPage, setAccountPage] = useState<"profile" | "orders">("orders");
   const bookNav = useRef<HTMLElement>(null);
   const quoteReturn = useRef<HTMLButtonElement>(null);
   const quoteView = useRef<HTMLDivElement>(null);
-  const bookPageIndex = bookPages.findIndex((page) => page.id === workshopBook?.page);
+  const activePage = workshopBook?.page ?? accountPage;
+  const visiblePages = workshopBook ? bookPages : bookPages.slice(0, 2);
+  const bookPageIndex = visiblePages.findIndex((page) => page.id === activePage);
   const authorizeIdea = workshopBook?.authorizeIdea;
-  const wantsHistory = !completionMode && (!workshopBook || workshopBook.page === "orders");
+  const wantsHistory = !completionMode && activePage === "orders";
   const showingQuote = Boolean(activeQuote && state === "signed-in");
 
   useEffect(() => {
@@ -71,14 +74,20 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
 
   function closeQuote() {
     setActiveQuote(null);
-    window.requestAnimationFrame(() => quoteReturn.current?.focus());
+    window.requestAnimationFrame(() => {
+      const trigger = quoteReturn.current;
+      const quotes = trigger?.closest("details");
+      if (quotes) quotes.open = true;
+      trigger?.focus();
+    });
   }
 
   function turnPage(index: number) {
-    const next = bookPages[index];
-    if (!next || !workshopBook || workshopBook.busy || index === bookPageIndex) return;
+    const next = visiblePages[index];
+    if (!next || workshopBook?.busy || index === bookPageIndex) return;
     setActiveQuote(null);
-    workshopBook.onPageChange(next.id);
+    if (workshopBook) workshopBook.onPageChange(next.id);
+    else if (next.id !== "idea") setAccountPage(next.id);
     window.requestAnimationFrame(() => bookNav.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus());
   }
 
@@ -183,12 +192,6 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
       <MagicLinkForm key={initialAuthMode} compact initialMode={initialAuthMode} initialError={initialError} nextDestination={nextDestination ?? (completionMode ? "/?galleryPanel=account&complete=1" : undefined)} prepareEmailDestination={prepareEmailDestination} />
     </div>
   </>;
-  else if (state === "signed-in" && !workshopBook) content = <details className={styles.accountProfile} open={profileUnavailable || undefined}>
-    <summary>ویرایش تماس و نشانی</summary>
-    {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات قبلی در دسترس نیست. قبل از ثبت درخواست، تماس و نشانی را بررسی کن.</p>}
-    {profileForm}
-    {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
-  </details>;
   else if (checkoutSummary && profile) content = <div className={styles.checkoutLeaf}>
       <h2>اطلاعات سفارش</h2>
       <p>{profile.display_name}</p>
@@ -198,13 +201,13 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
       <button type="button" className={styles.secondaryLink} onClick={() => setEditingCheckoutProfile(true)}>ویرایش اطلاعات</button>
     </div>;
   else content = <div className="grid gap-4">
-      {profileUnavailable && <p className="text-sm leading-7" role="status">نشانی قبلی در دسترس نیست. برای ادامهٔ درخواست، شمارهٔ تماس و نشانی را وارد کن.</p>}
+      {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات ذخیره‌شده در دسترس نیست. نام، شمارهٔ تماس و نشانی را بررسی کن.</p>}
       {identity?.email && <p className={styles.accountEmail}>ایمیل حساب <bdi dir="ltr">{identity.email}</bdi></p>}
       {profileForm}
-    {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
+      {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
     </div>;
 
-  const historyPage = state === "signed-in" && <section className={`${styles.accountHistory} account-inquiries`} aria-labelledby="gallery-account-inquiries-title">
+  const historyPage = state === "signed-in" && <section className={styles.accountHistory} aria-labelledby="gallery-account-inquiries-title">
       <div className="account-section-title flex flex-wrap items-center justify-between gap-2">
         <h2 id="gallery-account-inquiries-title">درخواست‌های من</h2>
         {Boolean(history?.inquiries.length) && <button type="button" className="min-h-11 text-sm text-sapphire underline underline-offset-4" onClick={() => setHistory(null)}>تازه‌سازی سفارش‌ها</button>}
@@ -232,56 +235,60 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
                 <time dateTime={inquiry.created_at}>{orderDate.format(new Date(inquiry.created_at))}</time>
               </summary>
               <div className={styles.orderDetail}>
+                {openedInquiries.has(inquiry.id) && accepted && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.ledgerPrimary} />}
                 {tracking && <PostalTrackingNotice key={tracking.tracking_code} code={tracking.tracking_code} />}
-                {openedInquiries.has(inquiry.id) && accepted && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.primaryLink} />}
                 {canShowGuidance && getInquiryStatusGuidance(inquiry.status) && <p className="text-sm leading-7 text-graphite/75">{getInquiryStatusGuidance(inquiry.status)}</p>}
-                <div className="account-inquiry-body"><p>{inquiry.message}</p>
-                  {items.length > 0 && <ul className="account-inquiry-items" aria-label="قطعات درخواست‌شده">{items.map((item, index) => <li key={`${item.product_name}-${index}`}><div>{item.product_name}<ProductPreferencesSummary value={item.preferences} /></div><span>تعداد {item.quantity.toLocaleString("fa-IR")}</span></li>)}</ul>}
-                  {files.length > 0 && <div className="account-inquiry-files"><p>فایل‌های پرونده</p><ul>{files.map((file) => <li key={file.id}><a href={`/api/inquiries/${inquiry.id}/files?fileId=${encodeURIComponent(file.id)}`}>{file.original_name}</a></li>)}</ul></div>}
-                </div>
-                <section className="min-w-0" aria-label="پیشنهادهای قیمت">
-                  <h4 className="mb-2 text-sm text-sapphire">پیشنهادهای قیمت</h4>
-                  {history.quoteError ? <p role="alert" className="text-sm leading-7">پیشنهادهای قیمت فعلاً دریافت نشدند؛ سایر اطلاعات پرونده در دسترس می‌ماند.</p> : quotes.length ? <div className="space-y-5">{quotes.map((quote) => {
+                {history.quoteError && <p role="alert" className="text-sm leading-7">پیشنهادهای قیمت فعلاً دریافت نشدند؛ سایر اطلاعات پرونده در دسترس می‌ماند.</p>}
+                {!history.quoteError && quotes.length > 0 && <details className={styles.orderExtras} open={!accepted}>
+                  <summary>{accepted ? "سوابق پیشنهاد قیمت" : "پیشنهادهای قیمت"}</summary>
+                  <div className="space-y-5 pb-3">{quotes.map((quote) => {
                     const isPreviousVersion = quotes.some((other) => other.document_id === quote.document_id && other.source_revision > quote.source_revision);
                     return <div key={quote.id}>
                       <InquiryQuoteCard quote={quote} now={history.quoteReadAt} isPreviousVersion={isPreviousVersion} />
                       <button type="button" className={styles.secondaryLink} onClick={(event) => {
                         quoteReturn.current = event.currentTarget;
                         setActiveQuote({ quote, isPreviousVersion, checkedAt: history.quoteReadAt });
-                      }}>بازکردن برگهٔ چاپ در گالری ←</button>
+                      }}>بازکردن برگهٔ چاپ <span aria-hidden="true">←</span></button>
                     </div>;
-                  })}</div> : <p className="text-sm leading-7 text-graphite/65">هنوز پیشنهاد قیمت مستقلی در این پرونده ثبت نشده است.</p>}
-                </section>
+                  })}</div>
+                </details>}
                 {openedInquiries.has(inquiry.id) && !history.quoteError && !accepted && <InquiryDiscountForm inquiryId={inquiry.id} />}
+                <details className={styles.orderExtras}>
+                  <summary>شرح و پیوست‌های سفارش</summary>
+                  <div className="account-inquiry-body"><p>{inquiry.message}</p>
+                    {items.length > 0 && <ul className="account-inquiry-items" aria-label="قطعات درخواست‌شده">{items.map((item, index) => <li key={`${item.product_name}-${index}`}><div>{item.product_name}<ProductPreferencesSummary value={item.preferences} /></div><span>تعداد {item.quantity.toLocaleString("fa-IR")}</span></li>)}</ul>}
+                    {files.length > 0 && <div className="account-inquiry-files"><p>فایل‌های پرونده</p><ul>{files.map((file) => <li key={file.id}><a href={`/api/inquiries/${inquiry.id}/files?fileId=${encodeURIComponent(file.id)}`}>{file.original_name}</a></li>)}</ul></div>}
+                  </div>
+                </details>
                 {openedInquiries.has(inquiry.id) && <InquiryConversation inquiryId={inquiry.id} status={inquiry.status} viewer="customer" />}
               </div>
             </details>;
           })}
         </div>}
     </section>;
-  const signOut = state === "signed-in" && !completionMode && <form action={signOutCurrentSession} className="border-t border-silver pt-4 text-right">
-      <button type="submit" className="min-h-11 border-b border-silver pb-1 text-sm text-graphite/60 underline underline-offset-4 transition-colors hover:text-sapphire focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sapphire">خروج از حساب</button>
-    </form>;
-
-  return <div className={styles.accountWorkflow}>
+  return <div className={styles.accountWorkflow} data-signed-in={state === "signed-in" || undefined}>
     {showingQuote && activeQuote && <div ref={quoteView} tabIndex={-1} role="region" aria-label="برگهٔ پیشنهاد قیمت"><CustomerQuoteDocument quote={activeQuote.quote} isPreviousVersion={activeQuote.isPreviousVersion} checkedAt={activeQuote.checkedAt} embedded onBack={closeQuote} onAccepted={(acceptedAt) => { setActiveQuote(current => current && { ...current, quote: { ...current.quote, accepted_at: acceptedAt } }); setHistory(current => current && { ...current, quotes: current.quotes.map(quote => quote.id === activeQuote.quote.id ? { ...quote, accepted_at: acceptedAt } : quote) }); }} /></div>}
     <div className={styles.accountBookContent} hidden={showingQuote} inert={showingQuote || undefined}>
     {signOutFailed && <p className="border-r-2 border-sapphire px-4 py-2 text-sm leading-7 text-graphite/70" role="alert">خروج از حساب انجام نشد؛ دوباره تلاش کن.</p>}
     {completionMode && <p className="text-sm leading-7 text-graphite/75">{checkoutTitle ?? "ادامهٔ سفارش از صندوق گالری"}</p>}
-    {workshopBook ? state === "signed-in" ? <div className={styles.customerBook}>
+    {state === "signed-in" ? <div className={styles.accountLedger}>
       <nav ref={bookNav} className={styles.customerBookIndex} aria-label="برگ‌های دفتر مشتری">
-        {bookPages.map((page, index) => <button key={page.id} type="button" aria-current={workshopBook.page === page.id ? "page" : undefined} disabled={workshopBook.busy} onClick={() => turnPage(index)}>{page.title}</button>)}
+        {visiblePages.map((page, index) => <button key={page.id} type="button" aria-current={activePage === page.id ? "page" : undefined} disabled={workshopBook?.busy} onClick={() => turnPage(index)}>{page.title}</button>)}
       </nav>
-      {bookPages.map((page) => <section key={page.id} className={styles.customerBookLeaf} aria-label={page.title} hidden={workshopBook.page !== page.id} inert={workshopBook.page !== page.id}>
-        {page.id !== "orders" && <h3>{page.title}</h3>}
-        {page.id === "profile" ? content : page.id === "orders" ? historyPage : identity?.canOpenIdea ? workshopBook.idea : <p role="status">برای بازکردن پیش‌نویس ایده، با حسابی وارد شو که ایده را در آن شروع کردی.</p>}
-      </section>)}
-      <footer className={styles.customerBookTurn}>
-        <button type="button" disabled={workshopBook.busy || bookPageIndex <= 0} onClick={() => turnPage(bookPageIndex - 1)}><span aria-hidden="true">→ </span>برگ قبلی</button>
-        <button type="button" disabled={workshopBook.busy || bookPageIndex >= bookPages.length - 1} onClick={() => turnPage(bookPageIndex + 1)}>برگ بعدی<span aria-hidden="true"> ←</span></button>
-      </footer>
-      {signOut}
-    </div> : <div className={styles.customerBookLock}>{content}</div> : profileBook ? <div className={state === "ready" ? styles.customerBook : styles.customerBookLock}>{content}</div> : <>{content}{historyPage}{signOut}</>}
+      <div className={styles.customerBookPages}>
+        {visiblePages.map((page) => <section key={page.id} className={styles.customerBookLeaf} aria-label={page.title} hidden={activePage !== page.id} inert={activePage !== page.id}>
+          {page.id !== "orders" && <h3>{page.title}</h3>}
+          {page.id === "profile" ? content : page.id === "orders" ? historyPage : identity?.canOpenIdea ? workshopBook?.idea : <p role="status">برای بازکردن پیش‌نویس ایده، با حسابی وارد شو که ایده را در آن شروع کردی.</p>}
+        </section>)}
+        {workshopBook && <footer className={styles.customerBookTurn}>
+          <button type="button" disabled={workshopBook.busy || bookPageIndex <= 0} onClick={() => turnPage(bookPageIndex - 1)}><span aria-hidden="true">→ </span>برگ قبلی</button>
+          <button type="button" disabled={workshopBook.busy || bookPageIndex >= visiblePages.length - 1} onClick={() => turnPage(bookPageIndex + 1)}>برگ بعدی<span aria-hidden="true"> ←</span></button>
+        </footer>}
+      </div>
+      <form action={signOutCurrentSession} className={styles.ledgerSignOut}>
+        <button type="submit">خروج از حساب</button>
+      </form>
+    </div> : profileBook ? <div className={state === "ready" ? styles.customerBook : styles.customerBookLock}>{content}</div> : content}
     </div>
   </div>;
 }

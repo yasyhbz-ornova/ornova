@@ -241,7 +241,13 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     </aside>
     {!embedded ? ideaPage : <section id="studio-customer-account" aria-label="دفتر شخصی اُرنوا" className={styles.customerAccount} data-book-requested={Boolean(bookPage)}>
       {!bookPage ? <button className={styles.closedBook} type="button" onClick={() => openAccount("profile")}><OrnovaSymbol />دفتر شخصی اُرنوا</button> : <>
-        <header><h2 id={active ? "gallery-drawer-title" : undefined} ref={accountRef} tabIndex={-1}>دفتر شخصی اُرنوا</h2><button type="button" onClick={closeAccount} disabled={busy}>بستن دفتر</button></header>
+        <header>
+          <div className={styles.ledgerTitle}>
+            <OrnovaSymbol />
+            <h2 id={active ? "gallery-drawer-title" : undefined} ref={accountRef} tabIndex={-1}>دفتر شخصی اُرنوا</h2>
+          </div>
+          <button type="button" onClick={closeAccount} disabled={busy}>بستن دفتر</button>
+        </header>
         <GalleryAccountPanel completionMode={false} initialAuthMode={initialAuthMode} initialError={initialAuthError} nextDestination={studioAccountPath} prepareEmailDestination={prepareAccountDestination} workshopBook={{ page: bookPage, onPageChange: setBookPage, authorizeIdea, idea: ideaPage, hasDraft: Boolean(answers.length || input.trim()), busy }} />
       </>}
     </section>}

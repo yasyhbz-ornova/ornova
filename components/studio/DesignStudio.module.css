@@ -153,18 +153,33 @@
   font-size: clamp(1.4rem, 4.6vw, 2.25rem);
 }
 .embedded[data-personal-ledger="open"] .customerAccount {
-  --ledger-gutter: clamp(.55rem, 3.2vw, 2.75rem);
+  --ledger-gutter: clamp(.45rem, 2.7vw, 2.25rem);
   align-self: stretch;
-  width: min(62rem, calc(100% - var(--ledger-gutter) * 2));
+  width: min(64rem, calc(100% - var(--ledger-gutter) * 2));
   margin: clamp(.55rem, 2.5dvh, 1.65rem) auto max(var(--ledger-gutter), env(safe-area-inset-bottom));
-  padding: clamp(.75rem, 2.5vw, 2rem) clamp(.75rem, 4vw, 3rem) max(1.5rem, env(safe-area-inset-bottom));
-  border: 1px solid #b99e7d;
-  border-radius: 3px 7px 5px 3px;
-  background: linear-gradient(90deg, #8d6c3930, transparent 2%, transparent 97.5%, #80603a26),
-    #f1e5d0 url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
-  box-shadow: 0 7px 28px #49352b3b;
+  padding: clamp(.7rem, 2.3vw, 1.65rem) clamp(.7rem, 3.6vw, 2.8rem) max(.85rem, env(safe-area-inset-bottom));
+  border: 1px solid #d1c9b9;
+  border-radius: 5px;
+  background: linear-gradient(#fbf8f0ea, #faf7efe8),
+    #faf7ef url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
+  box-shadow: 0 6px 24px #29221730;
 }
-.embedded[data-personal-ledger="open"] .customerAccount > header { max-width: 52rem; margin: 0 auto .9rem; border-bottom: 1px solid #b29b7c; }
+.embedded[data-personal-ledger="open"] .customerAccount > header {
+  max-width: 58rem;
+  margin: 0 auto clamp(.85rem, 2.6vw, 1.6rem);
+  padding-block-end: .55rem;
+  border-bottom: 1px solid #d7d1c5;
+}
+.ledgerTitle { display: flex; align-items: center; gap: clamp(.45rem, 2vw, .8rem); color: #27465d; }
+.ledgerTitle svg { width: clamp(1.35rem, 5vw, 2rem); height: auto; flex: none; }
+.ledgerTitle h2 { color: #34322d; }
+.embedded[data-personal-ledger="open"] .customerAccount > header > button {
+  padding-inline: .55rem;
+  border: 1px solid #d7d1c5;
+  border-radius: 4px;
+  font-size: .8125rem;
+}
+.embedded[data-personal-ledger="open"] .customerAccount > header > button:hover { background: #ede8df; }
 @media (orientation: landscape) and (max-height: 560px) {
   .embedded[data-personal-ledger="cover"] {
     grid-template-columns: minmax(10rem, .85fr) minmax(0, 1.15fr);
