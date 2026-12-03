@@ -289,6 +289,20 @@ const correctedTrays = new Map(renderCorrections.map(({ number, folder }) => {
   return [src, src.replace("/tray-cutouts/", `/review/${folder}/tray/`)];
 }));
 
+// Exact shipped revisions and cutouts share the identity of their source photo.
+const archiveSources = new Map<string, string>([[originalLapisCutout, cutouts["15"].source]]);
+for (const { source, src } of Object.values(cutouts)) {
+  archiveSources.set(src, source);
+  const detail = correctedDetails.get(source);
+  const tray = correctedTrays.get(src);
+  if (detail) archiveSources.set(detail, source);
+  if (tray) archiveSources.set(tray, source);
+}
+
+export function galleryArchivePhotoSource(path: string) {
+  return archiveSources.get(path) ?? path;
+}
+
 export function galleryWorkInspectionImage(path: string) {
   return correctedDetails.get(path) ?? path;
 }

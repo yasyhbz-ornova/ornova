@@ -93,7 +93,7 @@ export function showcaseInspectionPhotos(entry: GalleryShowcaseEntry) {
   const { product, sample } = entry;
   const trayImage = showcaseEntryTrayImage(entry);
   const published = product && isPublicGalleryProduct(product) ? product : null;
-  const isFullPhoto = (src: string) => src !== published?.standImage && galleryWorkInspectionImage(src) !== trayImage
+  const isFullPhoto = (src: string) => src !== published?.standImage && galleryTrayWorkImage(src) !== trayImage
     && !isReferenceOnlyGalleryPhoto(src) && !isWithheldGalleryPhoto(src);
   const photos = published?.gallery.filter(({ src }) => isFullPhoto(src)) ?? [];
   const cover = published?.image && isFullPhoto(published.image)
@@ -106,7 +106,7 @@ export function showcaseInspectionPhotos(entry: GalleryShowcaseEntry) {
   if (!first) return [];
 
   const seen = new Set<string>();
-  return [first, ...photos].flatMap((image) => {
+  return [first, ...(cover ? [cover] : []), ...photos].flatMap((image) => {
     const src = galleryWorkInspectionImage(image.src);
     if (seen.has(src)) return [];
     seen.add(src);

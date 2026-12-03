@@ -26,7 +26,7 @@ function fixture({ user = { app_metadata: { ornova_role: "staff" } }, authError 
     "@/lib/auth/authorization": authorization,
     "@/lib/commerce/quote-request": requestBody,
     "@/lib/catalog/room-placement": placementSchema,
-    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts"),
+    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": load("lib/constants/gallery-tray-cutouts.ts") }),
   });
   const post = (value = { slug: "new-silver-ring", revision: 2, placement }, origin = "http://localhost:3058") => route.POST(new Request("http://localhost:3058/api/admin/catalog/placement", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(value) }));
   return { post, writes };

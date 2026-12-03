@@ -1,25 +1,24 @@
 import { catalogMediaLimits, type CatalogProductInput } from "./product-input";
 import type { GalleryRender } from "../constants/gallery-renders";
 import { resolveCatalogSelection } from "../constants/catalog";
-import { galleryTrayCutout } from "../constants/gallery-tray-cutouts";
+import { galleryArchivePhotoSource, galleryTrayCutout } from "../constants/gallery-tray-cutouts";
 
 type PhotoOwner = Pick<CatalogProductInput, "slug" | "name" | "image_path" | "stand_image_path" | "gallery">;
 
 export function reviewCatalogPhotos(photos: readonly GalleryRender[], works: readonly PhotoOwner[]) {
   const readyByNumber = new Map(photos.filter((photo) => photo.status === "ready").map((photo) => [photo.number, photo.src]));
-  const canonicalPaths = new Map<string, string>();
+  const duplicatePaths = new Map<string, string>();
   for (const photo of photos) {
     const canonical = photo.duplicateOf && readyByNumber.get(photo.duplicateOf);
-    if (photo.status === "duplicate" && canonical) canonicalPaths.set(photo.src, canonical);
-    const cutout = photo.status === "ready" && galleryTrayCutout(photo);
-    if (cutout) canonicalPaths.set(cutout.src, photo.src);
+    if (photo.status === "duplicate" && canonical) duplicatePaths.set(photo.src, canonical);
   }
   const claims = new Map<string, { slug: string; name: string }[]>();
   for (const work of works) {
     const paths = new Set([work.image_path, work.stand_image_path, ...work.gallery.map(({ src }) => src)]);
     for (const path of paths) {
       if (!path) continue;
-      const canonical = canonicalPaths.get(path) ?? path;
+      const source = galleryArchivePhotoSource(path);
+      const canonical = duplicatePaths.get(source) ?? source;
       const owners = claims.get(canonical) ?? [];
       if (!owners.some(({ slug }) => slug === work.slug)) owners.push({ slug: work.slug, name: work.name });
       claims.set(canonical, owners);
@@ -39,7 +38,7 @@ export function reviewCatalogPhotos(photos: readonly GalleryRender[], works: rea
 
 export function appendCatalogPhotoView(form: CatalogProductInput, photo: GalleryRender): CatalogProductInput | null {
   if (photo.status !== "ready" || !form.slug.trim() || photo.categoryId !== form.category_id
-    || form.gallery.length >= catalogMediaLimits.gallery || form.gallery.some(({ src }) => src === photo.src)) return null;
+    || form.gallery.length >= catalogMediaLimits.gallery || form.gallery.some(({ src }) => galleryArchivePhotoSource(src) === photo.src)) return null;
   return { ...form, gallery: [...form.gallery, { src: photo.src, alt: photo.title }] };
 }
 

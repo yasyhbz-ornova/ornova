@@ -3,7 +3,7 @@ import test from "node:test";
 import { loadTs } from "./helpers/load-ts.mjs";
 
 const { galleryRenders, visibleGalleryRenders } = loadTs("lib/constants/gallery-renders.ts");
-const { galleryTrayCutout } = loadTs("lib/constants/gallery-tray-cutouts.ts");
+const { galleryTrayCutout, galleryTrayWorkImage, galleryWorkInspectionImage } = loadTs("lib/constants/gallery-tray-cutouts.ts");
 const photoDraft = loadTs("lib/catalog/photo-draft.ts");
 const { draftCatalogFormFromPhoto } = photoDraft;
 
@@ -71,6 +71,20 @@ test("a claim on an exact tray derivative keeps the source photo out of the unas
   const review = photoDraft.reviewCatalogPhotos([photo], [owner]);
   assert.deepEqual(review.available, []);
   assert.deepEqual(review.assigned.map(({ photo: assigned, owners }) => [assigned.src, owners[0].slug]), [[photo.src, owner.slug]]);
+});
+
+test("the corrected stand and cutout are one assigned archive photo in the catalog", () => {
+  const photo = galleryRenders.find(({ number }) => number === "19");
+  const work = {
+    ...draftCatalogFormFromPhoto(photo),
+    image_path: galleryWorkInspectionImage(photo.src),
+    stand_image_path: galleryTrayWorkImage(galleryTrayCutout(photo).src),
+    gallery: [{ src: galleryWorkInspectionImage(photo.src), alt: photo.title }],
+  };
+  const review = photoDraft.reviewCatalogPhotos([photo], [work]);
+  assert.deepEqual(review.available, []);
+  assert.deepEqual(review.assigned.map(({ photo: assigned, owners }) => [assigned.src, owners[0].slug]), [[photo.src, work.slug]]);
+  assert.equal(photoDraft.appendCatalogPhotoView(work, photo), null);
 });
 
 test("a compatible photo adds an extra view without changing the identity or review state", () => {

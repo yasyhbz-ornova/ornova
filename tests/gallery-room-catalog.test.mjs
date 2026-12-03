@@ -14,9 +14,9 @@ function load(path, dependencies = {}) {
   return loaded.exports;
 }
 const renders = load("lib/constants/gallery-renders.ts");
-const links = load("lib/catalog/gallery-product-link.ts");
 const { galleryTrayMask } = load("lib/constants/gallery-tray-masks.ts");
 const tray = load("lib/constants/gallery-tray-cutouts.ts");
+const links = load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": tray });
 const { galleryTrayCutout } = tray;
 const room = load("lib/constants/gallery-room-samples.ts", { "./gallery-renders": renders, "../catalog/gallery-product-link": links, "./gallery-tray-cutouts": tray });
 const photo = "/images/ornova/catalog-media/12345678-1234-4234-8234-123456789abc.webp";
@@ -93,6 +93,21 @@ test("Lapis Night and archive 15 share the same tray entry and original photogra
   assert.deepEqual(room.findGalleryShowcasePhoto(entries, archive), { categoryId: "rings", index: 0 });
 });
 
+test("a corrected seal-ring cutout and the archive stand lead to one dossier and one full photograph", () => {
+  const sample = room.galleryRoomSamplesByCategory.rings.find(({ number }) => number === "19");
+  const correctedTray = tray.galleryTrayWorkImage(sample.trayImage);
+  const correctedDetail = tray.galleryWorkInspectionImage(sample.src);
+  const work = { ...product, standImage: correctedTray, roomPlacement: null, gallery: [
+    { src: correctedDetail, alt: "انگشتر مُهر از روبه‌رو" },
+    { src: sample.trayImage, alt: "برش قدیمی سینی" },
+  ] };
+  const entries = room.trayVisibleShowcaseEntries([work]);
+  assert.equal(entries.rings.length, room.galleryRoomSamplesByCategory.rings.length);
+  assert.deepEqual(room.findGalleryShowcasePhoto(entries, sample), { categoryId: "rings", index: 0 });
+  assert.equal(room.showcaseEntryTrayImage(entries.rings[0]), correctedTray);
+  assert.deepEqual(room.showcaseInspectionPhotos(entries.rings[0]).map(({ src }) => src), [correctedDetail]);
+});
+
 test("the viewer opens the exact stand photo and offers only unique published views of that work", () => {
   const { getProductBySlug } = load("lib/constants/products.ts");
   const ring = getProductBySlug("lajvard-shab-ring");
@@ -109,7 +124,7 @@ test("the viewer opens the exact stand photo and offers only unique published vi
   ];
   const stand = { src: sample.src, alt: ring.name, label: "روی استند" };
   const product = { ...ring, gallery };
-  assert.deepEqual(room.showcaseInspectionPhotos({ sample, product }), [stand, rear]);
+  assert.deepEqual(room.showcaseInspectionPhotos({ sample, product }), [stand, { src: ring.image, alt: ring.name, label: "نمای اصلی" }, rear]);
   assert.deepEqual(room.showcaseInspectionPhotos({ sample, product: { ...product, publicationStatus: "review" } }), [stand]);
   assert.equal(room.showcaseInspectionPhotos({ sample, product: null }).length, 1);
 });

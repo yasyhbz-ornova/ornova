@@ -43,7 +43,7 @@ function fixture({ user = { app_metadata: { ornova_role: "staff" } }, authError 
     "@/lib/commerce/quote-request": requestBody,
     "@/lib/catalog/product-input": schema,
     "@/lib/catalog/tray-image": tray,
-    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts"),
+    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": load("lib/constants/gallery-tray-cutouts.ts") }),
     "@/lib/constants/gallery-renders": renders,
   }, async (url, options) => { mediaReads.push({ url, options }); return new Response(media, { status: mediaStatus }); });
   const post = (value = product, origin = "http://localhost:3058") => route.POST(new Request("http://localhost:3058/api/admin/catalog", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(value) }));
