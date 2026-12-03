@@ -74,6 +74,16 @@ function magazinePageOrigin(location?: GalleryLocation) {
 
 function magazinePageLinkId(panel: GalleryPanel) { return `gallery-magazine-page-${panel}`; }
 
+function cashierHref(receipts: boolean, id: string | undefined, fromMagazine: boolean) {
+  const params = new URLSearchParams({ galleryPanel: "basket" });
+  if (fromMagazine) params.set("from", "magazine");
+  if (receipts) {
+    params.set("view", "receipts");
+    if (id) params.set("receipt", id);
+  }
+  return `/?${params}`;
+}
+
 function chapterHref(kind: Chapter["kind"], id: string, month?: string) {
   return `${magazineHref}&${kind}=${encodeURIComponent(id)}${month ? `&month=${encodeURIComponent(month)}` : ""}`;
 }
@@ -539,10 +549,9 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
     window.dispatchEvent(new Event(galleryPanelEvent));
   }
   function showCashier(receipts = false, id?: string) {
+    const fromMagazine = openedFromMagazine === "basket";
     setDrawer({ kind: "basket" });
-    const selection = id ? `&receipt=${encodeURIComponent(id)}` : "";
-    window.history.pushState(window.history.state, "", `/?galleryPanel=basket${receipts ? `&view=receipts${selection}` : ""}`);
-    window.dispatchEvent(new Event(galleryPanelEvent));
+    setGalleryHref(cashierHref(receipts, id, fromMagazine), fromMagazine ? "replaceState" : "pushState");
   }
   function selectCashierReceipt(id?: string) {
     const url = new URL(window.location.href);
@@ -712,10 +721,10 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
         </section>}
         {drawer.kind === "basket" && <>
           <span id="gallery-drawer-title" tabIndex={-1} className="sr-only">صندوق سفارش‌ها</span>
-          <nav className={styles.cashierNav} aria-label="برگه‌های صندوق"><button type="button" aria-pressed={receiptSelection === null} onClick={() => showCashier()}>انتخاب‌های فعلی</button><button type="button" aria-pressed={receiptSelection !== null} onClick={() => showCashier(true)}>رسیدها و برگه‌های مبلغ</button></nav>
+          <nav className={styles.cashierNav} aria-label="برگه‌های صندوق"><button type="button" aria-pressed={receiptSelection === null} onClick={() => showCashier()}>انتخاب‌های فعلی</button><button type="button" aria-pressed={receiptSelection !== null} onClick={() => showCashier(true)}>رسیدها و فاکتورها</button></nav>
           <div className={styles.basketView}>{receiptSelection === null
             ? <RequestBasketView galleryMode products={products} onBrowseCatalog={() => openDrawer({ kind: "magazine" })} onContinueRequest={continueCheckout} onSelectProduct={openBasketProduct} />
-            : <GalleryCashierReceipts selection={receiptSelection || undefined} onSelectReceipt={selectCashierReceipt} onOpenAccount={() => { setAccountReturnDestination(`/?galleryPanel=basket&view=receipts${receiptSelection ? `&receipt=${encodeURIComponent(receiptSelection)}` : ""}`); openDrawer({ kind: "account" }); }} />}</div>
+            : <GalleryCashierReceipts selection={receiptSelection || undefined} onSelectReceipt={selectCashierReceipt} onOpenAccount={() => { setAccountReturnDestination(cashierHref(true, receiptSelection || undefined, openedFromMagazine === "basket")); openDrawer({ kind: "account" }); }} />}</div>
         </>}
         {drawer.kind === "magazine" && <>
           <header className={`${styles.magazineCover} ${styles.magazineContents}`}>

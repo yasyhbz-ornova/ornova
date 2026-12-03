@@ -102,9 +102,16 @@ const fixture = createServer(async (request, response) => {
     }
     if (staffAuthorized && pathname === "/rest/v1/inquiries" && searchParams.get("select") === "customer_name")
       return send(200, { customer_name: "مشتری آزمایشی اُرنوا" });
-    if (authorized && pathname === "/rest/v1/inquiries" && searchParams.get("user_id") === `eq.${galleryQA.user.id}`)
-      return send(200, galleryOrderHistory.inquiries);
-    if (authorized && pathname === "/rest/v1/inquiry_items") return send(200, galleryOrderHistory.items);
+    if (authorized && pathname === "/rest/v1/inquiries" && searchParams.get("user_id") === `eq.${galleryQA.user.id}`) {
+      const id = searchParams.get("id");
+      return send(200, galleryOrderHistory.inquiries.filter((inquiry) => !id || id === `eq.${inquiry.id}`));
+    }
+    if (authorized && pathname === "/rest/v1/inquiry_items") {
+      const ids = searchParams.get("inquiry_id");
+      return send(200, galleryOrderHistory.items
+        .filter((item) => !ids || ids.slice(4, -1).split(",").includes(item.inquiry_id))
+        .map((item) => ({ ...item, id: "c774bbd6-0d97-42ec-b8e9-20eb1e61b7b2", product_slug: pricedWork.slug })));
+    }
     if (authorized && pathname === "/rest/v1/inquiry_files") return send(200, []);
   }
   if (pathname === "/rest/v1/catalog_products" && staffAuthorized && searchParams.get("select") === "*") {

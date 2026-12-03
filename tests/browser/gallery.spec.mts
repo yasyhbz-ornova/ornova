@@ -1412,6 +1412,56 @@ test("the tray selection stays attached to the order and its named receipt", asy
   expect(submissions).toBe(1);
 });
 
+test("the cashier surfaces settled invoices above the receipt and keeps the return to the magazine", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [paidId, awaitingId] = galleryOrderHistory.inquiries.map(({ id }) => id);
+  const { quoteReadAt: date, quotes: [quote] } = galleryOrderHistory;
+  const receipts = [
+    { id: paidId, workName: "انگشتر لاجورد شب", archiveNumber: "15" },
+    { id: awaitingId, workName: "انگشتر مُهر گاو", archiveNumber: "04" },
+  ];
+  await page.route("**/api/account/inquiries?view=receipts&*", async (route) => {
+    const id = new URL(route.request().url()).searchParams.get("receiptId");
+    const row = receipts.find((receipt) => receipt.id === id);
+    await route.fulfill({ json: row ? {
+      receipt: { id: row.id, items: [] }, archiveTitle: row.workName, archiveNumber: row.archiveNumber, registeredAt: date,
+      status: "quoted", price: { kind: "accepted", quoteId: quote.id, totalRial: quote.payload.total_rial },
+    } : {
+      receipts: receipts.map((receipt) => ({ ...receipt, status: "quoted", created_at: date, additionalWorks: 0 })),
+      hasMore: false,
+    } });
+  });
+  await page.route("**/api/account/inquiries/*/invoice", async (route) => {
+    expect(route.request().method()).toBe("HEAD");
+    await route.fulfill({ status: route.request().url().includes(paidId) ? 200 : 404 });
+  });
+
+  await page.goto("/?galleryPanel=magazine");
+  await drawer(page).getByText("صفحه‌های دیگر", { exact: true }).click();
+  const cashier = drawer(page).getByRole("link", { name: "صندوق درخواست", exact: true });
+  await cashier.click();
+  await drawer(page).getByRole("button", { name: "رسیدها و فاکتورها" }).click();
+  await expect(page).toHaveURL(/galleryPanel=basket&from=magazine&view=receipts$/);
+  await drawer(page).getByRole("button", { name: /انگشتر لاجورد شب/ }).click();
+  const invoice = drawer(page).getByRole("region", { name: "فاکتور تسویه" });
+  const view = invoice.getByRole("link", { name: /دیدن فاکتور تسویه/ });
+  await expect(view).toBeInViewport({ ratio: 1 });
+  await expect(invoice.getByRole("link", { name: "دانلود فاکتور تسویه" })).toHaveAttribute("href", `/api/account/inquiries/${paidId}/invoice?download=1`);
+  const envelope = drawer(page).getByRole("button", { name: "بستن پاکت صندوق" });
+  await expect(envelope).toBeVisible();
+  expect((await view.boundingBox())!.y).toBeLessThan((await envelope.boundingBox())!.y);
+
+  await drawer(page).getByRole("button", { name: "بازگشت به فهرست رسیدها" }).click();
+  const outstanding = page.waitForResponse((response) =>
+    response.request().method() === "HEAD" && response.url().endsWith(`/${awaitingId}/invoice`));
+  await drawer(page).getByRole("button", { name: /انگشتر مُهر گاو/ }).click();
+  expect((await outstanding).status()).toBe(404);
+  await expect(invoice).toHaveCount(0);
+  await expect(drawer(page).getByRole("link", { name: "بازکردن برگهٔ مبلغ تأییدشده" })).toBeVisible();
+  await drawer(page).getByRole("link", { name: "بازگشت به مجله" }).click();
+  await expect(cashier).toBeFocused();
+});
+
 test("downloaded archive receipts include the stamp and only their confirmed amount", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const acceptedId = "39fe816c-5c30-4cde-8200-611bcfb2afd0";

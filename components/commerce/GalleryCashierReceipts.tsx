@@ -65,6 +65,13 @@ export function GalleryCashierReceipts({ selection, onSelectReceipt, onOpenAccou
           element.focus();
         }
       }}>بازگشت به فهرست رسیدها</button>
+      <header className={styles.receiptSummary}>
+        <h3>{result.data.archiveTitle ?? result.data.receipt.items[0]?.name ?? "رسید درخواست"}</h3>
+        <time className={styles.receiptMeta} dateTime={result.data.registeredAt}>{day.format(new Date(result.data.registeredAt))}</time>
+      </header>
+      {result.data.price.kind === "accepted" && <section className={styles.invoice} aria-label="فاکتور تسویه">
+        <SettledInvoiceLink inquiryId={result.data.receipt.id} className={styles.invoiceAction} />
+      </section>}
       <GalleryOrderReceipt
         key={result.data.receipt.id}
         receipt={result.data.receipt}
@@ -74,9 +81,8 @@ export function GalleryCashierReceipts({ selection, onSelectReceipt, onOpenAccou
         acceptedTotalRial={result.data.price.kind === "accepted" ? result.data.price.totalRial : undefined}
         showEnvelope
       />
-      <p>{getInquiryStatusLabel(result.data.status)}</p>
+      <p className={styles.receiptMeta}>وضعیت درخواست <strong>{getInquiryStatusLabel(result.data.status)}</strong></p>
       {result.data.price.kind === "accepted" && <Link className={styles.action} href={`/account/inquiries/${result.data.receipt.id}/quotes/${result.data.price.quoteId}`}>بازکردن برگهٔ مبلغ تأییدشده</Link>}
-      {result.data.price.kind === "accepted" && <SettledInvoiceLink inquiryId={result.data.receipt.id} className={styles.action} />}
       {result.data.price.kind === "pending" && <p>مبلغ بعد از بررسی سفارش در همین صندوق در دسترس قرار می‌گیرد.</p>}
       {result.data.price.kind === "unavailable" && <p role="status">برگهٔ مبلغ موقتاً در دسترس نیست.</p>}
     </>}
