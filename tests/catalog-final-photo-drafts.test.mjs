@@ -87,6 +87,28 @@ test("the corrected stand and cutout are one assigned archive photo in the catal
   assert.equal(photoDraft.appendCatalogPhotoView(work, photo), null);
 });
 
+test("preparing one match keeps the month draft's identity and approval state", () => {
+  const candidate = galleryRenders.find(({ number }) => number === "08");
+  const confirmedOtherMonth = galleryRenders.find(({ number }) => number === "25");
+  const form = {
+    ...draftCatalogFormFromPhoto(candidate),
+    slug: "birth-azar-pendants", name: "آویز آذر", birth_month_id: "azar", description: "کاملیا",
+    gallery_placement_verified: true, image_path: null, stand_image_path: null, gallery: [],
+  };
+  const prepared = photoDraft.prepareBirthMonthPhoto(form, candidate);
+  assert.equal(prepared.slug, form.slug);
+  assert.equal(prepared.birth_month_id, "azar");
+  assert.equal(prepared.description, "کاملیا");
+  assert.equal(prepared.image_path, candidate.src);
+  assert.equal(prepared.stand_image_path, galleryTrayCutout(candidate).src);
+  assert.deepEqual(prepared.gallery, [{ src: candidate.src, alt: candidate.title }]);
+  assert.equal(prepared.gallery_placement_verified, false);
+  assert.equal(prepared.status, "review");
+  assert.equal(photoDraft.prepareBirthMonthPhoto(form, confirmedOtherMonth), null);
+  assert.equal(photoDraft.prepareBirthMonthPhoto(prepared, candidate), null);
+  assert.equal(form.image_path, null);
+});
+
 test("a compatible photo adds an extra view without changing the identity or review state", () => {
   const [anchor, extra, unrelated, duplicate] = ["01", "07", "03", "06"].map((number) => galleryRenders.find((photo) => photo.number === number));
   const input = { ...draftCatalogFormFromPhoto(anchor), name: "سنجاق‌سینهٔ نمونه" };

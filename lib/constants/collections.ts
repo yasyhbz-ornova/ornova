@@ -1,5 +1,6 @@
 import type { CatalogCategoryId } from "./catalog";
 import { visibleGalleryRenders, type GalleryRender } from "./gallery-renders";
+import { galleryArchivePhotoSource } from "./gallery-tray-cutouts";
 
 export type GalleryCollection = {
   id: string;
@@ -108,12 +109,27 @@ export function findBirthMonth(id: string | null | undefined) {
   return birthMonths.find((month) => month.id === id);
 }
 
+const archiveMonthPhotos = birthMonths.flatMap((month) =>
+  [month.braceletImage, month.constellationImage, month.flowerImage]
+    .flatMap((photo) => photo ? [{ month, photo }] : []),
+);
+
 export function findGalleryBirthMonth(photo: Pick<GalleryRender, "number" | "src" | "categoryId">) {
-  return birthMonths.find(({ braceletImage, constellationImage, flowerImage }) =>
-    [braceletImage, constellationImage, flowerImage].some((source) =>
-      source?.number === photo.number && source.src === photo.src && source.categoryId === photo.categoryId,
-    ),
-  );
+  return archiveMonthPhotos.find(({ photo: source }) =>
+    source.number === photo.number && source.src === photo.src && source.categoryId === photo.categoryId,
+  )?.month;
+}
+
+export function findConflictingBirthMonthPhoto(
+  monthId: string | null | undefined,
+  categoryId: string,
+  paths: readonly (string | null | undefined)[],
+) {
+  if (!monthId) return undefined;
+  const sources = new Set(paths.filter((path): path is string => Boolean(path)).map(galleryArchivePhotoSource));
+  return archiveMonthPhotos.find(({ month, photo }) =>
+    sources.has(photo.src) && (month.id !== monthId || photo.categoryId !== categoryId),
+  )?.photo;
 }
 
 // Owner-confirmed grouping. Keep this separate from published product records

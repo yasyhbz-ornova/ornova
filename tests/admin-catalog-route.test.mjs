@@ -14,7 +14,8 @@ function load(path, dependencies = {}, network = globalThis.fetch, runtime = pro
 }
 const catalog = load("lib/constants/catalog.ts");
 const renders = load("lib/constants/gallery-renders.ts");
-const collections = load("lib/constants/collections.ts", { "./gallery-renders": renders });
+const cutouts = load("lib/constants/gallery-tray-cutouts.ts");
+const collections = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
 const schema = load("lib/catalog/product-input.ts", { "@/lib/constants/catalog": catalog, "@/lib/constants/collections": collections, "@/lib/commerce/quote-money": load("lib/commerce/quote-money.ts") });
 const authorization = load("lib/auth/authorization.ts");
 const requestBody = load("lib/commerce/quote-request.ts");
@@ -43,7 +44,8 @@ function fixture({ user = { app_metadata: { ornova_role: "staff" } }, authError 
     "@/lib/commerce/quote-request": requestBody,
     "@/lib/catalog/product-input": schema,
     "@/lib/catalog/tray-image": tray,
-    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": load("lib/constants/gallery-tray-cutouts.ts") }),
+    "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": cutouts }),
+    "@/lib/constants/collections": collections,
     "@/lib/constants/gallery-renders": renders,
   }, async (url, options) => { mediaReads.push({ url, options }); return new Response(media, { status: mediaStatus }); });
   const post = (value = product, origin = "http://localhost:3058") => route.POST(new Request("http://localhost:3058/api/admin/catalog", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(value) }));
@@ -59,6 +61,22 @@ test("catalog write is staff-only, same-origin, and fails closed on auth errors"
   const wrongOrigin = fixture();
   assert.equal((await wrongOrigin.post(product, "http://outside.invalid")).status, 403);
   assert.equal(wrongOrigin.writes.length, 0);
+});
+
+test("staff can stage a month review but cannot publish photos of a different confirmed month", async () => {
+  const photo = renders.galleryRenders.find(({ number }) => number === "25");
+  const image = cutouts.galleryWorkInspectionImage(photo.src);
+  const tray = cutouts.galleryTrayWorkImage(cutouts.galleryTrayCutout(photo).src);
+  const work = { ...product, name: "آویز آزمایشی", category_id: "pendants", category_label: "آویز", birth_month_id: "azar",
+    image_path: image, stand_image_path: tray, gallery: [{ src: image, alt: "آویز" }] };
+  const { post, writes } = fixture();
+  const response = await post(work);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /هم‌خوانی ندارد/);
+  assert.equal(writes.length, 0);
+  assert.equal((await post({ ...work, status: "review", gallery_placement_verified: false })).status, 201);
+  assert.equal((await post({ ...work, birth_month_id: "farvardin" })).status, 201);
+  assert.equal(writes.length, 2);
 });
 
 test("catalog validation prevents unverified publication and database conflict is visible", async () => {
@@ -159,6 +177,31 @@ test("public catalog filters reference-only imagery and resolves a usable cover 
   assert.equal(ordinary.slug, product.slug);
   assert.equal(ordinary.image, product.image_path);
   assert.deepEqual(ordinary.gallery, product.gallery);
+});
+
+test("an older published work keeps its page while a conflicting month link is withheld", async () => {
+  const photo = renders.galleryRenders.find(({ number }) => number === "25");
+  const row = { ...product, category_id: "pendants", category_label: "آویز", image_path: photo.src,
+    stand_image_path: cutouts.galleryTrayCutout(photo).src, gallery: [{ src: photo.src, alt: "آویز" }] };
+  const rows = [
+    { ...row, slug: "old-month-entry", birth_month_id: "azar" },
+    { ...row, slug: "matching-month-entry", birth_month_id: "farvardin" },
+  ];
+  const client = { from: () => ({ select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: rows, error: null }) }) }) }) }) };
+  const { getPublishedProducts } = load("lib/catalog/public-products.ts", {
+    "@/lib/commerce/quote-money": load("lib/commerce/quote-money.ts"),
+    "@/lib/supabase/server": { createSupabaseServerClient: async () => client },
+    "@/lib/constants/catalog": catalog,
+    "@/lib/constants/gallery-renders": renders,
+    "@/lib/constants/collections": collections,
+    "@/lib/constants/products": { products: [] },
+    "@/lib/catalog/room-placement": load("lib/catalog/room-placement.ts"),
+  }, globalThis.fetch, { env: { NEXT_PUBLIC_SUPABASE_URL: "https://fixture.invalid", NEXT_PUBLIC_SUPABASE_ANON_KEY: "test" } });
+  const [legacy, matching] = await getPublishedProducts();
+  assert.equal(legacy.slug, "old-month-entry");
+  assert.equal(legacy.birthMonthId, undefined);
+  assert.equal(legacy.image, photo.src);
+  assert.equal(matching.birthMonthId, "farvardin");
 });
 
 test("marking an uploaded image as tray verified checks the stored file before writing", async () => {

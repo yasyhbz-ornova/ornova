@@ -2,6 +2,7 @@ import { catalogMediaLimits, type CatalogProductInput } from "./product-input";
 import type { GalleryRender } from "../constants/gallery-renders";
 import { resolveCatalogSelection } from "../constants/catalog";
 import { galleryArchivePhotoSource, galleryTrayCutout } from "../constants/gallery-tray-cutouts";
+import { birthMonthCategories, findConflictingBirthMonthPhoto } from "../constants/collections";
 
 type PhotoOwner = Pick<CatalogProductInput, "slug" | "name" | "image_path" | "stand_image_path" | "gallery">;
 
@@ -40,6 +41,17 @@ export function appendCatalogPhotoView(form: CatalogProductInput, photo: Gallery
   if (photo.status !== "ready" || !form.slug.trim() || photo.categoryId !== form.category_id
     || form.gallery.length >= catalogMediaLimits.gallery || form.gallery.some(({ src }) => galleryArchivePhotoSource(src) === photo.src)) return null;
   return { ...form, gallery: [...form.gallery, { src: photo.src, alt: photo.title }] };
+}
+
+/** Copy an exact, matched archive view into a blank photo slot without approving it. */
+export function prepareBirthMonthPhoto(form: CatalogProductInput, photo: GalleryRender): CatalogProductInput | null {
+  if (!form.birth_month_id || !birthMonthCategories.includes(form.category_id)
+    || form.status !== "review" || form.image_path || form.stand_image_path || form.gallery.length
+    || photo.needsCompleteView || findConflictingBirthMonthPhoto(form.birth_month_id, form.category_id, [photo.src])) return null;
+  const cutout = galleryTrayCutout(photo);
+  if (!cutout) return null;
+  const attached = appendCatalogPhotoView(form, photo);
+  return attached ? { ...attached, image_path: photo.src, stand_image_path: cutout.src, gallery_placement_verified: false } : null;
 }
 
 /** Start a review record from the exact supplied photo, without claiming it is sale-ready. */

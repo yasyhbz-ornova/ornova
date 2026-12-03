@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
-import { galleryTrayCutout } from "@/lib/constants/gallery-tray-cutouts";
+import { galleryTrayCutout, galleryWorkInspectionImage } from "@/lib/constants/gallery-tray-cutouts";
 import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/lib/constants/catalog";
 import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "@/lib/catalog/product-input";
-import { birthMonthCategories, birthMonths, findBirthMonth } from "@/lib/constants/collections";
+import { birthMonthCategories, birthMonths, findBirthMonth, findConflictingBirthMonthPhoto } from "@/lib/constants/collections";
 import type { InternalWeightEstimate } from "@/lib/catalog/gallery-weight-estimates";
 import type { CatalogPriceReview } from "@/lib/catalog/price-review";
 import { toCatalogForm } from "@/lib/catalog/editor-form";
 import { isPublicGalleryProduct, isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
 import { prepareTrayImage } from "@/lib/catalog/rotate-tray-image";
 import { dossierFields, incompleteDossierFields, isDossierField, readDossierField, updateDossierField } from "@/lib/catalog/dossier-fields";
-import { appendCatalogPhotoView, draftCatalogFormFromPhoto, reviewCatalogPhotos } from "@/lib/catalog/photo-draft";
+import { appendCatalogPhotoView, draftCatalogFormFromPhoto, prepareBirthMonthPhoto, reviewCatalogPhotos } from "@/lib/catalog/photo-draft";
 import type { RoomPlacement } from "@/lib/catalog/room-placement";
 import { GalleryTrayDossier } from "@/components/ornova/GalleryTray";
 import trayStyles from "@/components/ornova/GalleryShowcaseConcept.module.css";
@@ -123,6 +123,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     if (month[slot.photoKey]) return [];
     const records = rows.filter((row) => row.birth_month_id === month.id && row.category_id === slot.categoryId);
     const covered = records.some((row) => row.status === "published" && !isReferenceOnlyGalleryPhoto(row.stand_image_path)
+      && !findConflictingBirthMonthPhoto(month.id, row.category_id, [row.image_path, row.stand_image_path, ...row.gallery.map(({ src }) => src)])
       && isPublicGalleryProduct({ publicationStatus: row.status, galleryPlacementVerified: row.gallery_placement_verified, standImage: row.stand_image_path ?? undefined }));
     if (covered) return [];
     const slug = `birth-${month.id}-${slot.categoryId}`;
@@ -136,8 +137,16 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
   const sharedPhotos = photoReview.assigned.filter(({ owners }) => owners.length > 1);
   const ownPhotos = photoReview.assigned.filter(({ owners }) => owners.length === 1 && owners[0].slug === selected).map(({ photo }) => photo);
   const selectablePhotos = [...photoReview.available, ...ownPhotos];
+  const monthPhotoChoices = previewMonth && form.status === "review" && !form.image_path && !form.stand_image_path && !form.gallery.length
+    ? selectablePhotos.flatMap((photo) => {
+      if (photo.categoryId !== form.category_id) return [];
+      const draft = prepareBirthMonthPhoto(form, photo);
+      return draft ? [{ photo, draft }] : [];
+    }) : null;
+  const conflictingMonthPhoto = findConflictingBirthMonthPhoto(form.birth_month_id, form.category_id, [...formPhotoPaths]);
   const availableViews = selectablePhotos.filter((photo) =>
-    photo.categoryId === form.category_id && !form.gallery.some(({ src }) => src === photo.src),
+    photo.categoryId === form.category_id && !form.gallery.some(({ src }) => src === photo.src)
+    && !findConflictingBirthMonthPhoto(form.birth_month_id, form.category_id, [photo.src]),
   );
   const linkedPhotos = galleryRenders.filter((photo) => photo.categoryId === form.category_id && form.gallery.some(({ src }) => src === photo.src));
   const archiveWeightReference = linkedPhotos.find((photo) => photo.src === form.image_path && form.slug === `ornova-gallery-${photo.number}`)?.number;
@@ -399,6 +408,26 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
         </label>}
       </div>
       <label className={labelClass}>توضیح تأییدشده<textarea required rows={3} maxLength={2000} className={fieldClass} value={form.description} onChange={(event) => update("description", event.target.value)} /></label>
+      {conflictingMonthPhoto && <p role="status" className="rounded-md border border-silver px-3 py-2 text-sm leading-7 text-sapphire">عکس «{conflictingMonthPhoto.title}» با ماه یا دستهٔ این شناسنامه هم‌خوانی ندارد. برای انتشار، عکس منطبق را انتخاب کنید.</p>}
+      {catalogReadReady && monthPhotoChoices && <details className="rounded-lg border border-silver bg-ivory-muted p-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm text-sapphire">مقایسهٔ عکس‌های هم‌دسته برای {previewMonth}</summary>
+        {monthPhotoChoices.length ? <>
+          <p className="mb-3 text-xs leading-6 text-graphite/75">شکل و نگین را با توضیح اثر تطبیق دهید. انتخاب عکس، تصویر اصلی و برش سینی را در فرم آماده می‌کند.</p>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="عکس‌های آرشیو برای مقایسه">
+            {monthPhotoChoices.map(({ photo, draft }) => <li key={photo.number} className="grid gap-2 rounded-md border border-silver bg-ivory p-2 text-sm">
+              <a href={galleryWorkInspectionImage(photo.src)} target="_blank" rel="noopener" className="grid gap-2 rounded-sm focus-visible:outline focus-visible:outline-sapphire">
+                <Image src={galleryWorkInspectionImage(photo.src)} alt="" width={240} height={180} className="h-32 w-full object-contain" />
+                <span>{photo.title} · عکس {number.format(Number(photo.number))}</span>
+              </a>
+              <button type="button" disabled={busy} onClick={() => {
+                setForm(draft);
+                setError("");
+                setNotice("تصویر اصلی و برش سینی در پیش‌نویس قرار گرفت. جانمایی را بررسی و شناسنامه را ذخیره کنید.");
+              }} className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4">آماده‌سازی با این عکس</button>
+            </li>)}
+          </ul>
+        </> : <p className="text-sm leading-7 text-graphite/75">در آرشیو این دسته عکسی برای مقایسه نمانده است. تصویر کامل اثر را بارگذاری کنید.</p>}
+      </details>}
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label className={labelClass}>تصویر اصلی<input className={fieldClass} dir="ltr" value={form.image_path ?? ""} onChange={(event) => update("image_path", event.target.value || null)} placeholder="مسیر کامل فایل تصویر" /></label>

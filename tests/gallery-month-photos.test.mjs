@@ -12,7 +12,8 @@ function load(file, dependencies = {}) {
 }
 
 const renders = load("lib/constants/gallery-renders.ts");
-const { galleryCollections, findGalleryBirthMonth } = load("lib/constants/collections.ts", { "./gallery-renders": renders });
+const cutouts = load("lib/constants/gallery-tray-cutouts.ts");
+const { galleryCollections, findGalleryBirthMonth, findConflictingBirthMonthPhoto } = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
 const { birthMonths } = galleryCollections.find(({ id }) => id === "birth-months");
 
 test("the birth-month book uses a different, matching original zodiac bracelet for all twelve months", () => {
@@ -47,4 +48,14 @@ test("the shared month lookup accepts all 29 confirmed photos and rejects unmatc
   }
   assert.equal(confirmed, 29);
   assert.equal(findGalleryBirthMonth(renders.visibleGalleryRenders.find(({ number }) => number === "05")), undefined);
+});
+
+test("the archive month also applies to a corrected full photo or transparent cutout", () => {
+  const confirmed = birthMonths.find(({ id }) => id === "farvardin").flowerImage;
+  const derivative = cutouts.galleryTrayWorkImage(cutouts.galleryTrayCutout(confirmed).src);
+  const detail = cutouts.galleryWorkInspectionImage(confirmed.src);
+  assert.equal(findConflictingBirthMonthPhoto("azar", "pendants", [derivative]), confirmed);
+  assert.equal(findConflictingBirthMonthPhoto("farvardin", "jewelry-sets", [detail]), confirmed);
+  assert.equal(findConflictingBirthMonthPhoto("farvardin", "pendants", [derivative, detail]), undefined);
+  assert.equal(findConflictingBirthMonthPhoto("azar", "pendants", ["/images/ornova/catalog-media/new.png"]), undefined);
 });

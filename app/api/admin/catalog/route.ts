@@ -6,6 +6,7 @@ import { catalogProductInput } from "@/lib/catalog/product-input";
 import { catalogImageMaxBytes, isTransparentTrayImage, trayImageError } from "@/lib/catalog/tray-image";
 import { isReferenceOnlyGalleryPhoto } from "@/lib/constants/gallery-renders";
 import { isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
+import { findConflictingBirthMonthPhoto } from "@/lib/constants/collections";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +48,14 @@ export async function POST(request: Request) {
     const standPath = product.stand_image_path;
     if (product.status === "published" && isReferenceOnlyGalleryPhoto(product.image_path)) {
       return failure(400, "برای انتشار، نمای کامل اثر را به‌عنوان تصویر اصلی انتخاب کنید.");
+    }
+    if (product.status === "published") {
+      const conflictingPhoto = findConflictingBirthMonthPhoto(product.birth_month_id, product.category_id, [
+        product.image_path, standPath, ...product.gallery.map(({ src }) => src),
+      ]);
+      if (conflictingPhoto) {
+        return failure(400, `عکس «${conflictingPhoto.title}» با ماه یا دستهٔ این شناسنامه هم‌خوانی ندارد. عکس منطبق را انتخاب کنید.`);
+      }
     }
     if (product.status !== "archived" && product.gallery_placement_verified) {
       if (isWithheldGalleryPhoto(standPath)) {

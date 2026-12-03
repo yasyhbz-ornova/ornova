@@ -3,7 +3,7 @@ import { resolveCatalogSelection } from "@/lib/constants/catalog";
 import { isReferenceOnlyGalleryPhoto } from "@/lib/constants/gallery-renders";
 import { getProductBySlug, products as legacyProducts, type Product } from "@/lib/constants/products";
 import { roomPlacementSchema } from "@/lib/catalog/room-placement";
-import { birthMonthCategories, findBirthMonth } from "@/lib/constants/collections";
+import { birthMonthCategories, findBirthMonth, findConflictingBirthMonthPhoto } from "@/lib/constants/collections";
 import { isCanonicalRial } from "@/lib/commerce/quote-money";
 
 type CatalogRow = {
@@ -61,11 +61,12 @@ export async function getPublishedProducts(signal?: AbortSignal): Promise<Produc
     }
     const category = resolveCatalogSelection(row.category_id, row.subtype_id).category;
     if (!category) throw new Error("Catalog category invalid");
-    const month = birthMonthCategories.includes(category.id) ? findBirthMonth(row.birth_month_id) : undefined;
     const gallery = row.gallery.filter(({ src }) => !isReferenceOnlyGalleryPhoto(src));
     const standImage = isReferenceOnlyGalleryPhoto(row.stand_image_path) ? undefined : row.stand_image_path;
     const image = isReferenceOnlyGalleryPhoto(row.image_path) ? (gallery[0]?.src ?? standImage) : row.image_path;
     if (!image) return [];
+    const conflictingPhoto = findConflictingBirthMonthPhoto(row.birth_month_id, category.id, [image, standImage, ...gallery.map(({ src }) => src)]);
+    const month = birthMonthCategories.includes(category.id) && !conflictingPhoto ? findBirthMonth(row.birth_month_id) : undefined;
     return [{
       slug: row.slug, name: row.name, category: row.category_label, categoryId: category.id as Product["categoryId"],
       ...(row.subtype_id ? { subtypeId: row.subtype_id } : {}), image, standImage,
