@@ -1077,6 +1077,7 @@ test("staff can open an existing month draft or prepare a missing work without s
   await page.getByText("مقایسهٔ عکس‌های هم‌دسته برای آذر", { exact: true }).click();
   const photos = page.getByRole("list", { name: "عکس‌های آرشیو برای مقایسه" });
   await expect(photos.getByRole("link", { name: /عکس ۲۶/ })).toHaveCount(0);
+  await expect(photos.getByRole("link", { name: /عکس ۱۱/ })).toHaveCount(0);
   await photos.getByRole("listitem").filter({ hasText: "عکس ۸" }).getByRole("button", { name: "آماده‌سازی با این عکس" }).click();
   await expect(page.getByRole("textbox", { name: "تصویر اصلی", exact: true })).toHaveValue(/final-renders\/08-/);
   await expect(page.getByRole("textbox", { name: "تصویر اثر روی سینی", exact: true })).toHaveValue(/tray-cutouts\/08-/);

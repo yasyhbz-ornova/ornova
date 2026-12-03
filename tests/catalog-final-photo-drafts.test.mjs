@@ -90,6 +90,7 @@ test("the corrected stand and cutout are one assigned archive photo in the catal
 test("preparing one match keeps the month draft's identity and approval state", () => {
   const candidate = galleryRenders.find(({ number }) => number === "08");
   const confirmedOtherMonth = galleryRenders.find(({ number }) => number === "25");
+  const ordinaryFlower = galleryRenders.find(({ number }) => number === "11");
   const form = {
     ...draftCatalogFormFromPhoto(candidate),
     slug: "birth-azar-pendants", name: "آویز آذر", birth_month_id: "azar", description: "کاملیا",
@@ -105,6 +106,7 @@ test("preparing one match keeps the month draft's identity and approval state", 
   assert.equal(prepared.gallery_placement_verified, false);
   assert.equal(prepared.status, "review");
   assert.equal(photoDraft.prepareBirthMonthPhoto(form, confirmedOtherMonth), null);
+  assert.equal(photoDraft.prepareBirthMonthPhoto(form, ordinaryFlower), null);
   assert.equal(photoDraft.prepareBirthMonthPhoto(prepared, candidate), null);
   assert.equal(form.image_path, null);
 });
