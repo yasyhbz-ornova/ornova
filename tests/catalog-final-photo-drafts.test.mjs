@@ -23,10 +23,33 @@ test("ready final photos start private review records, but the marked duplicate 
     assert.equal(draft.status, "review");
     assert.equal(draft.gallery_placement_verified, false);
     assert.equal(draft.stand_image_path, photo.src.replace("/final-renders/", "/tray-cutouts/"));
-    assert.equal(draft.description, "");
     assert.equal(slugs.has(draft.slug), false);
     slugs.add(draft.slug);
   }
+});
+
+test("precisely matched photos prefill the month and description without copying weight or price", () => {
+  const { birthMonths } = loadTs("lib/constants/collections.ts");
+  let populated = 0;
+  for (const month of birthMonths) {
+    for (const [photo, description] of [[month.braceletImage, month.bracelet], [month.constellationImage, month.constellation], [month.flowerImage, month.flowerPendant]]) {
+      if (!photo) continue;
+      const draft = draftCatalogFormFromPhoto(photo);
+      assert.equal(draft.birth_month_id, month.id);
+      assert.equal(draft.description, description);
+      assert.equal(draft.display_price_rial, undefined);
+      assert.deepEqual(draft.details, []);
+      assert.equal(draft.status, "review");
+      assert.equal(draft.gallery_placement_verified, false);
+      populated++;
+    }
+  }
+  assert.equal(populated, 29);
+  for (const photo of galleryRenders.filter(({ status }) => status === "ready")) {
+    const draft = draftCatalogFormFromPhoto(photo);
+    if (!draft.birth_month_id) assert.equal(draft.description, "");
+  }
+  assert.equal(photoDraft.archiveMonthDossier({ ...birthMonths[0].flowerImage, src: "/images/ornova/unrelated.webp" }), null);
 });
 
 test("review classifies exact photo claims across cover, stand and gallery without double counting a work", () => {

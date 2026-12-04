@@ -357,7 +357,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
             width={1672}
             height={942}
             alt="سالن اُرنوا با ویترین مجسمه‌ها کنار اُرُسی رنگی در چپ، درِ سبز خاکستری کارگاه و میز تلفن و ارکیده در گوشهٔ راست"
-            fetchPriority="high"
+            loading={tableOpen ? "lazy" : undefined}
+            fetchPriority={tableOpen ? "low" : "high"}
           />
         </picture>
       <Link {...panelLink("/?galleryPanel=studio", "studio")} className={styles.door} data-guide-current={visibleGuideStop === "studio" || undefined} aria-label="ورود به کارگاه طراحی">

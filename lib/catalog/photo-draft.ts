@@ -2,14 +2,26 @@ import { catalogMediaLimits, type CatalogProductInput } from "./product-input";
 import type { GalleryRender } from "../constants/gallery-renders";
 import { resolveCatalogSelection, type CatalogCategoryId } from "../constants/catalog";
 import { galleryArchivePhotoSource, galleryTrayCutout } from "../constants/gallery-tray-cutouts";
-import { findConflictingBirthMonthPhoto } from "../constants/collections";
+import { findConflictingBirthMonthPhoto, findGalleryBirthMonth } from "../constants/collections";
 
 type PhotoOwner = Pick<CatalogProductInput, "slug" | "name" | "image_path" | "stand_image_path" | "gallery">;
+export const monthPhotoSlots = [
+  { categoryId: "bracelets", photoKey: "braceletImage", designKey: "bracelet", label: "دستبند زودیاک" },
+  { categoryId: "jewelry-sets", photoKey: "constellationImage", designKey: "constellation", label: "نیم‌ست صورت فلکی" },
+  { categoryId: "pendants", photoKey: "flowerImage", designKey: "flowerPendant", label: "آویز گل فیبوناچی" },
+] as const;
 const monthPhotoTitles: Partial<Record<CatalogCategoryId, string>> = {
   bracelets: "دستبند",
   "jewelry-sets": "صورت فلکی",
   pendants: "فیبوناچی",
 };
+
+export function archiveMonthDossier(photo: GalleryRender) {
+  const month = findGalleryBirthMonth(photo);
+  const slot = monthPhotoSlots.find(({ categoryId }) => categoryId === photo.categoryId);
+  if (!month || !slot) return null;
+  return { birth_month_id: month.id, description: month[slot.designKey] };
+}
 
 export function reviewCatalogPhotos(photos: readonly GalleryRender[], works: readonly PhotoOwner[]) {
   const readyByNumber = new Map(photos.filter((photo) => photo.status === "ready").map((photo) => [photo.number, photo.src]));
@@ -73,6 +85,7 @@ export function draftCatalogFormFromPhoto(photo: GalleryRender): CatalogProductI
     category_label: category.label,
     subtype_id: null,
     description: "",
+    ...archiveMonthDossier(photo),
     image_path: photo.src,
     stand_image_path: galleryTrayCutout(photo)?.src ?? null,
     gallery: [{ src: photo.src, alt: photo.title }],

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
-import { galleryTrayCutout, galleryWorkInspectionImage } from "@/lib/constants/gallery-tray-cutouts";
+import { galleryArchivePhotoSource, galleryTrayCutout, galleryWorkInspectionImage } from "@/lib/constants/gallery-tray-cutouts";
 import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/lib/constants/catalog";
 import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "@/lib/catalog/product-input";
 import { birthMonthCategories, birthMonths, findBirthMonth, findConflictingBirthMonthPhoto } from "@/lib/constants/collections";
@@ -13,7 +13,7 @@ import { toCatalogForm } from "@/lib/catalog/editor-form";
 import { isPublicGalleryProduct, isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
 import { prepareTrayImage } from "@/lib/catalog/rotate-tray-image";
 import { dossierFields, incompleteDossierFields, isDossierField, readDossierField, updateDossierField } from "@/lib/catalog/dossier-fields";
-import { appendCatalogPhotoView, draftCatalogFormFromPhoto, prepareBirthMonthPhoto, reviewCatalogPhotos } from "@/lib/catalog/photo-draft";
+import { appendCatalogPhotoView, archiveMonthDossier, draftCatalogFormFromPhoto, monthPhotoSlots, prepareBirthMonthPhoto, reviewCatalogPhotos } from "@/lib/catalog/photo-draft";
 import type { RoomPlacement } from "@/lib/catalog/room-placement";
 import { GalleryTrayDossier } from "@/components/ornova/GalleryTray";
 import trayStyles from "@/components/ornova/GalleryShowcaseConcept.module.css";
@@ -36,11 +36,6 @@ const catalogWeightReferences: Readonly<Partial<Record<string, string>>> = {
   "sepid-brooch": "07",
 };
 const statuses = { published: "منتشرشده", review: "در بازبینی", archived: "بایگانی" } as const;
-const monthPhotoSlots = [
-  { categoryId: "bracelets", photoKey: "braceletImage", designKey: "bracelet", label: "دستبند زودیاک" },
-  { categoryId: "jewelry-sets", photoKey: "constellationImage", designKey: "constellation", label: "نیم‌ست صورت فلکی" },
-  { categoryId: "pendants", photoKey: "flowerImage", designKey: "flowerPendant", label: "آویز گل فیبوناچی" },
-] as const;
 
 function hasVisibleCutout(image: HTMLImageElement): boolean {
   const canvas = document.createElement("canvas");
@@ -131,7 +126,15 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     return [{ month, slot, slug, existing }];
   })), [rows]);
   const productName = useRef<HTMLInputElement>(null);
+  const birthMonthInput = useRef<HTMLSelectElement>(null);
   const formPhotoPaths = new Set([form.image_path, form.stand_image_path, ...form.gallery.map(({ src }) => src)]);
+  const coverSource = form.image_path ? galleryArchivePhotoSource(form.image_path) : null;
+  const archiveCover = galleryRenders.find((photo) =>
+    photo.categoryId === form.category_id && photo.src === coverSource,
+  );
+  const archiveMonth = archiveCover && archiveMonthDossier(archiveCover);
+  const suggestedMonth = hasBirthMonthField && form.status === "review" && !form.birth_month_id && archiveMonth
+    && !findConflictingBirthMonthPhoto(archiveMonth.birth_month_id, form.category_id, [...formPhotoPaths]) ? archiveMonth : null;
   const unlinkedPhotos = photoReview.available.filter(({ src }) => !formPhotoPaths.has(src));
   const filteredPhotos = unlinkedPhotos.filter((photo) => !photoCategory || photo.categoryId === photoCategory);
   const sharedPhotos = photoReview.assigned.filter(({ owners }) => owners.length > 1);
@@ -379,7 +382,8 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
                 if (operationInProgress.current || !canLeaveForm()) return;
                 const draft = draftCatalogFormFromPhoto(photo);
                 if (!draft) return;
-                setSelected(""); setForm(draft); setNotice(""); setError("");
+                setSelected(""); setForm({ ...draft, birth_month_id: hasBirthMonthField ? draft.birth_month_id : undefined }); setNotice(""); setError("");
+                window.requestAnimationFrame(() => productName.current?.focus());
               }} className="min-h-8 underline underline-offset-4 disabled:opacity-50">پیش‌نویس تازه</button>
               {form.slug && photo.categoryId === form.category_id && <button type="button" disabled={busy || form.gallery.length >= catalogMediaLimits.gallery} onClick={() => appendView(photo)} className="min-h-8 underline underline-offset-4 disabled:opacity-50">افزودن به اثر باز</button>}
             </div>
@@ -401,11 +405,19 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
         <label className={labelClass}>دسته<select className={fieldClass} value={form.category_id} onChange={(event) => { const found = catalogCategories.find((item) => item.id === event.target.value); if (found) setForm((current) => ({ ...current, category_id: found.id, category_label: found.label, subtype_id: null, birth_month_id: hasBirthMonthField ? null : undefined })); }}>{catalogCategories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         <label className={labelClass}>زیرگروه<select className={fieldClass} value={form.subtype_id ?? ""} onChange={(event) => update("subtype_id", event.target.value || null)}><option value="">بدون زیرگروه</option>{category?.types.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         {hasBirthMonthField && category && birthMonthCategories.includes(category.id) && <label className={labelClass}>ماه تولد در دفتر مجموعه
-          <select className={fieldClass} value={form.birth_month_id ?? ""} onChange={(event) => update("birth_month_id", event.target.value || null)}>
+          <select ref={birthMonthInput} className={fieldClass} value={form.birth_month_id ?? ""} onChange={(event) => update("birth_month_id", event.target.value || null)}>
             <option value="">بدون پیوند به ماه</option>
             {birthMonths.map((month) => <option key={month.id} value={month.id}>{month.name}</option>)}
           </select>
         </label>}
+        {suggestedMonth && <button type="button" className="min-h-11 w-fit self-end text-sm text-sapphire underline underline-offset-4" onClick={() => {
+          setForm((current) => ({
+            ...current,
+            birth_month_id: suggestedMonth.birth_month_id,
+            description: current.description.trim() ? current.description : suggestedMonth.description,
+          }));
+          birthMonthInput.current?.focus();
+        }}>انتخاب {findBirthMonth(suggestedMonth.birth_month_id)?.name} از روی عکس آرشیو</button>}
       </div>
       <label className={labelClass}>توضیح تأییدشده<textarea required rows={3} maxLength={2000} className={fieldClass} value={form.description} onChange={(event) => update("description", event.target.value)} /></label>
       {conflictingMonthPhoto && <p role="status" className="rounded-md border border-silver px-3 py-2 text-sm leading-7 text-sapphire">عکس «{conflictingMonthPhoto.title}» با ماه یا دستهٔ این شناسنامه هم‌خوانی ندارد. برای انتشار، عکس منطبق را انتخاب کنید.</p>}

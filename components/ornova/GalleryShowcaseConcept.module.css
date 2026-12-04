@@ -229,6 +229,15 @@
   100% { opacity: 1; transform: none; }
 }
 .seatedPicture { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: #68432f; }
+.tableView > .seatedPicture::before {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat url("/images/ornova/gallery/review/ornova-velvet-tray-desktop-placeholder.webp");
+  transform: scale(1.11);
+  transform-origin: 50% 48%;
+  filter: blur(1.5px);
+  content: "";
+}
 .seatedPicture .architecture { transform: scale(1.11); transform-origin: 50% 48%; filter: saturate(.95) contrast(.98); }
 .seatedPicture::after {
   position: absolute;
@@ -404,6 +413,10 @@
   aspect-ratio: var(--photo-width) / var(--photo-height);
   direction: ltr;
 }
+.workPhotoBody .fibonacciPhotoImage:not([data-magnified]) {
+  /* The callouts can extend beside a portrait photo in a wide, short dialog. */
+  overflow: visible;
+}
 .fibonacciArrow {
   position: absolute;
   inset: 0;
@@ -424,6 +437,7 @@
   font-size: clamp(.66rem, 2.9vw, .89rem);
   line-height: 1.5;
   white-space: nowrap;
+  pointer-events: none;
 }
 .fibonacciArrowLabel[data-label="name"] { top: 36%; left: 71%; }
 .fibonacciArrowLabel[data-label="birth-day"] { top: 51%; right: 65%; }
@@ -434,6 +448,19 @@
   font-size: .86rem;
   line-height: 1.8;
   text-align: center;
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 430px) {
+  .fibonacciPhoto {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .fibonacciPhotoImage {
+    width: min(100%, calc(max(8rem, 100dvh - 6rem) * var(--photo-width) / var(--photo-height)));
+  }
+  .workPhotoBody[data-album] .fibonacciPhotoImage {
+    width: min(100%, calc(max(7rem, 100dvh - 10rem) * var(--photo-width) / var(--photo-height)));
+  }
+  .fibonacciPhoto figcaption { text-align: start; }
 }
 
 /* Presentation limits relative to the velvet area, independent of physical measurements. */
@@ -617,6 +644,11 @@
 }
 @container gallery-tray (max-width: 700px) and (aspect-ratio < 1) {
   .seatedPicture { inset: 50% 0 auto; height: var(--portrait-tray-art-height); transform: translateY(-50%); }
+  .tableView > .seatedPicture::before {
+    background-image: url("/images/ornova/gallery/review/ornova-velvet-tray-mobile-placeholder.webp");
+    background-size: 100% 100%;
+    transform: none;
+  }
   .seatedPicture .architecture { object-fit: fill; transform: none; }
   .seatedPicture::after { background: radial-gradient(ellipse 52% 32% at 43% 36%, #bacfe31a, #bacfe30a 52%, transparent 92%); }
   .tableComposition {
@@ -666,6 +698,7 @@
 @media (orientation: landscape) and (max-height: 550px) {
   .scene { width: 100%; height: 100svh; height: 100dvh; aspect-ratio: auto; }
   .architecture { object-fit: fill; }
+  .tableView > .seatedPicture::before { background-size: 100% 100%; }
 }
 @container gallery-tray (max-height: 550px) and (aspect-ratio >= 1) {
   .tableComposition { inset-block: 19% 27%; }

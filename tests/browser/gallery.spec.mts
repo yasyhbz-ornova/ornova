@@ -543,6 +543,37 @@ test("the camera reaches the tray in one short motion", async ({ page }) => {
   await expect(tray(page).getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+for (const { viewport, variant } of [
+  { viewport: { width: 390, height: 844 }, variant: "mobile" },
+  { viewport: { width: 1440, height: 900 }, variant: "desktop" },
+]) {
+  test(`the ${variant} tray keeps its backdrop while the full photo loads`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const fullPhoto = /ornova-velvet-tray-(?:desktop-v1|mobile-v3-\d+)\.(?:webp|avif)$/;
+    const loadFullPhoto = Promise.withResolvers<void>();
+    await page.route(fullPhoto, async (route) => {
+      await loadFullPhoto.promise;
+      await route.continue();
+    });
+    const preview = page.waitForResponse((response) => response.url().endsWith(`ornova-velvet-tray-${variant}-placeholder.webp`));
+    const roomPhoto = page.locator("img[alt^='سالن اُرنوا']");
+    const backdrop = page.getByRole("region", { name: "نمای نزدیک میز و سینی" }).locator("picture");
+    try {
+      await page.goto("/?galleryPanel=product&archive=05", { waitUntil: "domcontentloaded" });
+      await expect(tray(page).getByRole("heading", { level: 1 })).toBeVisible();
+      expect((await preview).ok()).toBe(true);
+      await expect(roomPhoto).toHaveAttribute("fetchpriority", "low");
+      await expect(backdrop.locator("img")).toHaveJSProperty("naturalWidth", 0);
+    } finally {
+      loadFullPhoto.resolve();
+    }
+    expect(await backdrop.locator("img").evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return img.currentSrc;
+    })).toMatch(fullPhoto);
+  });
+}
+
 test("mobile tray and cashier retain their layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -791,6 +822,14 @@ test("the Fibonacci stand close-up identifies the name and birth day while plain
   expect(await magnified.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(magnified.locator("svg path")).toHaveCount(2);
   await zoom.click();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(photo.getByText("پلاک نام", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(photo.getByText("عدد روز تولد", { exact: true })).toBeInViewport({ ratio: 1 });
+  const imageFrame = await photo.locator("[data-photo-viewport]").boundingBox();
+  const caption = await photo.locator("figcaption").boundingBox();
+  expect(imageFrame!.height).toBeGreaterThan(200);
+  expect(caption!.x + caption!.width).toBeLessThan(imageFrame!.x);
+  await expect(photo).toBeInViewport({ ratio: 1 });
   await photo.getByRole("button", { name: "بستن عکس اثر" }).click();
 
   await next.click();
@@ -1100,6 +1139,47 @@ test("staff can open an existing month draft or prepare a missing work without s
   await expect(month).toHaveValue("azar");
   await expect(page.getByRole("combobox", { name: "وضعیت", exact: true })).toHaveValue("review");
   expect(saves).toBe(0);
+});
+
+test("archive photos carry their confirmed month into new and existing review drafts", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.addCookies([galleryStaffCookie()]);
+  const existing = {
+    ...galleryStaffCatalog[0],
+    slug: "flower-test", name: "آویز نرگس", status: "review", category_id: "pendants", category_label: "آویز گردنبند",
+    description: "توضیح ثبت‌شدهٔ آویز نرگس", birth_month_id: null, gallery_placement_verified: false,
+    image_path: "/images/ornova/gallery/review/fibonacci-connectors/detail/25-7ac39b2e.webp",
+    stand_image_path: "/images/ornova/gallery/tray-cutouts/25-7ac39b2e.webp", gallery: [],
+  };
+  const writes: unknown[] = [];
+  await page.route("**/api/admin/catalog", async (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      return route.fulfill({ json: { product: { ...body, revision: body.revision + 1 } } });
+    }
+    await route.fulfill({ json: { products: [existing], hasBirthMonthField: true } });
+  });
+  await page.goto("/admin/catalog");
+  const month = page.getByRole("combobox", { name: "ماه تولد در دفتر مجموعه" });
+  const description = page.getByRole("textbox", { name: "توضیح تأییدشده" });
+  await page.getByRole("button", { name: /^آویز نرگس/ }).click();
+  await page.getByRole("button", { name: "انتخاب فروردین از روی عکس آرشیو" }).click();
+  await expect(month).toHaveValue("farvardin");
+  await expect(month).toBeFocused();
+  await expect(description).toHaveValue(existing.description);
+  await page.getByRole("button", { name: "ذخیرهٔ اثر" }).click();
+  await expect(page.getByText("تغییرات اثر ذخیره شد.", { exact: true })).toBeVisible();
+  expect(writes[0]).toMatchObject({ slug: existing.slug, birth_month_id: "farvardin", status: "review" });
+
+  await page.getByText(/بازبینی عکس‌ها/).click();
+  const photo = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /^دیدن عکس شمارهٔ 43،/ }) });
+  await photo.getByRole("button", { name: "پیش‌نویس تازه" }).click();
+  await expect(month).toHaveValue("farvardin");
+  await expect(description).toHaveValue("حَمَل؛ سر قوچ با شاخ‌های پیچ‌خورده");
+  await expect(page.getByRole("combobox", { name: "وضعیت", exact: true })).toHaveValue("review");
+  await expect(page.getByRole("textbox", { name: "وزن تقریبی", exact: true })).toHaveValue("");
+  expect(writes).toHaveLength(1);
 });
 
 test("staff can preview turns, retry and apply a separate transparent tray image", async ({ page, context }) => {
