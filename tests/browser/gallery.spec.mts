@@ -177,6 +177,7 @@ test("mobile order summaries load on demand and keep an open conversation on quo
   await expect(first).toBeVisible();
   await expect(first).toContainText("پیشنهاد قیمت");
   await expect(page.locator("details > summary").filter({ hasText: "آویز نقره با طرح اختصاصی" })).toBeVisible();
+  await expect(page.locator("details > summary").getByText("سنجاق‌سینهٔ نواری مشبک", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "گفت‌وگو و روند درخواست" })).toHaveCount(0);
   expect(messages).toHaveLength(0);
   await first.click();

@@ -58,7 +58,7 @@ export const galleryOrderHistory = {
   inquiries: [
     { id: firstOrderId, status: "quoted", created_at: "2026-11-25T10:00:00Z", message: "درخواست ساخت انگشتر با اندازهٔ ۵۴." },
     { id: "388e424d-42bc-4cca-8135-577d2344aa15", status: "reviewing", created_at: "2026-11-23T09:00:00Z", message: "آویز نقره با طرح اختصاصی\nبرای یک هدیه." },
-    { id: "cb2a903b-c5cd-4abb-ad81-481c8a099705", status: "closed", created_at: "2026-11-19T08:00:00Z", message: "درخواست سفارش اثر آرشیو «سنجاق‌سینهٔ نواری مشبک» (عکس 07)" },
+    { id: "cb2a903b-c5cd-4abb-ad81-481c8a099705", status: "closed", created_at: "2026-11-19T08:00:00Z", message: "درخواست سفارش اثر آرشیو «سنجاق‌سینهٔ نواری مشبک» (عکس 07)", archiveTitle: "سنجاق‌سینهٔ نواری مشبک" },
   ],
   items: [{ inquiry_id: firstOrderId, product_name: "انگشتر نقره «لاجورد شب»", quantity: 1 }],
   files: [],

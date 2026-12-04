@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readInquiryItems } from "@/lib/account/inquiry-items";
 import { readInquiryQuotes } from "@/lib/account/inquiry-quotes";
-import { readInquiryReceipt, readReceiptSummaries, type ReceiptList } from "@/lib/account/inquiry-receipts";
+import { readArchiveReference, readInquiryReceipt, readReceiptSummaries, type ReceiptList } from "@/lib/account/inquiry-receipts";
 import { isQuoteDocumentId } from "@/lib/account/quote-document";
 import { isPostalTracking } from "@/lib/account/postal-tracking";
 
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
       readPostalTracking(supabase, ids),
     ]);
     return NextResponse.json({
-      inquiries,
+      inquiries: inquiries.map((inquiry) => ({ ...inquiry, archiveTitle: readArchiveReference(inquiry.message)?.title ?? null })),
       items: itemResult.error ? [] : itemResult.data ?? [],
       files: fileResult.error ? [] : fileResult.data ?? [],
       quotes: quoteResult.data,

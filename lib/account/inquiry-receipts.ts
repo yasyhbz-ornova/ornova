@@ -32,7 +32,7 @@ const previousArchiveTitles: Readonly<Record<string, string>> = {
   "18": "سنجاق‌سینهٔ مدور با نقش بادبان",
 };
 
-function readArchiveReference(message: string) {
+export function readArchiveReference(message: string) {
   const [reference] = message.split("\n\n", 1);
   const match = /^درخواست سفارش اثر آرشیو «([^\r\n]+)» \(عکس ([0-9]{2})\)$/u.exec(reference);
   if (!match) return null;

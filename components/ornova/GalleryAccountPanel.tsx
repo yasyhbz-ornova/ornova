@@ -32,7 +32,7 @@ type AccountProfile = {
 
 type PanelState = "checking" | "guest" | "signed-in" | "ready" | "unavailable";
 type AccountIdentity = { id: string; email: string; phone: string; displayName: string; canOpenIdea: boolean };
-type AccountInquiry = { id: string; status: string; created_at: string; message: string };
+type AccountInquiry = { id: string; status: string; created_at: string; message: string; archiveTitle?: string | null };
 type InquiryItem = { inquiry_id: string; product_name: string; quantity: number; preferences?: unknown };
 type InquiryFile = { id: string; inquiry_id: string; original_name: string };
 type InquiryHistory = { inquiries: AccountInquiry[]; items: InquiryItem[]; files: InquiryFile[]; quotes: CustomerQuoteDTO[]; detailsError: boolean; quoteError: boolean; quoteReadAt: string; postalTracking?: PostalTracking[] };
@@ -230,7 +230,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
             const quotes = history.quotes.filter((quote) => quote.inquiry_id === inquiry.id);
             const tracking = history.postalTracking?.find((row) => row.inquiry_id === inquiry.id);
             const accepted = quotes.some((quote) => quote.accepted_at);
-            const title = items[0]?.product_name || inquiry.message.trim().split(/\r?\n/, 1)[0] || "درخواست گالری";
+            const title = items[0]?.product_name || inquiry.archiveTitle || inquiry.message.trim().split(/\r?\n/, 1)[0] || "درخواست گالری";
             const canShowGuidance = inquiry.status !== "quoted" || quotes.length === 0;
             return <details key={inquiry.id} className={styles.orderEntry} onToggle={(event) => {
               if (event.target !== event.currentTarget || !event.currentTarget.open || openedInquiries.has(inquiry.id)) return;
