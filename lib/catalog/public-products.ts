@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resolveCatalogSelection } from "@/lib/constants/catalog";
 import { isReferenceOnlyGalleryPhoto } from "@/lib/constants/gallery-renders";
@@ -18,9 +19,9 @@ type CatalogRow = {
 
 const catalogFields = "slug,name,category_id,category_label,subtype_id,description,image_path,stand_image_path,gallery,details,packaging_gallery,turntable_video_path,image_fit,gallery_placement_verified,room_placement";
 
-export async function getPublishedProducts(signal?: AbortSignal): Promise<Product[]> {
+export async function getPublishedProducts(signal?: AbortSignal, catalogClient?: SupabaseClient): Promise<Product[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return legacyProducts;
-  const client = await createSupabaseServerClient();
+  const client = catalogClient ?? await createSupabaseServerClient();
   const readPublished = (fields: string) => {
     const query = client.from("catalog_products").select(fields).eq("status", "published").order("slug").limit(200);
     return signal ? query.abortSignal(signal) : query;

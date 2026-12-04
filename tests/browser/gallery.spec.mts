@@ -75,8 +75,22 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     expect(bounds?.width).toBe(viewport.width);
     expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeGreaterThanOrEqual(viewport.height - 1);
     await expect(drawer(page)).toHaveCSS("backdrop-filter", /blur\(/);
-    if (viewport.width === 390) await expect(page).toHaveScreenshot("ledger-open.png");
-    await leaves.getByRole("button", { name: "سفارش‌های من" }).click();
+    const sheet = page.getByRole("region", { name: "دفتر شخصی اُرنوا" });
+    expect(await sheet.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    if (viewport.width <= 560) expect((await sheet.boundingBox())?.width).toBe(viewport.width);
+    if (viewport.width === 390) {
+      await expect(page).toHaveScreenshot("ledger-open.png");
+      await page.getByLabel("نام", { exact: true }).fill("بازدیدکنندهٔ اُرنوا");
+      await page.getByRole("button", { name: "ادامه به اطلاعات تکمیلی" }).click();
+      await expect(page.getByRole("heading", { name: "۲. اطلاعات تکمیلی" })).toBeFocused();
+      await expect(page.getByLabel("نشانی کامل")).toBeVisible();
+      await page.getByRole("button", { name: "بازگشت به اطلاعات پایه" }).click();
+      await expect(page.getByLabel("نام", { exact: true })).toHaveValue("بازدیدکنندهٔ اُرنوا");
+    }
+    const orders = leaves.getByRole("button", { name: "سفارش‌های من" });
+    await orders.click();
+    await expect(orders).toHaveAttribute("aria-current", "page");
+    await expect(orders).toBeFocused();
     await expect(page.getByRole("heading", { name: "درخواست‌های من" })).toBeVisible();
     await page.getByRole("button", { name: "بستن دفتر" }).click();
     await expect(cover).toBeVisible();
@@ -463,6 +477,7 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
   await page.goto("/?galleryPanel=magazine");
   await drawer(page).getByRole("link", { name: "فیبوناچی", exact: true }).click();
   const leaf = drawer(page).getByRole("region", { name: "فیبوناچی", exact: true });
+  await expect(leaf.getByText(/نام به خط میخی روی مکعب.*عدد روز تولد.*برجسته/)).toBeVisible();
   const matched = leaf.getByRole("region", { name: "گل‌های ماه تولد", exact: true });
   const pending = leaf.getByRole("region", { name: "عکس‌های در حال تطبیق", exact: true });
   await expect(matched.getByRole("link")).toHaveCount(8);

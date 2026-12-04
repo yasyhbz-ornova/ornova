@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isOrnovaStaff, isSameOriginRequest } from "@/lib/auth/authorization";
 import { readQuoteBody } from "@/lib/commerce/quote-request";
 import { catalogProductInput } from "@/lib/catalog/product-input";
+import { expirePublicCatalog } from "@/lib/catalog/public-catalog-cache";
 import { catalogImageMaxBytes, isTransparentTrayImage, trayImageError } from "@/lib/catalog/tray-image";
 import { isReferenceOnlyGalleryPhoto } from "@/lib/constants/gallery-renders";
 import { isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
       }
       return failure(result.error.message.includes("CATALOG_CONFLICT") ? 409 : result.error.message.includes("CATALOG_INVALID") ? 400 : 503);
     }
+    expirePublicCatalog();
     return NextResponse.json({ product: result.data }, { status: revision === 0 ? 201 : 200, headers });
   } catch { return failure(503); }
 }

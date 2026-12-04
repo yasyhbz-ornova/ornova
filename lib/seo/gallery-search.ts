@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { getPublishedProducts } from "@/lib/catalog/public-products";
+import { readCachedPublicCatalog } from "@/lib/catalog/public-catalog-cache";
 import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
 import { catalogCategories } from "@/lib/constants/catalog";
 import { galleryCollections } from "@/lib/constants/collections";
@@ -10,7 +10,7 @@ export const magazineCategories = catalogCategories.filter(({ id }) => displayed
 
 export const readSearchCatalog = cache(async () => {
   try {
-    return await getPublishedProducts(AbortSignal.timeout(4_000));
+    return await readCachedPublicCatalog();
   } catch {
     console.warn("ORNOVA gallery: public catalog unavailable, showing the archive.");
     return null;

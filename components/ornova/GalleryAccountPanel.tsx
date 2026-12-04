@@ -39,9 +39,9 @@ type InquiryHistory = { inquiries: AccountInquiry[]; items: InquiryItem[]; files
 type ActiveQuote = { quote: CustomerQuoteDTO; isPreviousVersion: boolean; checkedAt: string };
 export type WorkshopBookPage = "profile" | "orders" | "idea";
 const bookPages = [
-  { id: "profile", title: "مشخصات من" },
-  { id: "orders", title: "سفارش‌های من" },
-  { id: "idea", title: "ایده و سفارش اختصاصی" },
+  { id: "profile", title: "مشخصات من", bookmark: "مشخصات من" },
+  { id: "orders", title: "سفارش‌های من", bookmark: "سفارش‌های من" },
+  { id: "idea", title: "ایده و سفارش اختصاصی", bookmark: "ایدهٔ سفارشی" },
 ] as const;
 const orderDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
 type WorkshopBook = { page: WorkshopBookPage; onPageChange(page: WorkshopBookPage): void; authorizeIdea(accountId: string): boolean; idea: ReactNode; hasDraft: boolean; busy: boolean };
@@ -59,6 +59,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
   const [editingCheckoutProfile, setEditingCheckoutProfile] = useState(false);
   const [accountPage, setAccountPage] = useState<"profile" | "orders">("orders");
   const bookNav = useRef<HTMLElement>(null);
+  const bookContent = useRef<HTMLDivElement>(null);
   const quoteReturn = useRef<HTMLButtonElement>(null);
   const quoteView = useRef<HTMLDivElement>(null);
   const activePage = workshopBook?.page ?? accountPage;
@@ -88,7 +89,14 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     setActiveQuote(null);
     if (workshopBook) workshopBook.onPageChange(next.id);
     else if (next.id !== "idea") setAccountPage(next.id);
-    window.requestAnimationFrame(() => bookNav.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus());
+    window.requestAnimationFrame(() => {
+      const book = bookContent.current;
+      const nav = bookNav.current;
+      if (book && nav && book.getBoundingClientRect().top < nav.getBoundingClientRect().top - 1) {
+        book.scrollIntoView({ block: "start" });
+      }
+      nav?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+    });
   }
 
   useEffect(() => {
@@ -163,7 +171,6 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
 
   const profileReady = Boolean(profile?.display_name?.trim() && profile.phone?.trim() && profile.province?.trim() && profile.city?.trim() && profile.address_line?.trim());
   const checkoutSummary = state === "ready" && completionMode && profileReady && !editingCheckoutProfile;
-  const profileBook = workshopBook || completionMode;
   const saveBookProfile = useCallback((saved: AccountProfile) => {
     setProfile(saved);
     setProfileUnavailable(false);
@@ -200,7 +207,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
       <button type="button" className={styles.primaryLink} onClick={onContinueCheckout}>بازبینی و ثبت سفارش <span aria-hidden="true">←</span></button>
       <button type="button" className={styles.secondaryLink} onClick={() => setEditingCheckoutProfile(true)}>ویرایش اطلاعات</button>
     </div>;
-  else content = <div className="grid gap-4">
+  else content = <div className={styles.profileLeaf}>
       {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات ذخیره‌شده در دسترس نیست. نام، شمارهٔ تماس و نشانی را بررسی کن.</p>}
       {identity?.email && <p className={styles.accountEmail}>ایمیل حساب <bdi dir="ltr">{identity.email}</bdi></p>}
       {profileForm}
@@ -208,8 +215,8 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     </div>;
 
   const historyPage = state === "signed-in" && <section className={styles.accountHistory} aria-labelledby="gallery-account-inquiries-title">
-      <div className="account-section-title flex flex-wrap items-center justify-between gap-2">
-        <h2 id="gallery-account-inquiries-title">درخواست‌های من</h2>
+      <div className={styles.orderHeading}>
+        <h2 id="gallery-account-inquiries-title" className={styles.leafTitle}>درخواست‌های من</h2>
         {Boolean(history?.inquiries.length) && <button type="button" className="min-h-11 text-sm text-sapphire underline underline-offset-4" onClick={() => setHistory(null)}>تازه‌سازی سفارش‌ها</button>}
       </div>
       {historyError ? <div className="account-empty" role="alert"><p>پرونده‌های درخواست فعلاً دریافت نشدند.</p><button type="button" className={styles.secondaryLink} onClick={() => setHistoryError(false)}>تلاش دوباره</button></div>
@@ -271,24 +278,20 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     <div className={styles.accountBookContent} hidden={showingQuote} inert={showingQuote || undefined}>
     {signOutFailed && <p className="border-r-2 border-sapphire px-4 py-2 text-sm leading-7 text-graphite/70" role="alert">خروج از حساب انجام نشد؛ دوباره تلاش کن.</p>}
     {completionMode && <p className="text-sm leading-7 text-graphite/75">{checkoutTitle ?? "ادامهٔ سفارش از صندوق گالری"}</p>}
-    {state === "signed-in" ? <div className={styles.accountLedger}>
+    {state === "signed-in" ? <div className={styles.accountLedger} ref={bookContent}>
       <nav ref={bookNav} className={styles.customerBookIndex} aria-label="برگ‌های دفتر مشتری">
-        {visiblePages.map((page, index) => <button key={page.id} type="button" aria-current={activePage === page.id ? "page" : undefined} disabled={workshopBook?.busy} onClick={() => turnPage(index)}>{page.title}</button>)}
+        {visiblePages.map((page, index) => <button key={page.id} type="button" aria-label={page.title} aria-controls={`gallery-account-${page.id}`} aria-current={activePage === page.id ? "page" : undefined} disabled={workshopBook?.busy} onClick={() => turnPage(index)}>{page.bookmark}</button>)}
       </nav>
       <div className={styles.customerBookPages}>
-        {visiblePages.map((page) => <section key={page.id} className={styles.customerBookLeaf} aria-label={page.title} hidden={activePage !== page.id} inert={activePage !== page.id}>
-          {page.id !== "orders" && <h3>{page.title}</h3>}
+        {visiblePages.map((page) => <section key={page.id} id={`gallery-account-${page.id}`} className={styles.customerBookLeaf} aria-label={page.title} hidden={activePage !== page.id} inert={activePage !== page.id}>
+          {page.id !== "orders" && <h2 className={styles.leafTitle}>{page.title}</h2>}
           {page.id === "profile" ? content : page.id === "orders" ? historyPage : identity?.canOpenIdea ? workshopBook?.idea : <p role="status">برای بازکردن پیش‌نویس ایده، با حسابی وارد شو که ایده را در آن شروع کردی.</p>}
         </section>)}
-        {workshopBook && <footer className={styles.customerBookTurn}>
-          <button type="button" disabled={workshopBook.busy || bookPageIndex <= 0} onClick={() => turnPage(bookPageIndex - 1)}><span aria-hidden="true">→ </span>برگ قبلی</button>
-          <button type="button" disabled={workshopBook.busy || bookPageIndex >= visiblePages.length - 1} onClick={() => turnPage(bookPageIndex + 1)}>برگ بعدی<span aria-hidden="true"> ←</span></button>
-        </footer>}
       </div>
       <form action={signOutCurrentSession} className={styles.ledgerSignOut}>
         <button type="submit">خروج از حساب</button>
       </form>
-    </div> : profileBook ? <div className={state === "ready" ? styles.customerBook : styles.customerBookLock}>{content}</div> : content}
+    </div> : <div className={state === "ready" ? styles.customerBook : styles.customerBookLock}>{content}</div>}
     </div>
   </div>;
 }

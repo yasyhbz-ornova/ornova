@@ -146,7 +146,7 @@ export const galleryCollections: readonly GalleryCollection[] = [
     id: "fibonacci-birth-month",
     name: "فیبوناچی",
     categoryId: "pendants",
-    description: "آویزهای گردنبندی که گل و سنگِ ماه تولد را کنار مکعبی با نام فرد به خط زبان مادری می‌آورند؛ روز تولد نیز با اعداد رومیِ برجسته کنار مکعب می‌نشیند.",
+    description: "آویزهای گردنبند با گل و سنگِ ماه تولد. نام به خط میخی روی مکعب می‌آید و عدد روز تولد کنار آن به‌صورت برجسته درج می‌شود.",
     flowerMonths: birthMonths,
   },
 ];

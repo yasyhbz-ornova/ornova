@@ -28,6 +28,7 @@ const product = {
 };
 function fixture({ user = { app_metadata: { ornova_role: "staff" } }, authError = null, rpcError = null, listError = null, media = null, mediaStatus = 200, storedProduct = null } = {}) {
   const writes = [];
+  const invalidations = [];
   const mediaReads = [];
   const client = {
     auth: { getUser: async () => ({ data: { user }, error: authError }) },
@@ -43,13 +44,14 @@ function fixture({ user = { app_metadata: { ornova_role: "staff" } }, authError 
     "@/lib/auth/authorization": authorization,
     "@/lib/commerce/quote-request": requestBody,
     "@/lib/catalog/product-input": schema,
+    "@/lib/catalog/public-catalog-cache": { expirePublicCatalog: () => { invalidations.push(writes.length); } },
     "@/lib/catalog/tray-image": tray,
     "@/lib/catalog/gallery-product-link": load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": cutouts }),
     "@/lib/constants/collections": collections,
     "@/lib/constants/gallery-renders": renders,
   }, async (url, options) => { mediaReads.push({ url, options }); return new Response(media, { status: mediaStatus }); });
   const post = (value = product, origin = "http://localhost:3058") => route.POST(new Request("http://localhost:3058/api/admin/catalog", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(value) }));
-  return { ...route, post, writes, mediaReads };
+  return { ...route, post, writes, mediaReads, invalidations };
 }
 
 test("catalog write is staff-only, same-origin, and fails closed on auth errors", async () => {
@@ -83,14 +85,17 @@ test("catalog validation prevents unverified publication and database conflict i
   const invalid = fixture();
   assert.equal((await invalid.post({ ...product, gallery_placement_verified: false })).status, 400);
   assert.equal(invalid.writes.length, 0);
+  assert.deepEqual(invalid.invalidations, []);
   const conflict = fixture({ rpcError: { message: "CATALOG_CONFLICT" } });
   assert.equal((await conflict.post()).status, 409);
   assert.equal(conflict.writes.length, 1);
+  assert.deepEqual(conflict.invalidations, []);
   const ready = fixture();
   assert.equal((await ready.post()).status, 201);
   assert.equal(ready.writes[0][0], "save_catalog_product");
   assert.equal(ready.writes[0][1].p_product.status, "published");
   assert.equal(ready.writes[0][1].p_product.slug, undefined);
+  assert.deepEqual(ready.invalidations, [1]);
 });
 
 test("birth month is written only for an eligible category and reports the occupied slot", async () => {

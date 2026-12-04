@@ -29,10 +29,9 @@
 .studioSurface { display: flex; flex-direction: column; flex: 1 0 auto; }
 .studioSurface[hidden] { display: none; }
 .studioSurface > :first-child { flex: 1 0 auto; }
-.studioSurface:has([data-personal-ledger="open"]) .accountWorkflow { max-width: 58rem; }
-.studioSurface:has([data-personal-ledger="open"]) .customerBookLock { padding: .25rem 0 1rem; border: 0; background: none; box-shadow: none; }
 .overlay[data-product-open="true"] .drawerTop { position: absolute; inset: 0 0 auto; margin: 0; border: 0; background: linear-gradient(180deg, rgb(38 33 28 / 48%), transparent); backdrop-filter: none; }
 .overlay[data-studio-open="true"] .drawerTop { position: sticky; inset: auto; margin: 0; padding-inline: clamp(1rem, 3vw, 2.5rem); border-bottom-color: #ddd6cb; background: rgb(245 241 234 / 84%); backdrop-filter: blur(8px); }
+.overlay[data-studio-open="true"]:has([data-personal-ledger="open"]) .drawerTop { top: 0; padding-block: .15rem; }
 .overlay[data-product-open="true"] .backButton, .overlay[data-product-open="true"] .closeButton { color: #fffaf1; text-shadow: 0 1px 8px rgb(0 0 0 / 65%); }
 .drawerTop { position: sticky; z-index: 2; top: -1px; display: flex; align-items: center; justify-content: space-between; margin: calc(clamp(1.1rem, 3vw, 2.6rem) * -1) calc(clamp(1.15rem, 5vw, 4.5rem) * -1) 2rem; padding: .55rem clamp(1.15rem, 5vw, 4.5rem); border-bottom: 1px solid var(--silver); background: rgb(245 241 234 / 94%); backdrop-filter: blur(8px); }
 .drawer > .eyebrow { margin-top: .85rem; }
@@ -299,67 +298,87 @@ a.closeButton { display: inline-grid; place-items: center; }
   box-shadow: 2px 3px #dbcaac, 2px 5px #927c60, 3px 7px #d1b894, 3px 9px #654d39, 4px 13px 18px #49352b3b;
 }
 .customerBookLock {
+  width: min(100%, 28rem);
   margin-inline: auto;
-  max-width: 37rem;
-  padding: clamp(.85rem, 3vw, 1.3rem);
-  border: 1px solid #ab967a;
-  border-radius: 4px 7px 5px 3px;
-  background: url("/images/ornova/gallery/review/ornova-receipt-stock-photo-v2.webp") center / 100% 100% no-repeat, #ede2cc;
-  box-shadow: 2px 3px #b6a384, 2px 5px #6b5441, 3px 9px 13px #4b352647;
+  padding-block: .2rem clamp(1rem, 4vw, 2rem);
 }
 .accountLedger {
   display: grid;
   align-items: start;
-  gap: 1.15rem;
   min-width: 0;
-  color: #34322d;
+  color: var(--ornova-color-graphite);
+  scroll-margin-block-start: 3.25rem;
   --ledger-rule: #d7d1c5;
-  --ledger-muted: #645f56;
-  --ledger-ink: #27465d;
+  --ledger-muted: #625e55;
+  --ledger-ink: #243f55;
+  --ledger-paper: var(--ornova-color-ivory-soft);
 }
 .customerBookIndex {
+  position: sticky;
+  z-index: 1;
+  top: 3.25rem;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: .2rem;
-  padding: .2rem;
-  border: 1px solid var(--ledger-rule);
-  border-radius: 6px;
-  background: #eae5da75;
+  border-bottom: 1px solid var(--ledger-rule);
+  background: var(--ledger-paper);
 }
-.customerBookTurn { display: flex; justify-content: space-between; gap: .45rem; }
-.customerBookIndex button, .customerBookTurn button, .ledgerSignOut button {
+.customerBookIndex button, .ledgerSignOut button {
   min-height: 44px;
-  padding: .3rem .35rem;
-  color: var(--ledger-ink);
+  padding: .55rem .35rem;
+  color: var(--ledger-muted);
   background: transparent;
   font: inherit;
-  font-size: .875rem;
+  font-size: .86rem;
   line-height: 1.55;
   cursor: pointer;
 }
-.customerBookIndex button { min-width: 0; border: 1px solid transparent; border-radius: 4px; font-size: clamp(.77rem, 3.4vw, .875rem); }
-.customerBookIndex button:hover:not(:disabled) { background: #f9f7f0; }
+.customerBookIndex button { min-width: 0; min-height: 49px; }
+.customerBookIndex button:hover:not(:disabled) { background: var(--ornova-color-ivory-muted); }
 .customerBookIndex button[aria-current="page"] {
-  border-color: #b7c1c5;
-  background: #f9f7f0;
-  box-shadow: inset 0 -2px #466176;
+  color: var(--ledger-ink);
+  box-shadow: inset 0 -3px var(--ledger-ink);
   font-weight: 650;
 }
-.customerBookTurn { margin-top: 1.1rem; padding-top: .25rem; border-top: 1px solid var(--ledger-rule); }
-.ledgerSignOut { border-top: 1px solid var(--ledger-rule); }
-.ledgerSignOut button { padding-inline: 0; color: var(--ledger-muted); text-decoration: underline; text-underline-offset: .25em; }
-.customerBookTurn button:disabled, .customerBookIndex button:disabled { opacity: .45; cursor: default; }
+.ledgerSignOut { margin-top: 1.35rem; border-top: 1px solid var(--ledger-rule); }
+.ledgerSignOut button { padding-inline: 0; }
+.ledgerSignOut button:hover { color: var(--ledger-ink); text-decoration: underline; text-underline-offset: .25em; }
+.customerBookIndex button:disabled { opacity: .55; cursor: default; }
 .accountLedger :is(button, a, summary):focus-visible { outline: 2px solid var(--ledger-ink); outline-offset: 2px; }
-.customerBookPages, .customerBookLeaf { min-width: 0; }
+.customerBookIndex button:focus-visible { outline-offset: -4px; }
+.customerBookPages { min-width: 0; padding-block-start: 1.2rem; }
+.customerBookLeaf { min-width: 0; }
 .customerBookLeaf[hidden] { display: none; }
 @media (min-width: 48rem) {
-  .accountLedger { grid-template-columns: minmax(9.75rem, 12.25rem) minmax(0, 1fr); gap: 1.25rem clamp(1.2rem, 3vw, 2.5rem); }
-  .customerBookIndex { grid-auto-flow: row; border: 0; padding: 0; background: transparent; }
-  .customerBookIndex button { padding-inline: .75rem; text-align: start; }
-  .customerBookIndex button[aria-current="page"] { box-shadow: inset -3px 0 #466176; }
-  .customerBookPages { border-inline-start: 1px solid var(--ledger-rule); padding-inline-start: clamp(1.2rem, 3vw, 2.5rem); }
-  .ledgerSignOut { grid-column: 1 / -1; }
+  .accountLedger {
+    grid-template-columns: minmax(9.75rem, 12rem) minmax(0, 1fr);
+    grid-template-areas: "index paper" "exit paper";
+    grid-template-rows: auto 1fr;
+    background: linear-gradient(270deg, #dddbd14c 0 20%, transparent 32%);
+  }
+  .customerBookIndex {
+    position: static;
+    grid-area: index;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: .32rem;
+    padding: 1.2rem .85rem 1rem;
+    border: 0;
+    background: transparent;
+  }
+  .customerBookIndex button { padding-inline: .85rem; text-align: start; }
+  .customerBookIndex button[aria-current="page"] { background: #e4e6df; box-shadow: inset -3px 0 var(--ledger-ink); }
+  .customerBookPages {
+    grid-area: paper;
+    min-height: 25rem;
+    padding: 1.35rem clamp(1.3rem, 3vw, 3rem) 2rem;
+    border-inline-start: 1px solid var(--ledger-rule);
+    background: linear-gradient(to left, #52493d12, transparent .85rem);
+  }
+  .ledgerSignOut { grid-area: exit; margin: 0 1.7rem; }
+}
+@media (max-height: 470px) {
+  .customerBookIndex { position: static; }
 }
 .checkoutLeaf { display: grid; gap: .45rem; min-width: 0; }
 .checkoutLeaf h2 { font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: 1.25rem; line-height: 2; }
@@ -404,13 +423,14 @@ a.closeButton { display: inline-grid; place-items: center; }
 .cashierNav button[aria-pressed="true"] { box-shadow: inset 0 -2px #3f5b72; }
 .cashierNav button:focus-visible { outline: 2px solid #385a77; outline-offset: 2px; }
 .accountWorkflow :global(form[data-gallery-account-form] h3) { margin: 0; font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: 1.17rem; line-height: 2; }
-.customerBookLeaf > h3, .customerBookLeaf :global(.account-section-title) h2 {
-  color: #34322d;
-  font-size: clamp(1.12rem, 3vw, 1.4rem);
-  font-weight: 650;
-  line-height: 1.6;
+.leafTitle {
+  margin: 0 0 .4rem;
+  color: var(--ledger-ink);
+  font-family: "Ornova Nastaliq", var(--font-display), serif;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 400;
+  line-height: 1.8;
 }
-.customerBookLeaf > h3 { margin: 0 0 .8rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .chapterSheet, .customerBookLeaf:not([hidden]) { transform-origin: right center; animation: turnBookLeaf 390ms ease-out; }
@@ -503,17 +523,12 @@ a.closeButton { display: inline-grid; place-items: center; }
 .accountSymbol { display: block; width: 2.2rem; color: #344e66; }
 .accountSymbol svg { display: block; width: 100%; height: auto; }
 .accountHistory { min-width: 0; }
-.accountHistory :global(.account-section-title) { border-bottom-color: var(--ledger-rule); padding-bottom: .35rem; }
-.accountHistory :global(.account-empty) { margin-top: .85rem; padding: 1rem; border-color: var(--ledger-rule); border-radius: 5px; background: #fffdf84d; }
-.orderEntries { display: grid; gap: .6rem; margin-top: .8rem; }
-.orderEntry {
-  min-width: 0;
-  border: 1px solid var(--ledger-rule);
-  border-radius: 5px;
-  background: #fffdf877;
-}
-.orderEntry[open] { border-color: #b6c0c6; }
-.orderEntry > summary:hover, .orderEntry[open] > summary { background: #e7ecec5e; }
+.orderHeading { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; border-bottom: 1px solid var(--ledger-rule); }
+.orderHeading button { font-size: .8125rem; }
+.accountHistory :global(.account-empty) { margin-top: 1rem; padding: 1rem 0; border: 0; background: none; }
+.orderEntries { display: grid; }
+.orderEntry { min-width: 0; border-bottom: 1px solid var(--ledger-rule); }
+.orderEntry > summary:hover, .orderEntry[open] > summary { background: #e7e8e06b; }
 .orderEntry > summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto .8rem;
@@ -577,19 +592,19 @@ a.closeButton { display: inline-grid; place-items: center; }
 .accountLogin { max-width: 37rem; color: #393832; }
 .accountLoginHeading { margin: 0; color: #4e4a42; font-size: .8rem; line-height: 1.7; }
 .accountLogin > :global(div) { margin-top: .6rem; gap: .9rem; }
-.accountLogin [data-auth-switch] { display: flex; gap: .45rem; border-bottom: 1px solid #b29b7c; }
-.accountLogin [data-auth-switch] button { min-height: 44px; padding: .45rem 1rem; color: #4a3b2e; border-bottom: 2px solid transparent; font-size: .85rem; }
-.accountLogin [data-auth-switch] button[aria-pressed="true"] { border-color: #405a73; background: #e9e2d4; color: #30475f; font-weight: 650; }
+.accountLogin [data-auth-switch] { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid var(--ornova-color-silver); }
+.accountLogin [data-auth-switch] button { min-height: 48px; padding: .45rem .7rem; color: #4a443d; border-bottom: 2px solid transparent; font-size: .95rem; }
+.accountLogin [data-auth-switch] button[aria-pressed="true"] { border-color: #405a73; color: #30475f; font-weight: 650; }
 .accountLogin [data-auth-switch] button:focus-visible { outline: 2px solid #385a77; outline-offset: -2px; }
 .accountLogin [data-auth-intro] h2 { margin: 0 0 .25rem; color: #3d3027; font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.8; }
-.accountLogin [data-auth-intro] p { margin: 0; color: #4e4a42; font-size: .8rem; line-height: 1.8; }
+.accountLogin [data-auth-intro] p { margin: 0; color: #4e4a42; font-size: .9rem; line-height: 1.8; }
 .accountEmail { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; padding-block-end: .6rem; border-bottom: 1px solid #baaa95; color: #4e4a42; font-size: .8rem; }
 .accountEmail bdi { color: #30475f; overflow-wrap: anywhere; }
 .accountLogin :global(form) { gap: .7rem 1rem; }
-.accountLogin :global(form label) { gap: .28rem; color: #565148; font-size: .72rem; }
-.accountLogin :global(form input) { border-color: #c8c4bb; color: #393832; background: rgb(255 255 255 / 28%); font-size: .8rem; }
+.accountLogin :global(form label) { min-width: 0; gap: .3rem; color: #494640; font-size: .88rem; }
+.accountLogin :global(form input) { width: 100%; min-width: 0; min-height: 46px; border-color: #c8c4bb; color: #393832; background: rgb(255 255 255 / 36%); font-size: 1rem; }
 .accountLogin :global(form input:focus) { border-color: #536d85; outline: 1px solid #536d85; outline-offset: 1px; }
-.accountLogin :global(form button[type="submit"]), .accountLogin > :global(button) { min-height: 44px; justify-self: start; padding: .55rem 1rem; border: 1px solid #536d85; border-radius: 0; color: #fffaf1; background: #405a73; font-size: .74rem; }
+.accountLogin :global(form button[type="submit"]), .accountLogin > :global(button) { min-height: 46px; justify-self: stretch; padding: .55rem 1rem; border: 1px solid #405a73; border-radius: 4px; color: #fffaf1; background: #405a73; font-size: .88rem; }
 .accountLogin :global(form button[type="submit"]:hover), .accountLogin > :global(button:hover) { background: #2d4359; }
 .accountLogin :global(form p[role="status"]), .accountLogin :global(form p[role="alert"]) { margin: 0; font-size: .72rem; line-height: 1.8; }
 .accountLogin :global(form button:focus-visible), .accountLogin > :global(button:focus-visible) { outline: 2px solid #385a77; outline-offset: 3px; }
@@ -630,7 +645,8 @@ a.closeButton { display: inline-grid; place-items: center; }
 .accountWorkflow :global(form[data-gallery-account-form]) input:focus, .accountWorkflow :global(form[data-gallery-account-form]) textarea:focus { border-color: #536d85; outline: 1px solid #536d85; outline-offset: 1px; }
 .accountWorkflow :global(form[data-gallery-account-form]) button[type="submit"] { border: 1px solid #405a73; border-radius: 0; color: #fffaf1; background: #405a73; }
 .accountWorkflow :global(form[data-gallery-account-form]) button[type="submit"]:hover { background: #2d4359; }
-.accountLedger .accountEmail { padding-block: .2rem .75rem; border-color: var(--ledger-rule); font-size: .875rem; }
+.profileLeaf { display: grid; gap: 1.2rem; min-width: 0; }
+.accountLedger .accountEmail { align-items: baseline; justify-content: space-between; padding-block: .2rem .85rem; border-color: var(--ledger-rule); font-size: .875rem; }
 .accountLedger :global(form[data-gallery-account-form]) {
   gap: .9rem 1rem;
   padding: 0;
@@ -686,9 +702,11 @@ a.closeButton { display: inline-grid; place-items: center; }
 
 @media (max-width: 560px) {
   .overlay:not([data-studio-open="true"], [data-account-open]) { backdrop-filter: none; }
-  .overlay[data-account-open]:not([data-focused-display]) .drawer { padding-inline: clamp(.6rem, 3vw, 1rem); }
+  .overlay[data-account-open]:not([data-focused-display]) .drawer { --account-gutter: clamp(1rem, 5vw, 1.6rem); padding: 0; }
+  .overlay[data-account-open] .drawerTop { margin: 0; }
+  .accountPage { flex: 1 0 auto; margin: 0; padding: .9rem var(--account-gutter, 1rem) max(1.25rem, env(safe-area-inset-bottom)); border: 0; border-radius: 0; }
+  .profileLeaf :global(form[data-gallery-account-form] button[type="submit"]) { width: 100%; }
   .customerBook { padding: clamp(.68rem, 3vw, 1rem); }
-  .customerBookIndex { gap: .22rem; }
   .magazineFamilies { grid-template-columns: minmax(0, 1fr); }
   .magazineFamily + .magazineFamily { margin-top: .8rem; }
   .magazineFooter { grid-template-columns: minmax(0, 1fr); }
