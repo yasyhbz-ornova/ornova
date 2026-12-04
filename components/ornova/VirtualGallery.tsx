@@ -254,7 +254,23 @@ function getGalleryContactSnapshot(): string | null {
   return JSON.stringify(context);
 }
 
-export function VirtualGallery({ imageMode, galleryProducts: products, catalogUnavailable = false, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
+export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
+  const [streamedCatalog, setStreamedCatalog] = useState<{ request: Promise<Product[] | null>; data: Product[] | null }>();
+  const completedCatalog = streamedCatalog?.request === catalogRequest ? streamedCatalog?.data : undefined;
+  const products = completedCatalog ?? galleryProducts;
+  const catalogPending = Boolean(catalogRequest && completedCatalog === undefined);
+  const catalogUnavailable = initialCatalogUnavailable || completedCatalog === null;
+
+  useEffect(() => {
+    if (!catalogRequest) return;
+    let active = true;
+    const showCatalog = (data: Product[] | null) => {
+      if (active) setStreamedCatalog({ request: catalogRequest, data });
+    };
+    void catalogRequest.then(showCatalog, () => showCatalog(null));
+    return () => { active = false; };
+  }, [catalogRequest]);
+
   const drawerRef = useRef<HTMLElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const returnDrawerFocusId = useRef<string | undefined>(undefined);
@@ -651,6 +667,7 @@ export function VirtualGallery({ imageMode, galleryProducts: products, catalogUn
   return <div className={`${styles.root} virtualGallery`} dir="rtl">
   <GalleryShowcaseConcept
     products={products}
+    catalogPending={catalogPending}
     panelOpen={Boolean(drawer)}
     initialShelf={initialLocation?.panel === "tray" ? initialLocation : undefined}
     workPreview={tray ? {

@@ -64,8 +64,9 @@ type WorkPreview = ({ product: Pick<Product, "slug" | "categoryId"> } | { photo:
   onClose(): void;
 };
 
-export function GalleryShowcaseConcept({ products, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel }: {
+export function GalleryShowcaseConcept({ products, catalogPending = false, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel }: {
   products: Product[];
+  catalogPending?: boolean;
   catalogUnavailable?: boolean;
   panelOpen?: boolean;
   initialShelf?: { category?: string; position?: string };
@@ -401,7 +402,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
             <a
               className={styles.shelfTrigger}
               data-guide-current={visibleGuideStop === "showcase" || undefined}
-              href={count ? shelfHref(stand.categoryId, Math.max(0, mountedIndex)) : undefined}
+              href={count ? shelfHref(stand.categoryId, catalogPending ? 0 : Math.max(0, mountedIndex)) : undefined}
               data-stand-id={stand.id}
               aria-disabled={!count || undefined}
               aria-label={count ? `نمایش ${stand.label} روی میز` : stand.label}
@@ -413,7 +414,7 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
               }}
               onBlur={() => setFocusedShelf(null)}
               onClick={(event) => {
-                if (!count || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (catalogPending || !count || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
                 showCategory(stand.categoryId, event.currentTarget, mountedIndex >= 0 ? mountedIndex : undefined);
               }}
@@ -433,15 +434,17 @@ export function GalleryShowcaseConcept({ products, catalogUnavailable = false, p
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
               <span aria-hidden="true">{stand.label}</span>
-              <small>{count ? `${number.format(count)} اثر روی سینی` : "در حال تکمیل"}</small>
+              {!catalogPending && <small>{count ? `${number.format(count)} اثر روی سینی` : "در حال تکمیل"}</small>}
             </div>
           </div>
         );
       })}
       <Link ref={roomBook} href="/?galleryPanel=magazine" prefetch={false} className={styles.book} data-guide-current={visibleGuideStop === "magazine" || undefined} onNavigate={(event) => {
-        if (!roomBook.current) return;
+        const trigger = roomBook.current;
+        if (!trigger) return;
         event.preventDefault();
-        showMagazine(roomBook.current);
+        if (catalogPending) window.location.assign(trigger.href);
+        else showMagazine(trigger);
       }} aria-label="باز کردن کتاب فهرست همهٔ آثار" />
       <Link {...panelLink("/?galleryPanel=phone", "phone")} className={styles.phone} data-guide-current={visibleGuideStop === "phone" || undefined} aria-label="ارتباط با اُرنوا از تلفن گالری" />
       <Link {...panelLink("/?galleryPanel=basket", "cashier")} className={styles.register} data-guide-current={visibleGuideStop === "cashier" || undefined} aria-label="باز کردن صندوق درخواست‌ها" title="چرتکهٔ اُرنوا" />

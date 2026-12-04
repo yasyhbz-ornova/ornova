@@ -79,10 +79,12 @@ export default async function Home({ searchParams }: Props) {
   };
   const draft = read("draft");
   const studioContinuation = galleryPanel === "studio" && isStudioId(draft);
-  const [galleryProducts, studioDraftOwner] = await Promise.all([
-    readSearchCatalog(),
+  const catalogRequest = readSearchCatalog();
+  // The room can render from its photographs and category links while the catalog streams.
+  const [galleryProducts, studioDraftOwner] = galleryPanel ? await Promise.all([
+    catalogRequest,
     studioContinuation ? getStudioDraftOwner() : null,
-  ]);
+  ]) : [[], null];
   const publicProduct = galleryPanel === "product" && !initialLocation.archive
     ? galleryProducts?.find((item) => item.slug === initialLocation.product && isPublicGalleryProduct(item))
     : undefined;
@@ -111,5 +113,5 @@ export default async function Home({ searchParams }: Props) {
     ],
   };
 
-  return <><OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} /></>;
+  return <><OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={galleryPanel ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} /></>;
 }
