@@ -915,10 +915,16 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(position!.y).toBeGreaterThan(product!.y + product!.height);
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await expect(card.getByText("آبی شبانه", { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(card.getByText("جزئیات تکمیلی پس از بررسی", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("پس از بررسی", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ثبت سفارش", exact: true })).toBeInViewport({ ratio: 1 });
 
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(card.getByText("آبی شبانه", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/?galleryPanel=product&product=sepid-brooch");
   const brooch = tray(page).locator('[data-table-product="sepid-brooch"] img');
   const broochHeight = await brooch.evaluate(async (element: HTMLImageElement) => {
@@ -928,7 +934,7 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(broochHeight).toBeGreaterThan(100);
   await expect(card.getByRole("heading", { name: /نواری مشبک/ })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("نقره", { exact: true })).toBeVisible();
-  await expect(card.getByText("جزئیات تکمیلی پس از بررسی", { exact: true })).toBeVisible();
+  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeVisible();
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 });
 

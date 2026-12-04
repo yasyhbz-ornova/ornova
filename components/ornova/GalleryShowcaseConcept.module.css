@@ -481,11 +481,10 @@
 }
 .tablePaper {
   justify-self: center;
-  width: min(100%, 20.5rem);
+  width: min(96%, 21rem);
   max-height: 100%;
   grid-template-rows: minmax(0, 1fr);
-  transform: translate(-1cqw, -1%);
-  filter: drop-shadow(1px 1px 1px #010813ac) drop-shadow(2px 4px 4px #020b1b67);
+  filter: drop-shadow(1px 1px 1px #0108138c) drop-shadow(2px 3px 4px #020b1b59);
 }
 .magazine { padding: 1.2rem 1.3rem 1rem; border: 1px solid #a4977d; color: #302c27; background: repeating-linear-gradient(0deg, #fffefa18 0 1px, transparent 1px 5px), linear-gradient(135deg, #f5eee0, #dfd2b9); box-shadow: 0 16px 42px #281a1547; }
 .dossier {
@@ -494,37 +493,51 @@
   max-height: min(100%, 18rem);
   padding: clamp(.65rem, 1.5cqw, 1.35rem);
   overflow: auto;
-  border: 1px solid #99704c;
-  border-top-color: #bd9565;
-  border-radius: .68rem .43rem .76rem .5rem / .54rem .67rem .5rem .78rem;
-  color: #292c36;
+  border: 1px solid #a68b69;
+  border-top-color: #c4a880;
+  border-radius: .48rem .31rem .46rem .37rem / .42rem .45rem .36rem .53rem;
+  color: var(--ornova-color-graphite);
+  font-family: var(--font-persian);
   background:
-    radial-gradient(ellipse at 1% 100%, #71432158, transparent 28%),
-    radial-gradient(ellipse at 100% 5%, #7b492635, transparent 25%),
-    linear-gradient(145deg, #fff0cf30, transparent 52%, #8f623622),
+    radial-gradient(ellipse at 0% 100%, #7143212b, transparent 29%),
+    radial-gradient(ellipse at 100% 5%, #7b492620, transparent 25%),
+    linear-gradient(145deg, #fff8e26b, #fff6e428 62%, #8f62361a),
     #e9d6aa url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
-  box-shadow: inset 0 0 2px 1px #69412258, inset 0 0 .55rem #9a693a56;
+  box-shadow: inset 0 0 2px 1px #69412235;
 }
-.dossier::before { content: ""; position: absolute; top: .55rem; inset-inline-start: .6rem; width: .42rem; aspect-ratio: 1; border-radius: 50%; background: #1c3355; box-shadow: inset 0 1px 2px #0d1324, 0 1px #fbf2db; }
 .dossier:focus-visible { outline: 2px solid #f2e8ce; outline-offset: 3px; }
-.dossierHeader { display: flex; align-items: center; justify-content: center; gap: .45rem; margin: 0 0 .5rem; line-height: 1.45; font-size: clamp(.72rem, 1.03cqw, .9rem); }
-.dossierSymbol { display: block; width: clamp(1.45rem, 2.6cqw, 2.6rem); color: #303f54; }
+.dossierHeader { display: flex; align-items: center; justify-content: center; gap: .45rem; margin-block-end: .28rem; color: #534635; line-height: 1.45; font-size: clamp(.72rem, .95cqw, .82rem); }
+.dossier[data-archive-card] .dossierHeader { justify-content: space-between; }
+.dossierIdentity { display: inline-flex; align-items: center; gap: .35rem; }
+.dossierSymbol { display: block; flex: none; width: clamp(1.15rem, 1.8cqw, 1.7rem); color: #303f54; }
 .dossierSymbol svg { display: block; width: 100%; height: auto; }
-.dossierArchiveNumber { color: #534635; font-size: .88em; white-space: nowrap; }
+.dossierArchiveNumber { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .close { position: absolute; top: .45rem; left: .5rem; width: 32px; height: 32px; border: 0; color: #514c40; background: transparent; font: inherit; font-size: 1.4rem; cursor: pointer; }
 .dossierBrand { color: #6a5d4e; }
 .dossierBrand :global(.ornova-symbol) { grid-column: 1; grid-row: 1 / 3; width: 22px; }
 .dossierBrand :global(.ornova-script-wordmark) { grid-column: 2; font-family: Georgia, serif; font-size: 1.2rem; font-style: italic; }
 .dossierBrand :global(.ornova-english-motto) { grid-column: 2; grid-row: 2; font-family: Georgia, serif; font-size: .43rem; font-style: italic; white-space: nowrap; }
 .magazine h1 { margin: 0; font-family: var(--font-display), serif; font-size: clamp(1rem, 1.65cqw, 1.4rem); font-weight: 500; line-height: 1.55; }
-.workDetails { margin: 0; font-size: clamp(.73rem, 1.05cqw, .92rem); line-height: 1.6; }
-.workDetails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .42rem .75rem; margin-top: .45rem; }
-.workDetails > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .25rem; }
+.workDetails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .32rem .75rem; margin: .4rem 0 0; font-size: clamp(.74rem, 1.02cqw, .9rem); line-height: 1.65; }
+.workDetails > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .35rem; }
 .workDetails .dossierWideDetail { grid-column: 1 / -1; }
-.workDetails dt { color: #534635; white-space: nowrap; }
-.dossierPending { margin: .45rem 0 0; color: #534635; font-size: .72rem; line-height: 1.5; }
-.workTitle, .workDetails dd { margin: 0; padding: .12rem .15rem; border-bottom: 1px solid #ac9b82; overflow-wrap: anywhere; }
-.workTitle { padding: .05rem .15rem .34rem; font-family: "Ornova Nastaliq", var(--font-display), serif; font-size: clamp(1rem, 1.55cqw, 1.35rem); font-weight: 400; line-height: 2; text-align: center; }
+.workDetails dt { color: #5b4b37; white-space: nowrap; }
+.workDetails dd { margin: 0; overflow-wrap: anywhere; }
+.dossier[data-archive-design] .dossierWideDetail { padding-block-start: .25rem; border-block-start: 1px dotted #a79276; }
+.dossierPending { margin: .42rem 0 0; color: #534635; font-size: .72rem; line-height: 1.5; }
+.workTitle {
+  margin: 0;
+  padding: .04rem .1rem .24rem;
+  border-block-end: 1px solid #ad9474;
+  color: color-mix(in srgb, var(--ornova-color-sapphire) 36%, var(--ornova-color-graphite));
+  font-family: "Ornova Nastaliq", var(--font-display), serif;
+  font-size: clamp(1.08rem, 1.72cqw, 1.53rem);
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
 .pending { color: #645647; font-size: .72rem; line-height: 1.65; }
 .tableActions {
   position: absolute;
@@ -664,17 +677,14 @@
   .archiveCutout:is([data-gallery-product-number="17"], [data-gallery-product-number="32"]) { --piece-height: 94cqh; }
   .tablePaper {
     align-self: start;
-    width: min(100%, 18rem);
+    width: min(100%, 17.5rem);
     max-height: 100%;
-    transform: none;
   }
   .dossier { max-height: 100%; padding: .4rem .55rem; }
-  .dossier::before { top: .35rem; inset-inline-start: .34rem; width: .29rem; }
   .dossierHeader { gap: .25rem; margin-bottom: .15rem; font-size: .7rem; }
   .dossierSymbol { width: 1.2rem; }
   .workDetails { gap: .2rem .55rem; margin-top: .22rem; font-size: .75rem; line-height: 1.45; }
-  .workTitle { padding-bottom: .17rem; font-size: clamp(.9rem, 3.9cqw, 1.08rem); line-height: 1.55; }
-  .workDetails dd { padding-block: .04rem; }
+  .workTitle { padding-bottom: .18rem; font-size: clamp(1rem, 4.1cqw, 1.16rem); line-height: 1.65; }
   .dossierPending { margin-top: .25rem; }
   .tableActions { top: calc(50% + var(--portrait-tray-art-height) * .172 + .55rem); inset-inline: 6%; }
 }
@@ -694,7 +704,7 @@
   .dossierArchiveNumber { font-size: .85em; }
   .workDetails { gap: .12rem .45rem; }
   .workDetails > div { gap: .14rem; }
-  .workDetails dd { padding: .04rem .05rem; }
+  .dossier[data-archive-design] .dossierWideDetail { padding-block-start: .12rem; }
 }
 @media (orientation: landscape) and (max-height: 550px) {
   .scene { width: 100%; height: 100svh; height: 100dvh; aspect-ratio: auto; }
@@ -703,11 +713,11 @@
 }
 @container gallery-tray (max-height: 550px) and (aspect-ratio >= 1) {
   .tableComposition { inset-block: 19% 27%; }
-  .tableComposition:has([data-archive-design]) {
+  .tableComposition:has(.dossier:is([data-archive-design], :not([data-archive-card]))) {
     inset-inline: 12%;
     grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   }
-  .tablePaper { width: min(100%, 17.5rem); }
+  .tablePaper { width: min(98%, 17.5rem); }
   .dossier { padding: clamp(.45rem, 2cqh, .85rem); }
   .dossierHeader { margin-bottom: .25rem; }
   .workTitle { font-size: clamp(.9rem, 1.6cqw, 1.05rem); line-height: 1.7; }

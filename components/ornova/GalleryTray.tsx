@@ -38,7 +38,7 @@ export function GalleryTrayBackdrop({ layout = "responsive" }: { layout?: "respo
 const archiveNumber = new Intl.NumberFormat("fa-IR", { minimumIntegerDigits: 2, useGrouping: false });
 const trayFields: readonly { id: DossierFieldId; label: string }[] = [
   { id: "material", label: "جنس" },
-  { id: "stone", label: "سنگ" },
+  { id: "stone", label: "نوع سنگ" },
   { id: "stoneColor", label: "رنگ سنگ" },
   { id: "weight", label: "وزن" },
   { id: "dimensions", label: "ابعاد" },
@@ -66,8 +66,10 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
     data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) + Number(Boolean(price)) <= 2 || undefined}
     tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
     <header className={styles.dossierHeader}>
-      <OrnovaSymbol className={styles.dossierSymbol} />
-      <span>شناسنامهٔ اثر</span>
+      <span className={styles.dossierIdentity}>
+        <OrnovaSymbol className={styles.dossierSymbol} />
+        <span>شناسنامهٔ اثر</span>
+      </span>
       {archive && <span className={styles.dossierArchiveNumber}>آرشیو {archiveNumber.format(Number(archive.number))}</span>}
     </header>
     <Heading className={styles.workTitle}>{name}</Heading>
@@ -84,6 +86,6 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
             <dt>{label}</dt><dd>{value}</dd>
           </div>)}
     </dl>
-    {pending.length > 0 && <p className={styles.dossierPending}>جزئیات تکمیلی پس از بررسی</p>}
+    {pending.length > 0 && <p className={styles.dossierPending}>مشخصات تکمیلی پس از بررسی</p>}
   </article>;
 }
