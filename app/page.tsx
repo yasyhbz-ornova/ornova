@@ -7,8 +7,9 @@ import { magazineCategories, magazineSearchPath, publicProductPath, readSearchCa
 import { isStudioId } from "@/lib/studio/conversation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+const galleryTitle = "گالری جواهرات نقرهٔ اُرنوا";
 const homeMetadata = createPageMetadata({
-  title: "جهان نقرهٔ یاس | Ornova by Yas",
+  title: `${galleryTitle} | Ornova by Yas`,
   description: "جواهرات نقره با طراحی دیجیتال؛ قطعاتی برای خاطره‌ها و نشانه‌های شخصی.",
   canonical: "/",
   image: {
@@ -101,6 +102,15 @@ export default async function Home({ searchParams }: Props) {
     "@context": "https://schema.org",
     "@graph": [
       organization,
+      ...(!galleryPanel ? [{
+        "@type": "WebSite",
+        "@id": siteOrigin + "/#website",
+        name: "اُرنوا",
+        alternateName: "Ornova by Yas",
+        url: siteOrigin + "/",
+        inLanguage: "fa",
+        publisher: { "@id": organization["@id"] },
+      }] : []),
       ...(publicProduct ? [{
         "@type": "Product",
         name: publicProduct.name,
@@ -113,5 +123,9 @@ export default async function Home({ searchParams }: Props) {
     ],
   };
 
-  return <><OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={galleryPanel ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} /></>;
+  return <>
+    {!galleryPanel && <h1 className="sr-only">{galleryTitle}</h1>}
+    <OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={galleryPanel ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
+  </>;
 }

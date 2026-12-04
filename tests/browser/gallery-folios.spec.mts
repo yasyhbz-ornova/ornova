@@ -19,6 +19,13 @@ test("the magazine replaces the independent works folio, preserving exact older 
 
 test("indexable gallery surfaces share their canonical with the sitemap", async ({ page, request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();
+  await page.goto("/");
+  await expect(page).toHaveTitle("گالری جواهرات نقرهٔ اُرنوا | Ornova by Yas");
+  await expect(page.getByRole("heading", { name: "گالری جواهرات نقرهٔ اُرنوا", level: 1 })).toHaveCount(1);
+  const homepageSchema = await page.locator('script[type="application/ld+json"]').evaluate((node) => JSON.parse(node.textContent ?? "{}"));
+  expect(homepageSchema["@graph"].find((item: { "@type": string }) => item["@type"] === "WebSite")).toMatchObject({
+    name: "اُرنوا", alternateName: "Ornova by Yas", url: "https://www.ornova.ir/",
+  });
   const canonicalPaths = ["/?galleryPanel=magazine", "/?galleryPanel=magazine&category=bracelets", "/?galleryPanel=product&product=lajvard-shab-ring"];
   for (const address of canonicalPaths) {
     await page.goto(address);
