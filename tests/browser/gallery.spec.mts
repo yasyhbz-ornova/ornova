@@ -459,7 +459,9 @@ test.describe("magazine before client scripts load", () => {
     const archiveImage = tray(page).locator('[data-gallery-product-number="20"] img');
     await expect(archiveImage).toHaveAttribute("src", braceletSource!);
     await expect(archiveImage).toBeInViewport();
-    await expect(tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" })).toContainText("اسفند");
+    const dossier = tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" });
+    await expect(dossier).toContainText("اسفند");
+    await expect(dossier.getByText("حوت؛ دو ماهی", { exact: true })).toBeInViewport({ ratio: 1 });
     const workName = await tray(page).getByRole("heading", { level: 1 }).innerText();
     await page.getByRole("link", { name: "اثر بعدی", exact: true }).click();
     await expect(tray(page).getByRole("heading", { level: 1 })).not.toHaveText(workName);
@@ -492,7 +494,10 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
     const source = await work.locator("img").getAttribute("src");
     await work.click();
     await expect(tray(page).locator(`[data-gallery-product-number="${number}"] img`)).toHaveAttribute("src", source!);
-    await expect(tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" })).toContainText("ماه تولد");
+    const dossier = tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" });
+    await expect(dossier).toContainText("ماه تولد");
+    await expect(dossier.getByText("طرح", { exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await dossier.evaluate((item) => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: /بازگشت به دفتر/ }).click();
     await expect(work).toBeFocused();
   }
@@ -500,7 +505,17 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
   await expect(archive.getByRole("link")).toHaveCount(3);
   await archive.locator('[data-archive-photo="27"]').click();
   await expect(tray(page).locator('[data-gallery-product-number="27"]')).toBeVisible();
-  await expect(tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" })).not.toContainText("ماه تولد");
+  const dossier = tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" });
+  await expect(dossier).not.toContainText("ماه تولد");
+  await expect(dossier.getByText("طرح", { exact: true })).toHaveCount(0);
+
+  await page.goto("/?galleryPanel=product&archive=33");
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const design = dossier.getByText("سه نگین از درشت به ریز، با شکست کوتاه در انتها", { exact: true });
+  await expect(design).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(design).toBeInViewport({ ratio: 1 });
+  expect(await dossier.evaluate((item) => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
 });
 
 test("keyboard tray navigation announces the chosen work without announcing automatic changes", async ({ page }) => {

@@ -49,7 +49,7 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
   details?: readonly { label: string; value: string }[];
   priceRial?: string;
   month?: string;
-  archive?: { number: string; category?: string; month?: string };
+  archive?: { number: string; category?: string; month?: string; design?: string };
   heading?: "h1" | "h2";
   live?: "off" | "polite";
 }) {
@@ -59,8 +59,12 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
     const value = displayDossierField(details, id);
     return value && !pending.includes(id) ? [{ id, label, value }] : [];
   });
+  const archiveMetaClass = archive?.design && archive.category && archive.month ? undefined : styles.dossierWideDetail;
 
-  return <article className={styles.dossier} data-archive-card={Boolean(archive) || undefined} data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) + Number(Boolean(price)) <= 2 || undefined} tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
+  return <article className={styles.dossier} data-archive-card={Boolean(archive) || undefined}
+    data-archive-design={Boolean(archive?.design) || undefined}
+    data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) + Number(Boolean(price)) <= 2 || undefined}
+    tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
     <header className={styles.dossierHeader}>
       <OrnovaSymbol className={styles.dossierSymbol} />
       <span>شناسنامهٔ اثر</span>
@@ -72,8 +76,9 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
       {month && <div className={styles.dossierWideDetail}><dt>ماه تولد</dt><dd>{month}</dd></div>}
       {archive
         ? <>
-            {archive.category && <div className={styles.dossierWideDetail}><dt>دسته</dt><dd>{archive.category}</dd></div>}
-            {archive.month && <div className={styles.dossierWideDetail}><dt>ماه تولد</dt><dd>{archive.month}</dd></div>}
+            {archive.category && <div className={archiveMetaClass}><dt>دسته</dt><dd>{archive.category}</dd></div>}
+            {archive.month && <div className={archiveMetaClass}><dt>ماه تولد</dt><dd>{archive.month}</dd></div>}
+            {archive.design && <div className={styles.dossierWideDetail}><dt>طرح</dt><dd>{archive.design}</dd></div>}
           </>
         : recorded.map(({ id, label, value }) => <div key={id} className={id === "dimensions" ? styles.dossierWideDetail : undefined}>
             <dt>{label}</dt><dd>{value}</dd>

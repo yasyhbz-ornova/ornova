@@ -2,7 +2,7 @@ import { catalogMediaLimits, type CatalogProductInput } from "./product-input";
 import type { GalleryRender } from "../constants/gallery-renders";
 import { resolveCatalogSelection, type CatalogCategoryId } from "../constants/catalog";
 import { galleryArchivePhotoSource, galleryTrayCutout } from "../constants/gallery-tray-cutouts";
-import { findConflictingBirthMonthPhoto, findGalleryBirthMonth } from "../constants/collections";
+import { findConflictingBirthMonthPhoto, findGalleryBirthMonthWork } from "../constants/collections";
 
 type PhotoOwner = Pick<CatalogProductInput, "slug" | "name" | "image_path" | "stand_image_path" | "gallery">;
 export const monthPhotoSlots = [
@@ -17,10 +17,8 @@ const monthPhotoTitles: Partial<Record<CatalogCategoryId, string>> = {
 };
 
 export function archiveMonthDossier(photo: GalleryRender) {
-  const month = findGalleryBirthMonth(photo);
-  const slot = monthPhotoSlots.find(({ categoryId }) => categoryId === photo.categoryId);
-  if (!month || !slot) return null;
-  return { birth_month_id: month.id, description: month[slot.designKey] };
+  const work = findGalleryBirthMonthWork(photo);
+  return work ? { birth_month_id: work.month.id, description: work.description } : null;
 }
 
 export function reviewCatalogPhotos(photos: readonly GalleryRender[], works: readonly PhotoOwner[]) {

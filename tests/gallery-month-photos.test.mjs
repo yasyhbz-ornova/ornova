@@ -13,7 +13,7 @@ function load(file, dependencies = {}) {
 
 const renders = load("lib/constants/gallery-renders.ts");
 const cutouts = load("lib/constants/gallery-tray-cutouts.ts");
-const { galleryCollections, findGalleryBirthMonth, findConflictingBirthMonthPhoto } = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
+const { galleryCollections, findGalleryBirthMonth, findGalleryBirthMonthWork, findConflictingBirthMonthPhoto } = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
 const { birthMonths } = galleryCollections.find(({ id }) => id === "birth-months");
 
 test("the birth-month book uses a different, matching original zodiac bracelet for all twelve months", () => {
@@ -39,15 +39,18 @@ test("month entries only show originals in their own family, without repeating t
 test("the shared month lookup accepts all 29 confirmed photos and rejects unmatched archives", () => {
   let confirmed = 0;
   for (const month of birthMonths) {
-    for (const photo of [month.braceletImage, month.constellationImage, month.flowerImage].filter(Boolean)) {
+    for (const [photo, description] of [[month.braceletImage, month.bracelet], [month.constellationImage, month.constellation], [month.flowerImage, month.flowerPendant]]) {
+      if (!photo) continue;
       confirmed++;
       assert.equal(findGalleryBirthMonth(photo), month);
-      assert.equal(findGalleryBirthMonth({ ...photo, src: `${photo.src}.other` }), undefined);
-      assert.equal(findGalleryBirthMonth({ ...photo, categoryId: "rings" }), undefined);
+      assert.deepEqual(findGalleryBirthMonthWork(photo), { month, photo, description });
+      assert.equal(findGalleryBirthMonthWork({ ...photo, src: `${photo.src}.other` }), undefined);
+      assert.equal(findGalleryBirthMonthWork({ ...photo, categoryId: "rings" }), undefined);
     }
   }
   assert.equal(confirmed, 29);
   assert.equal(findGalleryBirthMonth(renders.visibleGalleryRenders.find(({ number }) => number === "05")), undefined);
+  assert.equal(findGalleryBirthMonthWork(renders.visibleGalleryRenders.find(({ number }) => number === "27")), undefined);
 });
 
 test("the archive month also applies to a corrected full photo or transparent cutout", () => {

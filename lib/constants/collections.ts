@@ -110,14 +110,23 @@ export function findBirthMonth(id: string | null | undefined) {
 }
 
 const archiveMonthPhotos = birthMonths.flatMap((month) =>
-  [month.braceletImage, month.constellationImage, month.flowerImage]
-    .flatMap((photo) => photo ? [{ month, photo }] : []),
+  [
+    { photo: month.braceletImage, description: month.bracelet },
+    { photo: month.constellationImage, description: month.constellation },
+    { photo: month.flowerImage, description: month.flowerPendant },
+  ].flatMap(({ photo, description }) => photo ? [{ month, photo, description }] : []),
 );
 
-export function findGalleryBirthMonth(photo: Pick<GalleryRender, "number" | "src" | "categoryId">) {
+type ArchivePhotoIdentity = Pick<GalleryRender, "number" | "src" | "categoryId">;
+
+export function findGalleryBirthMonthWork(photo: ArchivePhotoIdentity) {
   return archiveMonthPhotos.find(({ photo: source }) =>
     source.number === photo.number && source.src === photo.src && source.categoryId === photo.categoryId,
-  )?.month;
+  );
+}
+
+export function findGalleryBirthMonth(photo: ArchivePhotoIdentity) {
+  return findGalleryBirthMonthWork(photo)?.month;
 }
 
 export function findConflictingBirthMonthPhoto(

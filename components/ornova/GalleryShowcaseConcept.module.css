@@ -681,6 +681,7 @@
 @container gallery-tray (max-width: 350px) and (aspect-ratio < 1) {
   .tableComposition { inset-inline: 14%; grid-template-rows: minmax(0, .78fr) minmax(0, 1.38fr); }
   .tableComposition:has([data-tray-cutout]) { grid-template-rows: minmax(0, 1.22fr) minmax(0, .94fr); }
+  .tableComposition:has([data-archive-design]) { grid-template-rows: minmax(0, 1.04fr) minmax(0, 1.12fr); }
   .tableComposition:has([data-compact-catalog]) { grid-template-rows: minmax(0, 1.1fr) minmax(0, 1.06fr); }
   .tableDisplay { margin-inline: 3%; }
   .catalogCutout[data-gallery-product-number="07"] { --piece-height: 98cqh; }
@@ -702,6 +703,10 @@
 }
 @container gallery-tray (max-height: 550px) and (aspect-ratio >= 1) {
   .tableComposition { inset-block: 19% 27%; }
+  .tableComposition:has([data-archive-design]) {
+    inset-inline: 12%;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  }
   .tablePaper { width: min(100%, 17.5rem); }
   .dossier { padding: clamp(.45rem, 2cqh, .85rem); }
   .dossierHeader { margin-bottom: .25rem; }

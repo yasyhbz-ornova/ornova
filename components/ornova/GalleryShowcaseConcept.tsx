@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
-import { findBirthMonth, findGalleryBirthMonth } from "@/lib/constants/collections";
+import { findBirthMonth, findGalleryBirthMonthWork } from "@/lib/constants/collections";
 import { galleryRoomStands } from "@/lib/constants/gallery-room";
 import { findGalleryShowcasePhoto, showcaseEntryTrayImage, showcaseInspectionPhotos, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import type { Product } from "@/lib/constants/products";
@@ -258,6 +258,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const activeSample = activeEntry?.sample;
   const trayImage = activeEntry && showcaseEntryTrayImage(activeEntry);
   const linkedProduct = activeEntry?.product;
+  const archiveMonthWork = !linkedProduct && activeSample ? findGalleryBirthMonthWork(activeSample) : undefined;
   const workName = linkedProduct?.name ?? activeSample?.title;
   const workPhotos = activeEntry ? showcaseInspectionPhotos(activeEntry) : [];
   const fibonacciPhotoSize = activeSample?.categoryId === "pendants" && fibonacciNameplateWorks.has(activeSample.number)
@@ -492,7 +493,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
                 archive={activeEntry.product ? undefined : {
                   number: activeEntry.sample.number,
                   category: catalogCategories.find(({ id }) => id === activeCategory)?.label,
-                  month: findGalleryBirthMonth(activeEntry.sample)?.name,
+                  month: archiveMonthWork?.month.name,
+                  design: archiveMonthWork?.description,
                 }}
                 details={linkedProduct?.details}
                 priceRial={linkedProduct?.displayPriceRial}
