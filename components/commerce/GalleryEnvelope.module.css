@@ -38,10 +38,20 @@
   content: "";
 }
 
-.photo::before { background-image: url("/images/ornova/gallery/review/ornova-envelope-closed-photo-v2.webp"); }
+.photo::before {
+  background-image: url("/images/ornova/gallery/review/ornova-envelope-closed-photo-v2.webp");
+  background-image: image-set(
+    url("/images/ornova/gallery/review/ornova-envelope-closed-photo-v2.avif") type("image/avif"),
+    url("/images/ornova/gallery/review/ornova-envelope-closed-photo-v2.webp") type("image/webp")
+  );
+}
 .photo::after {
   inset-block-start: -76%;
   background-image: url("/images/ornova/gallery/review/ornova-envelope-open-photo-v2.webp");
+  background-image: image-set(
+    url("/images/ornova/gallery/review/ornova-envelope-open-photo-v2.avif") type("image/avif"),
+    url("/images/ornova/gallery/review/ornova-envelope-open-photo-v2.webp") type("image/webp")
+  );
   opacity: 0;
 }
 

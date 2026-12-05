@@ -25,6 +25,7 @@ test("browser Back returns focus to the room object that opened the panel", asyn
       await link.press("Enter");
       await expect(page).toHaveURL(`/?galleryPanel=${panel}`);
       await expect(drawer(page)).toBeVisible();
+      if (panel === "phone") await expect(drawer(page).getByRole("heading", { name: "دفتر تلفن اُرنوا" })).toBeFocused();
       await page.goBack();
       await expect(page).toHaveURL("/");
       await expect(drawer(page)).toBeHidden();

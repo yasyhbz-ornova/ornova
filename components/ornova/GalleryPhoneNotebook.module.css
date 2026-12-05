@@ -53,6 +53,10 @@
   z-index: 0;
   inset: -.15rem -.25rem -.5rem calc(var(--tab-width) - .55rem);
   background: url("/images/ornova/gallery/review/ornova-phone-ledger-photo-v2.webp") center / 100% 100% no-repeat;
+  background-image: image-set(
+    url("/images/ornova/gallery/review/ornova-phone-ledger-photo-v2.avif") type("image/avif"),
+    url("/images/ornova/gallery/review/ornova-phone-ledger-photo-v2.webp") type("image/webp")
+  );
   filter: drop-shadow(4px 8px 8px #38261969);
   content: "";
   pointer-events: none;
@@ -101,7 +105,7 @@
   border-start-end-radius: 3px 6px;
   border-end-end-radius: 3px;
   color: #42382f;
-  background: linear-gradient(100deg, #faf0db5e, #92735531), url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
+  background: linear-gradient(100deg, #faf0db5e, #92735531), url("/images/ornova/gallery/review/ornova-cotton-paper-192.webp") center / cover;
   box-shadow: 1px 3px 4px #573e2952;
   font-family: var(--font-ornova-display), serif;
   font-size: clamp(.72rem, 2.6vw, .95rem);

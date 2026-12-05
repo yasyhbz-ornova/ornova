@@ -10,6 +10,10 @@
 .sheet {
   padding: clamp(.85rem, 3.15vw, 1.6rem);
   background: url("/images/ornova/gallery/review/ornova-receipt-stock-photo-v2.webp") center / 100% 100% no-repeat;
+  background-image: image-set(
+    url("/images/ornova/gallery/review/ornova-receipt-stock-photo-v2.avif") type("image/avif"),
+    url("/images/ornova/gallery/review/ornova-receipt-stock-photo-v2.webp") type("image/webp")
+  );
   filter: drop-shadow(2px 4px 4px #5b402a45);
   overflow-wrap: anywhere;
 }

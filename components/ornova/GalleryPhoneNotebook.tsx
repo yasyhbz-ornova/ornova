@@ -42,7 +42,7 @@ const publicContact = {
   telegram: profileLink(process.env.NEXT_PUBLIC_ORNOVA_CONTACT_TELEGRAM, "telegram"),
 };
 
-export function GalleryPhoneNotebook() {
+export function GalleryPhoneNotebook({ headingRef }: { headingRef?(heading: HTMLHeadingElement | null): void }) {
   const id = useId();
   const [selected, setSelected] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -65,7 +65,7 @@ export function GalleryPhoneNotebook() {
   return (
     <div className={styles.notebook} dir="rtl">
       <header className={styles.header}>
-        <h1 id="gallery-drawer-title" tabIndex={-1}>دفتر تلفن اُرنوا</h1>
+        <h1 id="gallery-drawer-title" ref={headingRef} tabIndex={-1}>دفتر تلفن اُرنوا</h1>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label="بخش‌های دفتر تلفن" aria-orientation="vertical">
