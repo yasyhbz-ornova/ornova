@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
 import { GalleryShowcaseConcept, type GalleryTrayWork } from "./GalleryShowcaseConcept";
 import { GalleryPublicImage } from "./GalleryTray";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
+import { GalleryPhoneNotebook } from "./GalleryPhoneNotebook";
 import { findGalleryShowcasePhoto, galleryRoomSamples, galleryRoomSamplesByCategory, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import { galleryMagazineThumbnail, galleryTrayWorkImage } from "@/lib/constants/gallery-tray-cutouts";
 import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
@@ -35,7 +36,6 @@ function LoadingInteractiveLeaf({ title }: { title: string }) {
   </>;
 }
 const InquiryForm = dynamic(() => import("@/components/commerce/InquiryForm").then((mod) => mod.InquiryForm), { loading: LoadingLeaf });
-const GalleryPhoneNotebook = dynamic(() => import("./GalleryPhoneNotebook").then((mod) => mod.GalleryPhoneNotebook), { loading: LoadingLeaf });
 const RingDesignBuilder = dynamic(() => import("@/components/commerce/RingDesignBuilder").then((mod) => mod.RingDesignBuilder), { loading: () => <LoadingInteractiveLeaf title="فرمِ یک خاطره را پیدا کن." /> });
 const RequestBasketView = dynamic(() => import("@/components/commerce/RequestBasketView").then((mod) => mod.RequestBasketView), { loading: LoadingLeaf });
 const GalleryCashierReceipts = dynamic(() => import("@/components/commerce/GalleryCashierReceipts").then((mod) => mod.GalleryCashierReceipts), { loading: LoadingLeaf });
@@ -254,7 +254,7 @@ function getGalleryContactSnapshot(): string | null {
   return JSON.stringify(context);
 }
 
-export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation, initialPhoneNotebook }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation; initialPhoneNotebook?: ReactNode }) {
+export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
   const [streamedCatalog, setStreamedCatalog] = useState<{ request: Promise<Product[] | null>; data: Product[] | null }>();
   const completedCatalog = streamedCatalog?.request === catalogRequest ? streamedCatalog?.data : undefined;
   const products = completedCatalog ?? galleryProducts;
@@ -896,7 +896,7 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
           <p className={styles.collectionNotice}>راهنمایی حاضر جای اندازه‌گیری حرفه‌ای یا تأیید سایز نهایی را نمی‌گیرد.</p>
           <button type="button" className={styles.primaryLink} onClick={() => { setSizeGuideFromBuilder(true); setDrawer({ kind: "ring-builder" }); }}>ادامهٔ طراحی انگشتر <span>←</span></button>
         </>}
-        {drawer.kind === "phone" && (initialPhoneNotebook ?? <GalleryPhoneNotebook headingRef={focusLoadedDrawerHeading} />)}
+        {drawer.kind === "phone" && <GalleryPhoneNotebook />}
         {(drawer.kind === "contact" || (drawer.kind === "studio" && studioContact)) && <div className="pt-3.5" hidden={drawer.kind !== "contact"} inert={drawer.kind !== "contact"}>
           <h1 id={drawer.kind === "contact" ? "gallery-drawer-title" : undefined} tabIndex={-1} className={styles.title}>{studioContact || contactContext?.studioReview || contactSourceContext === "custom-design" ? "ثبت ایده در کارگاه" : contactContext?.intent === "question" && !archiveOrder ? "پرسش دربارهٔ اثر" : "ثبت سفارش"}</h1>
           {studioContact?.mode === "transferred" && <p className={styles.intro}>خلاصهٔ ایدهٔ کارگاه را پیش از ارسال بازبینی کن.</p>}
