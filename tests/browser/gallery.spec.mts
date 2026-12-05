@@ -471,9 +471,9 @@ test.describe("magazine before client scripts load", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/?galleryPanel=magazine&category=rings");
     const lapis = drawer(page).getByRole("link", { name: /نمایش انگشتر نقره «لاجورد شب» روی سینی/ });
-    const lapisSource = await lapis.locator("img").getAttribute("src");
+    await expect(lapis.locator("img")).toHaveAttribute("src", /15-f1e14d13-magazine-224\.webp$/);
     await lapis.click();
-    await expect(tray(page).locator("[data-table-product] img")).toHaveAttribute("src", lapisSource!);
+    await expect(tray(page).locator("[data-table-product] img")).toHaveAttribute("src", /15-f1e14d13\.webp$/);
     await expect(tray(page).getByRole("heading", { name: /لاجورد شب/ })).toBeVisible();
     const backToChapter = page.getByRole("link", { name: /بازگشت به صفحهٔ مجله/ });
     await expect(backToChapter).toBeInViewport();

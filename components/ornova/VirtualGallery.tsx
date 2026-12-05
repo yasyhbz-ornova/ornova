@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
@@ -254,7 +254,7 @@ function getGalleryContactSnapshot(): string | null {
   return JSON.stringify(context);
 }
 
-export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
+export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation, initialPhoneNotebook }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation; initialPhoneNotebook?: ReactNode }) {
   const [streamedCatalog, setStreamedCatalog] = useState<{ request: Promise<Product[] | null>; data: Product[] | null }>();
   const completedCatalog = streamedCatalog?.request === catalogRequest ? streamedCatalog?.data : undefined;
   const products = completedCatalog ?? galleryProducts;
@@ -896,7 +896,7 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
           <p className={styles.collectionNotice}>راهنمایی حاضر جای اندازه‌گیری حرفه‌ای یا تأیید سایز نهایی را نمی‌گیرد.</p>
           <button type="button" className={styles.primaryLink} onClick={() => { setSizeGuideFromBuilder(true); setDrawer({ kind: "ring-builder" }); }}>ادامهٔ طراحی انگشتر <span>←</span></button>
         </>}
-        {drawer.kind === "phone" && <GalleryPhoneNotebook headingRef={focusLoadedDrawerHeading} />}
+        {drawer.kind === "phone" && (initialPhoneNotebook ?? <GalleryPhoneNotebook headingRef={focusLoadedDrawerHeading} />)}
         {(drawer.kind === "contact" || (drawer.kind === "studio" && studioContact)) && <div className="pt-3.5" hidden={drawer.kind !== "contact"} inert={drawer.kind !== "contact"}>
           <h1 id={drawer.kind === "contact" ? "gallery-drawer-title" : undefined} tabIndex={-1} className={styles.title}>{studioContact || contactContext?.studioReview || contactSourceContext === "custom-design" ? "ثبت ایده در کارگاه" : contactContext?.intent === "question" && !archiveOrder ? "پرسش دربارهٔ اثر" : "ثبت سفارش"}</h1>
           {studioContact?.mode === "transferred" && <p className={styles.intro}>خلاصهٔ ایدهٔ کارگاه را پیش از ارسال بازبینی کن.</p>}
