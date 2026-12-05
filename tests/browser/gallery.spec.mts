@@ -524,8 +524,9 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
   for (const number of matchNumbers) {
     const work = matched.locator(`[data-archive-photo="${number}"]`);
     const source = await work.locator("img").getAttribute("src");
+    expect(source).toMatch(/-magazine-224\.webp$/);
     await work.click();
-    await expect(tray(page).locator(`[data-gallery-product-number="${number}"] img`)).toHaveAttribute("src", source!);
+    await expect(tray(page).locator(`[data-gallery-product-number="${number}"] img`)).toHaveAttribute("src", source!.replace(/-magazine-224\.webp$/, ".webp"));
     const dossier = tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" });
     await expect(dossier).toContainText("ماه تولد");
     await expect(dossier.getByText("طرح", { exact: true })).toBeInViewport({ ratio: 1 });
