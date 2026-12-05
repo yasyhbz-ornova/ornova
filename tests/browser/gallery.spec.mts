@@ -152,11 +152,25 @@ test("the direct login and registration pages open separate forms and keep a saf
   expect(new URL(page.url()).searchParams.get("next")).toBe("/?galleryPanel=studio&customerPage=profile");
 });
 
-test("mobile order summaries load on demand and keep an open conversation on quote return", async ({ page, context }) => {
+test("mobile order summaries preserve the conversation through quote acceptance and invoice access", async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await context.addCookies([galleryTestCookie()]);
   let reads = 0;
   const messages: string[] = [];
+  const [quote] = galleryOrderHistory.quotes;
+  const invoicePath = `/api/account/inquiries/${quote.inquiry_id}/invoice`;
+  let acceptances = 0;
+  await page.route(`**/api/account/inquiries/${quote.inquiry_id}/quotes/${quote.id}/accept`, async (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({ confirmed: true });
+    acceptances++;
+    await route.fulfill({ json: { accepted_at: galleryOrderHistory.quoteReadAt } });
+  });
+  await page.route(`**${invoicePath}`, async (route) => {
+    expect(route.request().method()).toBe("HEAD");
+    expect(acceptances).toBe(1);
+    await route.fulfill({ status: 200 });
+  });
   await page.route("**/api/account/inquiries", async (route) => {
     reads++;
     if (reads === 1) await route.fulfill({ status: 503, json: { error: "Fixture read failure" } });
@@ -185,12 +199,24 @@ test("mobile order summaries load on demand and keep an open conversation on quo
   await draft.fill("پرسش تمرینی دربارهٔ سفارش");
   await expect.poll(() => messages.length).toBe(1);
   expect(messages[0]).toContain(galleryOrderHistory.inquiries[0].id);
-  const print = page.getByRole("button", { name: /بازکردن برگهٔ چاپ/ });
-  await print.click();
+  const openQuote = page.getByRole("button", { name: "بازکردن پیشنهاد قیمت", exact: true });
+  await openQuote.click();
   await expect(page.getByRole("heading", { name: "پیشنهاد قیمت", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "بازگشت به سوابق حساب", exact: true }).click();
-  await expect(print).toBeFocused();
+  await expect(openQuote).toBeFocused();
   await expect(draft).toHaveValue("پرسش تمرینی دربارهٔ سفارش");
+  await openQuote.click();
+  const acceptance = page.getByRole("button", { name: "ثبت پذیرش همین نسخه" });
+  await expect(acceptance).toBeDisabled();
+  await page.getByRole("checkbox", { name: /مبلغ و جزئیات همین نسخه/ }).check();
+  await acceptance.click();
+  await expect(page.getByRole("status").filter({ hasText: "پذیرش مالی همین نسخه" })).toBeVisible();
+  await page.getByRole("button", { name: "بازگشت به سوابق حساب", exact: true }).click();
+  await expect(openQuote).toBeFocused();
+  await expect(draft).toHaveValue("پرسش تمرینی دربارهٔ سفارش");
+  await expect(page.getByRole("link", { name: "دیدن فاکتور تسویه" })).toHaveAttribute("href", invoicePath);
+  await expect(page.getByRole("link", { name: "دانلود فاکتور تسویه" })).toHaveAttribute("href", `${invoicePath}?download=1`);
+  expect(acceptances).toBe(1);
   await first.click();
   await expect(draft).toBeHidden();
   await leaves.getByRole("button", { name: "ایده و سفارش اختصاصی", exact: true }).click();

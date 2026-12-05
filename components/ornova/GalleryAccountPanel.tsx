@@ -255,7 +255,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
                       <button type="button" className={styles.secondaryLink} onClick={(event) => {
                         quoteReturn.current = event.currentTarget;
                         setActiveQuote({ quote, isPreviousVersion, checkedAt: history.quoteReadAt });
-                      }}>بازکردن برگهٔ چاپ <span aria-hidden="true">←</span></button>
+                      }}>بازکردن پیشنهاد قیمت <span aria-hidden="true">←</span></button>
                     </div>;
                   })}</div>
                 </details>}
