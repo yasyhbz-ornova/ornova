@@ -94,7 +94,7 @@ export function RequestBasketView({ galleryMode = false, products = [], onBrowse
     return <div className={`${styles.surface} ${styles.empty}`} data-register={galleryMode ? "true" : undefined} aria-busy={!review}>
       <p className={styles.label}>{basketLabel}</p>
       <h1>{!review ? (galleryMode ? "رسید در حال آماده‌شدن" : "انتخاب‌های تو") : !review.valid ? `${galleryMode ? "اطلاعات صندوق" : "سبد"} کامل خوانده نشد.` : `${basketLabel} خالی است.`}</h1>
-      <p role={!review ? "status" : !review.valid ? "alert" : undefined}>{!review ? "در حال خواندن انتخاب‌های همین مرورگر…" : !review.valid ? `${galleryMode ? "اطلاعات صندوق" : "دادهٔ سبد"} در این مرورگر کامل خوانده نشد. برای ادامه، دسترسی به ذخیره‌سازی مرورگر را بررسی و صفحه را دوباره باز کن.` : "از میان قطعات بگرد؛ هر انتخاب با سایز و جزئیات دلخواهت اینجا می‌ماند."}</p>
+      <p role={!review ? "status" : !review.valid ? "alert" : undefined}>{!review ? "در حال بازکردن انتخاب‌های ذخیره‌شده…" : !review.valid ? `${galleryMode ? "انتخاب‌های صندوق" : "انتخاب‌های سبد"} کامل باز نشدند. دسترسی مرورگر به ذخیره‌سازی را بررسی کن و صفحه را دوباره باز کن.` : "اثر دلخواهت را انتخاب کن تا همراه سایز و جزئیاتش اینجا ذخیره شود."}</p>
       {operationError && <p role="alert">{operationError}</p>}
       {galleryMode && onBrowseCatalog ? <button type="button" onClick={onBrowseCatalog} className={styles.primary}>دیدن آثار در مجله <span aria-hidden="true">←</span></button> : <Link href="/shop" className={styles.primary}>دیدن قطعات <span aria-hidden="true">←</span></Link>}
       {review && !review.valid && (galleryMode ? <button type="button" onClick={onContinueRequest} className={styles.textLink}>ارتباط با Ornova</button> : <Link href="/contact" className={styles.textLink}>ارتباط با Ornova</Link>)}
@@ -106,8 +106,8 @@ export function RequestBasketView({ galleryMode = false, products = [], onBrowse
     <div className={styles.surface} data-register={galleryMode ? "true" : undefined}>
       {cashierReceipt}
       <div className={styles.heading}>
-        <div><p className={styles.label}>{basketLabel} / Ornova by Yas</p><h1>انتخاب‌های تو.</h1></div>
-        <p>قطعه‌ها و جزئیات را مرور کن.<br />قیمت و ادامهٔ سفارش، پس از بررسی درخواست هماهنگ می‌شوند.</p>
+        <div><p className={styles.label}>{basketLabel} / Ornova by Yas</p><h1>انتخاب‌هایت</h1></div>
+        <p>تعداد و جزئیات آثار را مرور کن.<br />مبلغ نهایی پس از بررسی درخواست اعلام می‌شود.</p>
       </div>
       {operationError && <p role="alert" className={styles.error}>{operationError}</p>}
       <div className={styles.basketLayout}><section aria-label={`انتخاب‌های ${galleryMode ? "صندوق" : "سبد"}`}>

@@ -87,7 +87,7 @@ export function MagicLinkForm({
       registrationPage.searchParams.delete("draft");
       if (signingUp && ["account", "studio"].includes(registrationPage.searchParams.get("galleryPanel") ?? "")) registrationPage.searchParams.set("auth", mode);
       setRegistrationSiteHref(registrationPage.href);
-      setError("برای ورود یا ثبت‌نام، فرم را در سایت اصلی اُرنوا باز کنید و ایمیل را همان‌جا وارد کنید.");
+      setError("فرم ورود را روی سایت اصلی اُرنوا باز کن و ایمیلت را همان‌جا بنویس.");
       return null;
     }
     const destination = prepareEmailDestination?.();
@@ -107,8 +107,8 @@ export function MagicLinkForm({
     const name = displayName.trim();
 
     try {
-      if (!target) { setError("ایمیل خود را وارد کنید."); return; }
-      if (signingUp && (name.length < 2 || name.length > 80)) { setError("نام خود را در ۲ تا ۸۰ نویسه وارد کنید."); return; }
+      if (!target) { setError("ایمیلت را وارد کن."); return; }
+      if (signingUp && (name.length < 2 || name.length > 80)) { setError("نام باید بین ۲ تا ۸۰ نویسه باشد."); return; }
       const emailRedirectTo = prepareSignInCallback();
       if (!emailRedirectTo) return;
       const supabase = createSupabaseBrowserClient();
@@ -128,10 +128,10 @@ export function MagicLinkForm({
       if (!owns(operation)) return;
       if (authError && (signingUp || !["signup_disabled", "user_not_found", "otp_disabled"].includes(authError.code ?? ""))) throw authError;
       setMessage(signingUp
-        ? "لینک تأیید به ایمیل واردشده ارسال شد. صندوق ورودی یا پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید."
-        : "اگر این ایمیل برای حساب اُرنوا ثبت شده باشد، لینک ورود می‌رسد. صندوق ورودی و پوشهٔ هرزنامه را بررسی کنید و لینک را در همین مرورگر باز کنید.");
+        ? "لینک تأیید به ایمیلت فرستاده شد. صندوق ورودی و هرزنامه را بررسی کن و لینک را در همین مرورگر باز کن."
+        : "اگر این ایمیل برای حساب اُرنوا ثبت شده باشد، لینک ورود را دریافت می‌کنی. صندوق ورودی و هرزنامه را بررسی کن و لینک را در همین مرورگر باز کن.");
     } catch {
-      if (owns(operation)) setError(passwordMode ? "ورود تأیید نشد. ایمیل یا رمز را بررسی کنید یا با لینک وارد شوید." : "ارسال لینک تأیید نشد. صندوق ایمیل را بررسی کنید و کمی بعد دوباره تلاش کنید.");
+      if (owns(operation)) setError(passwordMode ? "ورود انجام نشد. ایمیل و رمز را بررسی کن یا از لینک ورود استفاده کن." : "ارسال لینک تأیید نشد. ایمیلت را بررسی کن و کمی بعد دوباره تلاش کن.");
     } finally {
       finish(operation);
     }
@@ -233,7 +233,7 @@ export function MagicLinkForm({
       <form onSubmit={handleSubmit} aria-label={heading} className="grid gap-4">
         <div data-auth-intro>
           <h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
-          <p>{signingUp ? "نام و ایمیل خود را وارد کنید. بعد از تأیید ایمیل می‌توانید اطلاعات دفتر را کامل کنید." : passwordMode ? "ایمیل حساب و رمز ورود را وارد کنید." : "ایمیلی را وارد کنید که با آن حساب ساخته‌اید. لینک ورود یک‌بارمصرف است."}</p>
+          <p>{signingUp ? "نام و ایمیلت را بنویس. بعد از تأیید ایمیل می‌توانی دفتر شخصی‌ات را کامل کنی." : passwordMode ? "ایمیل و رمز حساب اُرنوا را وارد کن." : "ایمیل حسابت را بنویس تا لینک یک‌بارمصرف ورود برایت فرستاده شود."}</p>
         </div>
         {signingUp && <label className="grid gap-2 text-sm text-graphite"><span>نام</span><input required minLength={2} maxLength={80} autoComplete="name" disabled={loading} value={displayName} onChange={(event) => { if (!active.current) { setDisplayName(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire" /></label>}
         <label className="grid gap-2 text-sm text-graphite"><span>ایمیل</span><input required type="email" autoComplete="email" dir="ltr" disabled={loading} value={email} onChange={(event) => { if (active.current) return; setEmail(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="you@example.com" /></label>

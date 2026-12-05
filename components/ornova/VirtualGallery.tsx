@@ -23,6 +23,7 @@ import { REQUEST_LINE_ID_PATTERN } from "@/lib/commerce/request-basket";
 import { getAccountAuthMode, getAuthCallbackErrorMessage } from "@/lib/auth/inputs";
 import { formatRialAsToman } from "@/lib/commerce/quote-money";
 import { isStudioId } from "@/lib/studio/conversation";
+import { aboutOrnova } from "@/lib/seo/reading-content";
 import styles from "./VirtualGallery.module.css";
 
 function LoadingLeaf() { return <p role="status" className={styles.intro}>در حال بازکردن صفحه…</p>; }
@@ -891,15 +892,15 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
         {drawer.kind === "ring-builder" && <RingDesignBuilder onContinueRequest={() => openRingBuilderContact(false)} onContinueWithoutDraft={() => openRingBuilderContact(true)} onOpenProduct={openRingBuilderProduct} onOpenSizeGuide={openRingSizeGuide} headingRef={focusLoadedDrawerHeading} />}
         {drawer.kind === "size-guide" && <>
           <p className={styles.eyebrow}>راهنمای اندازه‌گیری</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>سایز انگشتر را دقیق‌تر پیدا کن</h1>
-          <p className={styles.intro}>برای ثبت سایز در پیش‌طرح، اندازهٔ داخلی یکی از انگشترهای راحت خود را بر حسب میلی‌متر بررسی کن. اندازهٔ نهایی پیش از ساخت باید با تیم اُرنوا تأیید شود.</p>
+          <p className={styles.intro}>قطر داخلی یکی از انگشترهایی را که راحت دستت می‌شود، به میلی‌متر اندازه بگیر. اُرنوا اندازهٔ نهایی را پیش از ساخت بررسی می‌کند.</p>
           <ol className={styles.sizeGuideSteps}><li><strong>یک انگشتر مناسب انتخاب کن</strong><span>انگشتری را بردار که روی همان انگشت راحت است و به‌سادگی از بند انگشت عبور می‌کند.</span></li><li><strong>قطر داخلی را اندازه بگیر</strong><span>خط‌کش را از وسط فضای داخلی حلقه بگذر‌ان؛ عدد را با دقت میلی‌متری یادداشت کن.</span></li><li><strong>عدد را برای بررسی بفرست</strong><span>اندازهٔ تقریبی را در یادداشت طراحی بنویس. اندازه‌گیری با نخ یا نوار ممکن است خطا داشته باشد.</span></li></ol>
-          <p className={styles.collectionNotice}>راهنمایی حاضر جای اندازه‌گیری حرفه‌ای یا تأیید سایز نهایی را نمی‌گیرد.</p>
+          <p className={styles.collectionNotice}>این عدد برای بررسی اولیهٔ درخواست است.</p>
           <button type="button" className={styles.primaryLink} onClick={() => { setSizeGuideFromBuilder(true); setDrawer({ kind: "ring-builder" }); }}>ادامهٔ طراحی انگشتر <span>←</span></button>
         </>}
         {drawer.kind === "phone" && <GalleryPhoneNotebook />}
         {(drawer.kind === "contact" || (drawer.kind === "studio" && studioContact)) && <div className="pt-3.5" hidden={drawer.kind !== "contact"} inert={drawer.kind !== "contact"}>
           <h1 id={drawer.kind === "contact" ? "gallery-drawer-title" : undefined} tabIndex={-1} className={styles.title}>{studioContact || contactContext?.studioReview || contactSourceContext === "custom-design" ? "ثبت ایده در کارگاه" : contactContext?.intent === "question" && !archiveOrder ? "پرسش دربارهٔ اثر" : "ثبت سفارش"}</h1>
-          {studioContact?.mode === "transferred" && <p className={styles.intro}>خلاصهٔ ایدهٔ کارگاه را پیش از ارسال بازبینی کن.</p>}
+          {studioContact?.mode === "transferred" && <p className={styles.intro}>خلاصهٔ ایده‌ات را مرور کن و اگر جزئیاتی جا مانده، پیش از ارسال اضافه کن.</p>}
           {invalidArchiveOrder ? <p role="alert" className={styles.intro}>این اثر در آرشیو گالری پیدا نشد. دوباره از روی سینی انتخابش کن.</p> : <div className={styles.basketView}><InquiryForm galleryMode archiveOrder={archiveOrder ?? undefined} productContext={!archiveOrder && contactProduct ? { slug: contactProduct.slug, name: contactProduct.name, category: contactProduct.category } : undefined} productSelectionKey={archiveOrder ? undefined : contactProductSelectionKey} sourceContext={archiveOrder ? undefined : contactSourceContext} requestBasketContext={!archiveOrder && contactContext?.requestBasketContext} intent={!archiveOrder && contactProduct ? contactContext?.intent : undefined} includeRingDraft={!archiveOrder && !contactContext?.withoutDraft} loginNextPath={contactLoginNextPath} onOpenReceipt={(id) => showCashier(true, id)} /></div>}
           {!studioContact && !contactContext?.studioReview && contactSourceContext !== "custom-design" && !archiveOrder && <button type="button" className={styles.secondaryLink} onClick={() => openDrawer({ kind: "basket" })}>دیدن صندوق درخواست <span aria-hidden="true">←</span></button>}
         </div>}
@@ -918,7 +919,14 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
             onOpenAccountGallery={() => openDrawer({ kind: "library" })}
           />
         </div>}
-        {drawer.kind === "about" && <><p className={styles.eyebrow}>یادداشت مجله</p><h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>دربارهٔ اُرنوا</h1><p className={styles.intro}>Ornova by Yas فضای شخصی یاس برای طراحی دیجیتال جواهرات نقره است؛ هر اثر از ایده و فرم آغاز می‌شود و با ابزارهایی مانند MatrixGold و ZBrush به طرحی قابل بررسی می‌رسد.</p><p className={styles.intro}>این گالری برای دیدن آثار، خواندن شناسنامهٔ هر قطعه و فرستادن ایده‌های طراحی ساخته شده است؛ جزئیات هر محصول بر پایهٔ اطلاعات تأییدشدهٔ همان اثر نمایش داده می‌شود.</p><button type="button" className={styles.primaryLink} onClick={() => openDrawer({ kind: "phone" })}>ارتباط با اُرنوا <span aria-hidden="true">←</span></button><button type="button" className={styles.secondaryLink} onClick={() => openDrawer({ kind: "account" })}>حساب مشتری <span aria-hidden="true">←</span></button></>}
+        {drawer.kind === "about" && <>
+          <p className={styles.eyebrow}>یادداشت مجله</p>
+          <h1 id="gallery-drawer-title" tabIndex={-1} className={styles.title}>دربارهٔ اُرنوا</h1>
+          <p className={styles.intro}>{aboutOrnova.intro}</p>
+          <p className={styles.intro}>{aboutOrnova.gallery}</p>
+          <button type="button" className={styles.primaryLink} onClick={() => openDrawer({ kind: "phone" })}>ارتباط با اُرنوا <span aria-hidden="true">←</span></button>
+          <button type="button" className={styles.secondaryLink} onClick={() => openDrawer({ kind: "account" })}>حساب مشتری <span aria-hidden="true">←</span></button>
+        </>}
       </aside>
     </div>}
   </div>;

@@ -102,7 +102,7 @@ export function GalleryPhoneNotebook() {
           >
             <h2 className={styles.entryTitle}>{tab.id === "about" ? "یادداشت یاس" : tab.label}</h2>
             {tab.id === "about" ? (
-              <p className={styles.entryText}>اُرنوا گالری جواهرات نقره با طراحی دیجیتال یاس است. در این گالری می‌توانی آثار و شناسنامهٔ هر قطعه را ببینی.</p>
+              <p className={styles.entryText}>من یاسم. در اُرنوا جواهرات نقره را به‌صورت دیجیتال طراحی می‌کنم. آثار را در مجله ببین و اگر ایده‌ای داری، در کارگاه با من در میان بگذار.</p>
             ) : link ? (
               <a className={styles.contactLink} href={link.href}>
                 <span>{tab.action}</span>

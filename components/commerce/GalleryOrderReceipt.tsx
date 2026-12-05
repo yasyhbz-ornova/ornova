@@ -94,9 +94,9 @@ export function GalleryOrderReceipt({ receipt, archiveTitle, archiveNumber, regi
         <span className={styles.stamp} data-receipt-stamp><OrnovaSymbol />ثبت شد</span>
       </header>
       <dl className={styles.metadata}>
-        <div><dt>شناسهٔ پیگیری</dt><dd><bdi dir="ltr" className={styles.identifier}>{receipt.id}</bdi></dd></div>
-        {confirmedAt && <div><dt>زمان تأیید ثبت</dt><dd><time dateTime={timestamp.toISOString()}>{confirmedAt}</time> به وقت تهران</dd></div>}
-        {archiveTitle?.trim() && <div><dt>ارجاع به آرشیو</dt><dd><bdi dir="auto">{archiveTitle}</bdi>{archiveNumber && ` · عکس ${archiveNumberFormat.format(Number(archiveNumber))}`}</dd></div>}
+        <div><dt>شناسهٔ درخواست</dt><dd><bdi dir="ltr" className={styles.identifier}>{receipt.id}</bdi></dd></div>
+        {confirmedAt && <div><dt>زمان ثبت</dt><dd><time dateTime={timestamp.toISOString()}>{confirmedAt}</time> به وقت تهران</dd></div>}
+        {archiveTitle?.trim() && <div><dt>اثر انتخاب‌شده</dt><dd><bdi dir="auto">{archiveTitle}</bdi>{archiveNumber && ` · عکس ${archiveNumberFormat.format(Number(archiveNumber))}`}</dd></div>}
       </dl>
       {receipt.items.length > 0 && <>
         <h3 className={styles.itemsHeading}>قطعه‌های درخواست</h3>
@@ -130,7 +130,7 @@ export function GalleryOrderReceipt({ receipt, archiveTitle, archiveNumber, regi
   const actions = (
     <div className={styles.actions}>
       <button type="button" onClick={downloadReceipt}>دریافت رسید</button>
-      <p>برای چاپ، فایل رسید را در مرورگر باز کنید.</p>
+      <p>برای چاپ، فایل رسید را در مرورگر باز کن.</p>
     </div>
   );
 

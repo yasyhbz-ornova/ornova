@@ -63,7 +63,7 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
     <header className={styles.dossierHeader}>
       <span className={styles.dossierIdentity}>
         <OrnovaSymbol className={styles.dossierSymbol} />
-        <span>مشخصات اثر</span>
+        <span>شناسنامهٔ اثر</span>
       </span>
       {archive && <span className={styles.dossierArchiveNumber}>اثر {archiveNumber.format(Number(archive.number))}</span>}
     </header>

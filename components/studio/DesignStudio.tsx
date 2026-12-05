@@ -198,7 +198,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
   const ideaPage = <section className={styles.conversation} aria-label="گفت‌وگوی طراحی">
       <header className={styles.chatHeader}><span>دفتر ایدهٔ تو</span><span>{question ? `${new Intl.NumberFormat("fa-IR").format(answers.length + 1)} از ۴` : "مرور ایده"}</span></header>
       <ol className={styles.progress} aria-label="مراحل تعریف ایده">{STUDIO_QUESTIONS.map((step, index) => <li key={step.label} aria-current={index === answers.length ? "step" : undefined} data-complete={index < answers.length}><span aria-hidden="true">{new Intl.NumberFormat("fa-IR").format(index + 1)}</span>{step.label}</li>)}</ol>
-      <p className={styles.disclosure}>راهنمای مرحله‌ای برای جمع‌بندی ایده؛ پاسخ‌گوی زندهٔ هوش مصنوعی نیست.</p>
+      <p className={styles.disclosure}>با چهار پرسش، جزئیات ایده‌ات را برای بررسی اُرنوا آماده کن.</p>
       {note && <p className={styles.notice} role="status">{note}</p>}
       <div ref={messagesRef} role="log" tabIndex={0} aria-label="پیام‌های طراحی" aria-live="polite" data-complete={!question} className={styles.messages}>
         {answers.map((text, index) => <div key={index} className={styles.exchange}><p className={styles.guide}>{STUDIO_QUESTIONS[index].question}</p><div className={styles.reply}><p>{text}</p><button type="button" onClick={() => edit(index)} disabled={busy}>اصلاح پاسخ {new Intl.NumberFormat("fa").format(index + 1)}</button></div></div>)}
@@ -208,14 +208,14 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
         <div className={styles.choices} aria-label="پاسخ‌های پیشنهادی">{question.choices.map((choice) => <button key={choice} type="button" onClick={() => answer(choice)}>{choice}</button>)}</div>
         <form onSubmit={submit} className={styles.composer}><label htmlFor="studio-answer">پاسخ تو</label><textarea id="studio-answer" ref={inputRef} rows={3} maxLength={450} value={input} onChange={(e) => setConversation({ ...conversation, input: e.target.value })} placeholder="اینجا بنویس…" required /><div><small>توضیح شخصی یا اطلاعات تماس لازم نیست.</small><button type="submit" disabled={!input.trim()}>ادامهٔ گفت‌وگو ←</button></div></form>
       </> : <div className={styles.review}>
-        <h2 ref={reviewRef} tabIndex={-1} data-studio-review>این، نقطهٔ شروع طراحی توست.</h2><p className={styles.brief}>{brief}</p>
+        <h2 ref={reviewRef} tabIndex={-1} data-studio-review>خلاصهٔ ایده‌ات</h2><p className={styles.brief}>{brief}</p>
         <div className={styles.readyActions}>
           {onReturnToInquiry
             ? <button type="button" className={styles.primary} disabled={busy} onClick={onReturnToInquiry}>بازگشت به فرم درخواست <span aria-hidden="true">←</span></button>
             : <button type="button" className={styles.primary} disabled={busy} onClick={transferToInquiry}>{embedded ? "ثبت ایده برای بررسی" : "انتقال خلاصه به فرم درخواست"} <span aria-hidden="true">←</span></button>}
           <button type="button" className={styles.copyAction} disabled={busy} onClick={copyBrief}>کپی خلاصهٔ ایده</button>
         </div>
-        <p className={styles.disclosure}>{onReturnToInquiry ? "اگر پاسخ‌ها را اصلاح کردی، خلاصهٔ تازه را کپی کن و در فرم درخواست قرار بده." : "در فرم درخواست می‌توانی متن ایده را بازبینی کنی و برای اُرنوا بفرستی."}</p>
+        <p className={styles.disclosure}>{onReturnToInquiry ? "اگر پاسخ‌ها را تغییر دادی، خلاصهٔ تازه را کپی کن و در فرم درخواست بگذار." : "در مرحلهٔ بعد، خلاصه را مرور کن و درخواست را برای اُرنوا بفرست."}</p>
         {copyState === "copied" && <p role="status" className={styles.notice}>خلاصهٔ ایده کپی شد.</p>}
         {copyState === "manual" && <label className={styles.manualCopy}>کپی خودکار انجام نشد؛ متن را انتخاب و کپی کن.<textarea readOnly value={brief ?? ""} rows={4} onFocus={(event) => event.currentTarget.select()} aria-label="خلاصهٔ ایده برای کپی دستی" /></label>}
         {imageMode === "offline" ? <p className={styles.offline}>ساخت تصویر فعلاً فعال نیست. می‌توانی همین ایده را برای بررسی طراحی ثبت کنی.</p> : <p className={styles.disclosure}>ساخت تصویر در آزمون محدود است. Ornova پیش‌طرح را از نظر جنس، سنگ، ابعاد و امکان ساخت بررسی می‌کند.</p>}

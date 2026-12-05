@@ -208,7 +208,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
       <button type="button" className={styles.secondaryLink} onClick={() => setEditingCheckoutProfile(true)}>ویرایش اطلاعات</button>
     </div>;
   else content = <div className={styles.profileLeaf}>
-      {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات ذخیره‌شده در دسترس نیست. نام، شمارهٔ تماس و نشانی را بررسی کن.</p>}
+      {profileUnavailable && <p className="text-sm leading-7" role="status">اطلاعات ذخیره‌شده فعلاً باز نمی‌شود. نام، شمارهٔ تماس و نشانی را بررسی کن.</p>}
       {identity?.email && <p className={styles.accountEmail}>ایمیل حساب <bdi dir="ltr">{identity.email}</bdi></p>}
       {profileForm}
       {!completionMode && identity?.email && <AccountPasswordForm key={identity.id} userId={identity.id} />}
@@ -219,11 +219,11 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
         <h2 id="gallery-account-inquiries-title" className={styles.leafTitle}>درخواست‌های من</h2>
         {Boolean(history?.inquiries.length) && <button type="button" className="min-h-11 text-sm text-sapphire underline underline-offset-4" onClick={() => setHistory(null)}>تازه‌سازی سفارش‌ها</button>}
       </div>
-      {historyError ? <div className="account-empty" role="alert"><p>پرونده‌های درخواست فعلاً دریافت نشدند.</p><button type="button" className={styles.secondaryLink} onClick={() => setHistoryError(false)}>تلاش دوباره</button></div>
-        : !history ? <p className="account-empty" role="status">در حال بازکردن پرونده‌های خصوصی…</p>
+      {historyError ? <div className="account-empty" role="alert"><p>درخواست‌ها فعلاً باز نمی‌شوند.</p><button type="button" className={styles.secondaryLink} onClick={() => setHistoryError(false)}>تلاش دوباره</button></div>
+        : !history ? <p className="account-empty" role="status">در حال بازکردن درخواست‌ها…</p>
         : history.inquiries.length === 0 ? <div className="account-empty"><p>هنوز سفارشی در دفترت ثبت نشده است.</p>{workshopBook && <button type="button" className={styles.secondaryLink} disabled={workshopBook.busy} onClick={() => turnPage(2)}>ثبت ایدهٔ سفارش</button>}</div>
         : <div className={styles.orderEntries}>
-          {history.detailsError && <p className="account-empty" role="status">بخشی از جزئیات پیوست‌ها موقتاً در دسترس نیست؛ وضعیت درخواست‌ها نمایش داده می‌شود.</p>}
+          {history.detailsError && <p className="account-empty" role="status">بعضی پیوست‌ها فعلاً در دسترس نیستند. وضعیت هر درخواست در فهرست مشخص است.</p>}
           {history.inquiries.map((inquiry) => {
             const items = history.items.filter((item) => item.inquiry_id === inquiry.id);
             const files = history.files.filter((file) => file.inquiry_id === inquiry.id);
@@ -245,7 +245,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
                 {openedInquiries.has(inquiry.id) && accepted && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.ledgerPrimary} />}
                 {tracking && <PostalTrackingNotice key={tracking.tracking_code} code={tracking.tracking_code} />}
                 {canShowGuidance && getInquiryStatusGuidance(inquiry.status) && <p className="text-sm leading-7 text-graphite/75">{getInquiryStatusGuidance(inquiry.status)}</p>}
-                {history.quoteError && <p role="alert" className="text-sm leading-7">پیشنهادهای قیمت فعلاً دریافت نشدند؛ سایر اطلاعات پرونده در دسترس می‌ماند.</p>}
+                {history.quoteError && <p role="alert" className="text-sm leading-7">پیشنهادهای قیمت فعلاً باز نمی‌شوند. از بالای دفتر دوباره سفارش‌ها را تازه‌سازی کن.</p>}
                 {!history.quoteError && quotes.length > 0 && <details className={styles.orderExtras} open={!accepted}>
                   <summary>{accepted ? "سوابق پیشنهاد قیمت" : "پیشنهادهای قیمت"}</summary>
                   <div className="space-y-5 pb-3">{quotes.map((quote) => {

@@ -148,14 +148,14 @@ export const galleryCollections: readonly GalleryCollection[] = [
     id: "birth-months",
     name: "ماه‌های تولد",
     categoryId: "pendants",
-    description: "دفتر مجموعهٔ ماه‌های تولد؛ برای هر ماه، دستبند زودیاک، نیم‌ست صورت فلکی و آویز گل فیبوناچی را ببین.",
+    description: "یک ماه را انتخاب کن و طرح‌های آن را در سه گروه ببین: دستبند زودیاک، نیم‌ست صورت فلکی و آویز گل فیبوناچی.",
     birthMonths,
   },
   {
     id: "fibonacci-birth-month",
     name: "فیبوناچی",
     categoryId: "pendants",
-    description: "آویزهای گردنبند با گل و سنگِ ماه تولد. نام به خط میخی روی مکعب می‌آید و عدد روز تولد کنار آن به‌صورت برجسته درج می‌شود.",
+    description: "آویزهایی با گل‌های ماه تولد. نام به خط میخی روی مکعب آویز می‌آید و عدد روز تولد کنار آن برجسته است.",
     flowerMonths: birthMonths,
   },
 ];

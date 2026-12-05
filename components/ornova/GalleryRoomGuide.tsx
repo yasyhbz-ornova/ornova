@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import styles from "./GalleryRoomGuide.module.css";
 
 const stops = [
-  { id: "showcase", name: "ویترین", instruction: "برای دیدن محصولات، روی مجسمهٔ دستهٔ موردنظرت بزن." },
-  { id: "magazine", name: "مجلهٔ مجموعه‌ها", instruction: "مجله را باز کن و فهرست آثار و مجموعه‌ها را ورق بزن." },
-  { id: "cashier", name: "صندوق", instruction: "انتخاب‌ها و رسیدهای سفارش را در صندوق ببین." },
-  { id: "phone", name: "تلفن گالری", instruction: "تلفن را بردار تا دفترچهٔ تماس و راه‌های ارتباط با اُرنوا باز شود." },
-  { id: "studio", name: "کارگاه", instruction: "برای ورود به دفتر شخصی یا ثبت ایدهٔ سفارش، از این در وارد کارگاه شو." },
+  { id: "showcase", name: "ویترین", instruction: "مجسمهٔ دستهٔ دلخواهت را انتخاب کن تا آثارش روی سینی نمایش داده شوند." },
+  { id: "magazine", name: "مجلهٔ مجموعه‌ها", instruction: "مجله را باز کن و با نشانک‌ها به دسته یا مجموعهٔ دلخواهت برو." },
+  { id: "cashier", name: "صندوق", instruction: "انتخاب‌ها، رسیدها و فاکتورهای سفارش را در صندوق ببین." },
+  { id: "phone", name: "تلفن گالری", instruction: "روی تلفن بزن تا دفترچهٔ تماس اُرنوا باز شود." },
+  { id: "studio", name: "کارگاه", instruction: "از این در به دفتر شخصی‌ات برو یا ایدهٔ یک جواهر را ثبت کن." },
 ] as const;
 
 export type GalleryGuideStop = (typeof stops)[number]["id"];

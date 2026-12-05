@@ -122,7 +122,7 @@ test("email registration resumes the workshop after an incomplete link and a suc
     await form.getByRole("button", { name: "ارسال لینک تأیید ایمیل", exact: true }).click();
     const request = await sent;
     expect(request.postDataJSON()).toMatchObject({ email: galleryQA.user.email, create_user: true, code_challenge_method: "s256", data: { display_name: "بازدیدکنندهٔ اُرنوا" } });
-    await expect(form.getByRole("status").filter({ hasText: "لینک را در همین مرورگر باز کنید" })).toBeVisible();
+    await expect(form.getByRole("status").filter({ hasText: "لینک را در همین مرورگر باز کن" })).toBeVisible();
     return new URL(new URL(request.url()).searchParams.get("redirect_to")!);
   };
 
