@@ -2,7 +2,7 @@
 
 import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/navigation";
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
 import { findBirthMonth, findGalleryBirthMonthWork } from "@/lib/constants/collections";
@@ -12,9 +12,8 @@ import type { Product } from "@/lib/constants/products";
 import { OrnovaBrandMark } from "./OrnovaBrandMark";
 import { GalleryRoomGuide, useGalleryRoomGuide, type GalleryGuideStop } from "./GalleryRoomGuide";
 import { galleryAssetOrigin, GalleryPublicImage, GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
+import { GalleryWorkInspection } from "./GalleryWorkInspection";
 import styles from "./GalleryShowcaseConcept.module.css";
-
-const GalleryWorkInspection = lazy(() => import("./GalleryWorkInspection").then(({ GalleryWorkInspection }) => ({ default: GalleryWorkInspection })));
 
 const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-840.webp";
 const roomMedium = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-1280.webp";
@@ -475,13 +474,9 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
                   data-gallery-product-number={activeSample?.number}
                   data-tray-cutout={linkedProduct ? undefined : true}
                 >
-                  <Suspense fallback={<a href={workPhotos[0].src} className={styles.inspectWork} aria-label={`نمای نزدیک ${workName}`}>
-                    <GalleryPublicImage src={trayImage} alt={workName} fill sizes="(max-width: 700px) 240px, 384px" loading="eager" unoptimized />
-                  </a>}>
-                    <GalleryWorkInspection name={workName} trayImage={trayImage} photos={workPhotos} fibonacciPhotoSize={fibonacciPhotoSize}
-                      blockClick={() => performance.now() < swipeClickUntil.current}
-                      onHoverChange={setWorkHovered} onOpenChange={setPhotoOpen} />
-                  </Suspense>
+                  <GalleryWorkInspection name={workName} trayImage={trayImage} photos={workPhotos} fibonacciPhotoSize={fibonacciPhotoSize}
+                    blockClick={() => performance.now() < swipeClickUntil.current}
+                    onHoverChange={setWorkHovered} onOpenChange={setPhotoOpen} />
                 </div>}
               </div>
             </div>

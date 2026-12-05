@@ -914,6 +914,7 @@ test("narrow phones fit the enlarged slim brooch, earrings, and sun set above th
     await page.goto(`/?galleryPanel=tray&category=${check.group}&position=${check.index}`);
     const tableau = tray(page);
     const art = tableau.locator(`[data-gallery-product-number="${check.number}"] a img`);
+    await expect(art).toBeVisible();
     const bounds = await art.evaluate(async (element: HTMLImageElement) => {
       await element.decode();
       const rect = element.getBoundingClientRect();
