@@ -54,16 +54,17 @@ export function RequestBasketView({ galleryMode = false, products = [], onBrowse
   const basketLabel = galleryMode ? "صندوق درخواست" : "سبد درخواست";
   function changed(success: boolean, message = galleryMode ? "تغییر انتخاب در صندوق ذخیره نشد؛ انتخاب‌های فعلی را دوباره بررسی کن." : "تغییر در سبد ذخیره نشد؛ انتخاب‌های فعلی را دوباره بررسی کن.") { setOperationError(success ? "" : message); }
 
-  if (galleryMode && review?.valid && items.length === 0) {
-    return <div data-register-empty>
+  if (galleryMode && (!review || (review.valid && items.length === 0))) {
+    return <div data-register-empty aria-busy={!review}>
       <GalleryEnvelope>
         <section className={`${styles.registerReceipt} ${styles.emptyRegisterNote}`} aria-labelledby="empty-cashier-note">
-          <h2 id="empty-cashier-note">صندوق درخواست خالی است.</h2>
-          {onBrowseCatalog
+          <h2 id="empty-cashier-note">{review ? "صندوق درخواست خالی است." : "در حال خواندن انتخاب‌های صندوق…"}</h2>
+          {review && (onBrowseCatalog
             ? <button type="button" onClick={onBrowseCatalog}>دیدن آثار در مجله <span aria-hidden="true">←</span></button>
-            : <Link href="/shop">دیدن قطعات <span aria-hidden="true">←</span></Link>}
+            : <Link href="/shop">دیدن قطعات <span aria-hidden="true">←</span></Link>)}
         </section>
       </GalleryEnvelope>
+      <noscript><p>برای خواندن انتخاب‌های ذخیره‌شده در این مرورگر، جاوااسکریپت باید فعال باشد.</p></noscript>
     </div>;
   }
 

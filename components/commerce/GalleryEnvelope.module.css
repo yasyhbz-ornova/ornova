@@ -66,6 +66,7 @@
 }
 
 .pocket[aria-expanded="true"] + .reveal { grid-template-rows: 1fr; }
+[data-register-empty] .reveal { grid-template-rows: 1fr; }
 
 .track { min-block-size: 0; overflow: hidden; }
 

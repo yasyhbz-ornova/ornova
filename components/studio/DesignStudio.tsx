@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { GalleryAccountPanel, type WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
+import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import { OrnovaSymbol } from "@/components/ornova/OrnovaBrandMark";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { buildStudioBrief, parseStudioDraft, STUDIO_QUESTIONS, studioLoginPath, type StudioDraft } from "@/lib/studio/conversation";
 import styles from "./DesignStudio.module.css";
 import { transferStudioInquiry } from "@/lib/studio/inquiry-handoff";
 import type { AccountAuthMode } from "@/lib/auth/inputs";
+
+const GalleryAccountPanel = dynamic(() => import("@/components/ornova/GalleryAccountPanel").then((mod) => mod.GalleryAccountPanel), {
+  loading: () => <p role="status">در حال بازکردن دفتر…</p>,
+});
 
 const draftKey = (id: string) => `ornova:studio:${id}`;
 type Conversation = { answers: string[]; input: string; note: string };
@@ -135,6 +139,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     if (inFlight.current || imageMode !== "preview") return;
     setBusy(true); setError(""); inFlight.current = true;
     try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
       const client = createSupabaseBrowserClient();
       const { data: { user }, error: authError } = await client.auth.getUser();
       if (authError && authError.name !== "AuthSessionMissingError") throw authError;
@@ -149,6 +154,7 @@ export function DesignStudio({ draftId, userId, initialBookPage = null, initialA
     if (inFlight.current || imageMode !== "preview" || !brief || !consent || uncertain) return;
     inFlight.current = true; setBusy(true); setError(""); requestId.current ??= crypto.randomUUID();
     try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
       const client = createSupabaseBrowserClient();
       const { data: { user } } = await client.auth.getUser();
       if (!user) { setCurrentUserId(null); setConsent(false); setGate(true); setError("برای ادامه دوباره وارد همان حساب شو؛ مالکیت ایده تغییر نکرده است."); return; }

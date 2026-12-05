@@ -77,15 +77,18 @@ export default async function Home({ searchParams }: Props) {
     product: read("product"),
     archive: read("archive"),
     from: read("from"),
+    view: read("view"),
+    receipt: read("receipt"),
   };
   const draft = read("draft");
   const studioContinuation = galleryPanel === "studio" && isStudioId(draft);
   const catalogRequest = readSearchCatalog();
-  // The room can render from its photographs and category links while the catalog streams.
-  const [galleryProducts, studioDraftOwner] = galleryPanel ? await Promise.all([
-    catalogRequest,
+  const waitForCatalog = galleryPanel && !["phone", "studio", "account"].includes(galleryPanel);
+  // The room and panels without product content can render while the catalog streams.
+  const [galleryProducts, studioDraftOwner] = await Promise.all([
+    waitForCatalog ? catalogRequest : [],
     studioContinuation ? getStudioDraftOwner() : null,
-  ]) : [[], null];
+  ]);
   const publicProduct = galleryPanel === "product" && !initialLocation.archive
     ? galleryProducts?.find((item) => item.slug === initialLocation.product && isPublicGalleryProduct(item))
     : undefined;
@@ -125,7 +128,7 @@ export default async function Home({ searchParams }: Props) {
 
   return <>
     {!galleryPanel && <h1 className="sr-only">{galleryTitle}</h1>}
-    <OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={galleryPanel ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} />
+    <OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={waitForCatalog ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
   </>;
 }

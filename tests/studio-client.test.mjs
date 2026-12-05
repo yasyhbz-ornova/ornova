@@ -36,8 +36,8 @@ function client({ responseStatus = 401, imageMode = "preview", embedded = false,
     if (name === "react/jsx-runtime") return jsx;
     if (name === "next/link") return { default: "a" };
     if (name === "next/image") return { default: "img" };
+    if (name === "next/dynamic") return { default: () => "account-panel" };
     if (name === "next/navigation") return { useRouter: () => ({ push: (value) => { destination = value; } }) };
-    if (name === "@/components/ornova/GalleryAccountPanel") return { GalleryAccountPanel: "account-panel" };
     if (name === "@/components/ornova/OrnovaBrandMark") return { OrnovaSymbol: "ornova-symbol" };
     if (name.endsWith(".module.css")) return { default: new Proxy({}, { get: (_obj, key) => String(key) }) };
     if (name === "@/lib/studio/conversation") return conversation.exports;

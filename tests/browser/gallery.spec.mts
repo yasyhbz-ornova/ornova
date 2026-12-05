@@ -347,7 +347,12 @@ test("magazine chapters show the same cutouts as the tray and retain the selecte
   const lapis = rings.getByRole("link", { name: /نمایش انگشتر نقره «لاجورد شب» روی سینی/ });
   const archiveCutout = /15-f1e14d13\.webp$/;
   await expect(rings.locator("header img")).toHaveAttribute("src", archiveCutout);
-  await expect(lapis.locator("img")).toHaveAttribute("src", archiveCutout);
+  await expect(lapis.locator("img")).toHaveAttribute("src", /15-f1e14d13-magazine-224\.webp$/);
+  const previewSize = await lapis.locator("img").evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
+    return Math.max(image.naturalWidth, image.naturalHeight);
+  });
+  expect(previewSize).toBeLessThanOrEqual(224);
   await lapis.click();
   await expect(tray(page).locator("[data-table-product] img")).toHaveAttribute("src", archiveCutout);
   await page.getByRole("button", { name: /بازگشت به صفحهٔ مجله/ }).click();
@@ -648,9 +653,12 @@ test("the empty cashier opens a short note inside its envelope and returns to th
   const note = register.getByRole("region", { name: "صندوق درخواست خالی است." });
   await expect(note).toBeInViewport({ ratio: 1 });
   await expect(register.getByLabel("رسید موقت صندوق اُرنوا")).toHaveCount(0);
-  await register.getByRole("button", { name: "بستن پاکت صندوق" }).click();
+  const openPocket = register.getByRole("button", { name: "بستن پاکت صندوق" });
+  const openPosition = await openPocket.boundingBox();
+  await openPocket.click();
   await expect(pocket).toHaveAttribute("aria-expanded", "false");
   await expect(note).toHaveCount(0);
+  expect((await pocket.boundingBox())?.y).toBeCloseTo(openPosition!.y, 0);
   await pocket.click();
   await expect(note).toBeInViewport({ ratio: 1 });
   await note.getByRole("button", { name: /دیدن آثار در مجله/ }).click();

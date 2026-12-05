@@ -311,3 +311,9 @@ export function galleryTrayWorkImage(path: string) {
   if (path === originalLapisCutout) return archiveLapisCutout;
   return correctedTrays.get(path) ?? path;
 }
+
+const magazineThumbnails = new Set(Object.values(cutouts).map(({ src }) => galleryTrayWorkImage(src)));
+
+export function galleryMagazineThumbnail(path: string) {
+  return magazineThumbnails.has(path) ? path.replace(/\.webp$/, "-magazine-224.webp") : path;
+}

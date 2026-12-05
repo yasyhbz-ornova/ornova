@@ -11,7 +11,7 @@ import { GalleryPublicImage } from "./GalleryTray";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import { GalleryPhoneNotebook } from "./GalleryPhoneNotebook";
 import { findGalleryShowcasePhoto, galleryRoomSamples, galleryRoomSamplesByCategory, showcaseEntryTrayImage, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
-import { galleryTrayWorkImage } from "@/lib/constants/gallery-tray-cutouts";
+import { galleryMagazineThumbnail, galleryTrayWorkImage } from "@/lib/constants/gallery-tray-cutouts";
 import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
 import { findGalleryProduct } from "@/lib/catalog/gallery-product-link";
 import { buildMagazineIndex, emptyMagazineFilters, findMagazineWorks, type MagazineFilters } from "@/lib/catalog/magazine-index";
@@ -48,7 +48,7 @@ const number = new Intl.NumberFormat("fa-IR");
 type GalleryPanel = "magazine" | "phone" | "contact" | "studio" | "about" | "account" | "library" | "basket" | "ring-builder" | "size-guide" | "guide";
 type Chapter = { kind: "category" | "collection"; id: string };
 type Drawer = Chapter | { kind: GalleryPanel };
-export type GalleryLocation = { panel?: string; category?: string; position?: string; collection?: string; month?: string; product?: string; archive?: string; from?: string };
+export type GalleryLocation = { panel?: string; category?: string; position?: string; collection?: string; month?: string; product?: string; archive?: string; from?: string; view?: string; receipt?: string };
 type TraySelection = GalleryTrayWork & {
   origin?: { drawer: Drawer; backLabel: string; focusId?: string; month?: string; previous: TraySelection | null };
 };
@@ -172,7 +172,7 @@ function MagazineContinuation({ works, renderWork }: {
 function GalleryIndexWork({ id, name, image, href, caption, archiveNumber, onOpen }: { id: string; name: string; image: string; href: string; caption?: string; archiveNumber?: string; onOpen(): void }) {
   return <li>
     <Link id={id} href={href} prefetch={false} className={styles.indexWork} data-archive-photo={archiveNumber} aria-label={`نمایش ${name}${caption ? `، ${caption}` : ""} روی سینی`} onNavigate={(event) => { event.preventDefault(); onOpen(); }}>
-      <span className={styles.indexWorkImage}><GalleryPublicImage src={image} alt="" fill sizes="66px" unoptimized /></span>
+      <span className={styles.indexWorkImage}><GalleryPublicImage src={galleryMagazineThumbnail(image)} alt="" fill sizes="66px" unoptimized /></span>
       <span>{caption && <small className={styles.indexWorkCaption}>{caption}</small>}{name}</span>
     </Link>
   </li>;
@@ -277,7 +277,7 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
   const magazinePageInHistory = useRef<GalleryPanel | null>(null);
   const [sizeGuideFromBuilder, setSizeGuideFromBuilder] = useState(false);
   const initialPanel = initialLocation?.panel;
-  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" ? initialPanel : magazinePageOrigin(initialLocation));
+  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" || initialPanel === "basket" ? initialPanel : magazinePageOrigin(initialLocation));
   const sourceMagazinePage = useSyncExternalStore(subscribeToGalleryPanel, getMagazinePageOriginSnapshot, () => magazinePageOrigin(initialLocation));
   const chapter = useSyncExternalStore(subscribeToGalleryPanel, getMagazineChapterSnapshot, () => magazineChapter(initialLocation));
   const linkedTrayKey = useSyncExternalStore(subscribeToGalleryPanel, getGalleryTraySnapshot, () => trayKey(initialLocation));
@@ -286,7 +286,8 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
   const workshopBookPage = useSyncExternalStore(subscribeToGalleryPanel, getWorkshopBookSnapshot, () => null);
   const accountCompletionMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryCompletionSnapshot, () => false);
   const checkoutArchive = useSyncExternalStore(subscribeToGalleryPanel, getCheckoutArchiveSnapshot, () => null);
-  const receiptSelection = useSyncExternalStore(subscribeToGalleryPanel, getCashierViewSnapshot, () => null);
+  const receiptSelection = useSyncExternalStore(subscribeToGalleryPanel, getCashierViewSnapshot, () =>
+    initialPanel === "basket" && initialLocation?.view === "receipts" ? initialLocation.receipt ?? "" : null);
   const accountInitialError = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthErrorSnapshot, () => null);
   const accountInitialMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthModeSnapshot, () => "login" as const);
   const accountSignOutFailed = useSyncExternalStore(subscribeToGalleryPanel, getGallerySignOutFailureSnapshot, () => false);
