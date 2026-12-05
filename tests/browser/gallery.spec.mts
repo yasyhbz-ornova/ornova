@@ -957,7 +957,7 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(position!.y).toBeGreaterThan(product!.y + product!.height);
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await expect(card.getByText("آبی شبانه", { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(card.getByText("مشخصات اثر", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("شناسنامهٔ اثر", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("ثبت نشده", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("پس از بررسی", { exact: true })).toHaveCount(0);
