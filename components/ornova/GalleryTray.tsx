@@ -1,6 +1,6 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
-import { displayDossierField, incompleteDossierFields, type DossierFieldId } from "@/lib/catalog/dossier-fields";
+import { displayDossierField, dossierFields, incompleteDossierFields } from "@/lib/catalog/dossier-fields";
 import { formatRialAsToman, isCanonicalRial } from "@/lib/commerce/quote-money";
 import { OrnovaSymbol } from "./OrnovaBrandMark";
 import styles from "./GalleryShowcaseConcept.module.css";
@@ -36,13 +36,6 @@ export function GalleryTrayBackdrop({ layout = "responsive" }: { layout?: "respo
 }
 
 const archiveNumber = new Intl.NumberFormat("fa-IR", { minimumIntegerDigits: 2, useGrouping: false });
-const trayFields: readonly { id: DossierFieldId; label: string }[] = [
-  { id: "material", label: "جنس" },
-  { id: "stone", label: "نوع سنگ" },
-  { id: "stoneColor", label: "رنگ سنگ" },
-  { id: "weight", label: "وزن" },
-  { id: "dimensions", label: "ابعاد" },
-];
 
 export function GalleryTrayDossier({ name, details = [], priceRial, month, archive, heading: Heading = "h1", live }: {
   name: string;
@@ -53,39 +46,49 @@ export function GalleryTrayDossier({ name, details = [], priceRial, month, archi
   heading?: "h1" | "h2";
   live?: "off" | "polite";
 }) {
-  const pending = archive ? [] : incompleteDossierFields(details);
-  const price = !archive && isCanonicalRial(priceRial) && priceRial !== "0" ? formatRialAsToman(priceRial) : null;
-  const recorded = archive ? [] : trayFields.flatMap(({ id, label }) => {
+  const pending = incompleteDossierFields(details);
+  const weight = pending.includes("weight") ? "" : displayDossierField(details, "weight");
+  const price = isCanonicalRial(priceRial) && priceRial !== "0" ? formatRialAsToman(priceRial) : null;
+  const recorded = archive ? [] : dossierFields.flatMap(({ id, label }) => {
+    if (id === "dimensions" || id === "weight" || pending.includes(id)) return [];
     const value = displayDossierField(details, id);
-    return value && !pending.includes(id) ? [{ id, label, value }] : [];
+    return value ? [{ id, label, value }] : [];
   });
   const archiveMetaClass = archive?.design && archive.category && archive.month ? undefined : styles.dossierWideDetail;
 
   return <article className={styles.dossier} data-archive-card={Boolean(archive) || undefined}
     data-archive-design={Boolean(archive?.design) || undefined}
-    data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) + Number(Boolean(price)) <= 2 || undefined}
+    data-compact-catalog={!archive && recorded.length + Number(Boolean(month)) <= 2 || undefined}
     tabIndex={0} aria-live={live} aria-label="شناسنامهٔ اثر روی میز">
     <header className={styles.dossierHeader}>
       <span className={styles.dossierIdentity}>
         <OrnovaSymbol className={styles.dossierSymbol} />
-        <span>شناسنامهٔ اثر</span>
+        <span>مشخصات اثر</span>
       </span>
-      {archive && <span className={styles.dossierArchiveNumber}>آرشیو {archiveNumber.format(Number(archive.number))}</span>}
+      {archive && <span className={styles.dossierArchiveNumber}>اثر {archiveNumber.format(Number(archive.number))}</span>}
     </header>
     <Heading className={styles.workTitle}>{name}</Heading>
-    <dl className={styles.workDetails}>
-      {price && <div className={styles.dossierWideDetail}><dt>قیمت اثر</dt><dd>{price}</dd></div>}
+    {(archive || month || recorded.length > 0) && <dl className={styles.workDetails}>
       {month && <div className={styles.dossierWideDetail}><dt>ماه تولد</dt><dd>{month}</dd></div>}
       {archive
         ? <>
-            {archive.category && <div className={archiveMetaClass}><dt>دسته</dt><dd>{archive.category}</dd></div>}
+            {archive.category && <div className={archiveMetaClass}><dt>نوع اثر</dt><dd>{archive.category}</dd></div>}
             {archive.month && <div className={archiveMetaClass}><dt>ماه تولد</dt><dd>{archive.month}</dd></div>}
             {archive.design && <div className={styles.dossierWideDetail}><dt>طرح</dt><dd>{archive.design}</dd></div>}
           </>
-        : recorded.map(({ id, label, value }) => <div key={id} className={id === "dimensions" ? styles.dossierWideDetail : undefined}>
+        : recorded.map(({ id, label, value }) => <div key={id}>
             <dt>{label}</dt><dd>{value}</dd>
           </div>)}
+    </dl>}
+    <dl className={styles.dossierSummary}>
+      <div>
+        <dt>{weight ? "وزن تقریبی" : "وزن"}</dt>
+        <dd data-recorded={Boolean(weight) || undefined}>{weight || "ثبت نشده"}</dd>
+      </div>
+      <div>
+        <dt>قیمت</dt>
+        <dd data-recorded={Boolean(price) || undefined}>{price ?? "استعلامی"}</dd>
+      </div>
     </dl>
-    {pending.length > 0 && <p className={styles.dossierPending}>مشخصات تکمیلی پس از بررسی</p>}
   </article>;
 }

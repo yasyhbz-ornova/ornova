@@ -495,15 +495,14 @@
   overflow: auto;
   border: 1px solid #a68b69;
   border-top-color: #c4a880;
-  border-radius: .48rem .31rem .46rem .37rem / .42rem .45rem .36rem .53rem;
+  border-radius: clamp(.72rem, 1.4cqw, 1.08rem);
   color: var(--ornova-color-graphite);
   font-family: var(--font-persian);
   background:
-    radial-gradient(ellipse at 0% 100%, #7143212b, transparent 29%),
-    radial-gradient(ellipse at 100% 5%, #7b492620, transparent 25%),
-    linear-gradient(145deg, #fff8e26b, #fff6e428 62%, #8f62361a),
-    #e9d6aa url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / cover;
-  box-shadow: inset 0 0 2px 1px #69412235;
+    radial-gradient(ellipse at 4% 98%, #71432126, transparent 33%),
+    radial-gradient(ellipse at 94% 4%, #7b492619, transparent 29%),
+    #e9d6aa url("/images/ornova/gallery/review/ornova-dossier-cotton-paper-v1.webp") center / max(138%, 19rem) auto;
+  box-shadow: inset 0 1px #fff3d4a0, inset 0 -2px 3px #69412230;
 }
 .dossier:focus-visible { outline: 2px solid #f2e8ce; outline-offset: 3px; }
 .dossierHeader { display: flex; align-items: center; justify-content: center; gap: .45rem; margin-block-end: .28rem; color: #534635; line-height: 1.45; font-size: clamp(.72rem, .95cqw, .82rem); }
@@ -524,7 +523,20 @@
 .workDetails dt { color: #5b4b37; white-space: nowrap; }
 .workDetails dd { margin: 0; overflow-wrap: anywhere; }
 .dossier[data-archive-design] .dossierWideDetail { padding-block-start: .25rem; border-block-start: 1px dotted #a79276; }
-.dossierPending { margin: .42rem 0 0; color: #534635; font-size: .72rem; line-height: 1.5; }
+.dossierSummary {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: .45rem;
+  margin: .38rem 0 0;
+  padding-block-start: .28rem;
+  border-block-start: 1px solid #ad947492;
+  font-size: clamp(.7rem, .97cqw, .87rem);
+  line-height: 1.5;
+}
+.dossierSummary > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .05rem .3rem; }
+.dossierSummary dt { color: #5b4b37; }
+.dossierSummary dd { margin: 0; min-width: 0; color: #534635; overflow-wrap: anywhere; }
+.dossierSummary dd[data-recorded] { color: #263c54; font-weight: 650; font-variant-numeric: tabular-nums; }
 .workTitle {
   margin: 0;
   padding: .04rem .1rem .24rem;
@@ -685,13 +697,16 @@
   .dossierSymbol { width: 1.2rem; }
   .workDetails { gap: .2rem .55rem; margin-top: .22rem; font-size: .75rem; line-height: 1.45; }
   .workTitle { padding-bottom: .18rem; font-size: clamp(1rem, 4.1cqw, 1.16rem); line-height: 1.65; }
-  .dossierPending { margin-top: .25rem; }
+  .dossierSummary { margin-block-start: .25rem; padding-block-start: .2rem; }
   .tableActions { top: calc(50% + var(--portrait-tray-art-height) * .172 + .55rem); inset-inline: 6%; }
 }
 @container gallery-tray (max-width: 350px) and (aspect-ratio < 1) {
   .tableComposition { inset-inline: 14%; grid-template-rows: minmax(0, .78fr) minmax(0, 1.38fr); }
   .tableComposition:has([data-tray-cutout]) { grid-template-rows: minmax(0, 1.22fr) minmax(0, .94fr); }
-  .tableComposition:has([data-archive-design]) { grid-template-rows: minmax(0, 1.04fr) minmax(0, 1.12fr); }
+  .tableComposition:has([data-archive-design]) {
+    inset-block: calc(50% - var(--portrait-tray-art-height) * .265) calc(50% - var(--portrait-tray-art-height) * .135);
+    grid-template-rows: minmax(0, .97fr) minmax(0, 1.19fr);
+  }
   .tableComposition:has([data-compact-catalog]) { grid-template-rows: minmax(0, 1.1fr) minmax(0, 1.06fr); }
   .tableDisplay { margin-inline: 3%; }
   .catalogCutout[data-gallery-product-number="07"] { --piece-height: 98cqh; }
@@ -705,6 +720,7 @@
   .workDetails { gap: .12rem .45rem; }
   .workDetails > div { gap: .14rem; }
   .dossier[data-archive-design] .dossierWideDetail { padding-block-start: .12rem; }
+  .dossierSummary { margin-block-start: .16rem; padding-block-start: .14rem; }
 }
 @media (orientation: landscape) and (max-height: 550px) {
   .scene { width: 100%; height: 100svh; height: 100dvh; aspect-ratio: auto; }
@@ -717,11 +733,14 @@
     inset-inline: 12%;
     grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   }
+  .tableComposition:has([data-archive-design]) { inset-block-start: 16%; }
   .tablePaper { width: min(98%, 17.5rem); }
+  .tablePaper:has([data-archive-design]) { translate: -.85rem 0; }
   .dossier { padding: clamp(.45rem, 2cqh, .85rem); }
   .dossierHeader { margin-bottom: .25rem; }
   .workTitle { font-size: clamp(.9rem, 1.6cqw, 1.05rem); line-height: 1.7; }
   .workDetails { gap: .23rem .5rem; margin-top: .28rem; font-size: .75rem; line-height: 1.45; }
+  .dossierSummary { margin-block-start: .25rem; padding-block-start: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .roomView, .tableView, .scene[data-table-open] .tableView { transition: none; }

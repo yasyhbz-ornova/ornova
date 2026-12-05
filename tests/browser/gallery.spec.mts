@@ -511,11 +511,17 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
 
   await page.goto("/?galleryPanel=product&archive=33");
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  await expect(dossier.getByText("اثر ۳۳", { exact: true })).toBeVisible();
+  await expect(dossier.getByText("نوع اثر", { exact: true })).toBeVisible();
+  await expect(dossier.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
   const design = dossier.getByText("سه نگین از درشت به ریز، با شکست کوتاه در انتها", { exact: true });
   await expect(design).toBeInViewport({ ratio: 1 });
-  await page.setViewportSize({ width: 568, height: 320 });
-  await expect(design).toBeInViewport({ ratio: 1 });
-  expect(await dossier.evaluate((item) => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
+  for (const viewport of [{ width: 568, height: 320 }, { width: 320, height: 568 }]) {
+    await page.setViewportSize(viewport);
+    await expect(design).toBeInViewport({ ratio: 1 });
+    await expect(dossier.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await dossier.evaluate((item) => item.scrollHeight - item.clientHeight)).toBeLessThanOrEqual(1);
+  }
 });
 
 test("keyboard tray navigation announces the chosen work without announcing automatic changes", async ({ page }) => {
@@ -915,13 +921,15 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(position!.y).toBeGreaterThan(product!.y + product!.height);
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await expect(card.getByText("آبی شبانه", { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("مشخصات اثر", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("ثبت نشده", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("پس از بررسی", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "ثبت سفارش", exact: true })).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 568, height: 320 });
   await expect(card.getByText("آبی شبانه", { exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 
   await page.setViewportSize({ width: 320, height: 568 });
@@ -934,7 +942,8 @@ test("the narrow mobile tray fits the full catalog card beneath the product", as
   expect(broochHeight).toBeGreaterThan(100);
   await expect(card.getByRole("heading", { name: /نواری مشبک/ })).toBeInViewport({ ratio: 1 });
   await expect(card.getByText("نقره", { exact: true })).toBeVisible();
-  await expect(card.getByText("مشخصات تکمیلی پس از بررسی", { exact: true })).toBeVisible();
+  await expect(card.getByText("ثبت نشده", { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText("استعلامی", { exact: true })).toBeInViewport({ ratio: 1 });
   expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 });
 
@@ -1000,6 +1009,8 @@ test("staff see the toman preview and save an explicit positive rial display pri
   expect(prices).toHaveLength(0);
   await price.fill("۷۲٬۰۰۰٬۰۰۰");
   await expect(page.getByText("نمایش در گالری: ۷٬۲۰۰٬۰۰۰ تومان", { exact: true })).toBeVisible();
+  const card = page.getByRole("figure", { name: "پیش‌نمایش سینی در گالری" }).getByRole("article");
+  await expect(card.getByText("۷٬۲۰۰٬۰۰۰ تومان", { exact: true })).toBeVisible();
   await save.click();
   await expect.poll(() => prices).toEqual(["72000000"]);
 });
@@ -1090,9 +1101,20 @@ test("staff preview matches both public tray layouts and flags a scrolling card 
   await preview.getByRole("button", { name: "دسکتاپ", exact: true }).click();
   expect(await measure(preview.locator('[data-tray-preview="desktop"]'))).toEqual(desktop);
   await preview.getByRole("button", { name: "گوشی", exact: true }).click();
-  await page.getByRole("textbox", { name: "ابعاد تقریبی", exact: true }).fill(`۱۲ × ۸ میلی‌متر، ${"اندازهٔ کامل اثر برای بازبینی ".repeat(6)}`);
+  const weight = page.getByRole("textbox", { name: "وزن تقریبی", exact: true });
+  const dimensions = page.getByRole("textbox", { name: "ابعاد تقریبی", exact: true });
+  await weight.fill("۳٫۲ گرم");
+  await dimensions.fill("۱۲ × ۸ میلی‌متر");
+  const card = preview.getByRole("article");
+  await expect(card.getByText("وزن تقریبی", { exact: true })).toBeVisible();
+  await expect(card.getByText("۳٫۲ گرم", { exact: true })).toBeVisible();
+  await expect(card.getByText("ابعاد تقریبی", { exact: true })).toHaveCount(0);
+  await expect(card.getByText("۱۲ × ۸ میلی‌متر", { exact: true })).toHaveCount(0);
+  expect(await card.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+
+  await page.getByRole("textbox", { name: "رنگ سنگ", exact: true }).fill("آبی تیره و بنفش با رگه‌های روشن و تیره ".repeat(6));
   await expect(preview.getByRole("status")).toContainText("داخل کارت پیمایش کنید");
-  const overflow = await preview.getByRole("article").evaluate((card) => card.scrollHeight - card.clientHeight);
+  const overflow = await card.evaluate((element) => element.scrollHeight - element.clientHeight);
   expect(overflow).toBeGreaterThan(1);
 });
 

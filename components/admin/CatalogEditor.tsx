@@ -397,7 +397,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
       {hasDisplayPriceField && <fieldset className="rounded-lg border border-silver p-4">
         <legend className="px-2 text-sm text-graphite">قیمت روی سایت</legend>
         <label className={labelClass}>قیمت عمومی به ریال<input dir="ltr" inputMode="numeric" maxLength={26} className={fieldClass} value={form.display_price_rial ?? ""} onChange={(event) => update("display_price_rial", event.target.value)} /></label>
-        <p className="mt-2 text-xs leading-6 text-graphite/75">{displayPrice && displayPrice !== "0" ? `نمایش در گالری: ${formatRialAsToman(displayPrice)}` : "قیمت تأییدشدهٔ اثر را وارد کنید. کادر خالی یعنی قیمت عمومی نمایش داده نمی‌شود."}</p>
+        <p className="mt-2 text-xs leading-6 text-graphite/75">{displayPrice && displayPrice !== "0" ? `نمایش در گالری: ${formatRialAsToman(displayPrice)}` : "قیمت تأییدشدهٔ اثر را وارد کنید. اگر کادر خالی باشد، روی کارت «استعلامی» می‌آید."}</p>
       </fieldset>}
       <div className="grid gap-4 md:grid-cols-2">
         <label className={labelClass}>نام اثر<input ref={productName} required maxLength={120} className={fieldClass} value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
@@ -512,6 +512,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
             categoryId={form.category_id}
             details={form.details}
             month={previewMonth}
+            priceRial={displayPrice ?? undefined}
             path={trayPath}
             imageReady={trayReady === true}
             busy={busy}
