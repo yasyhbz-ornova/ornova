@@ -558,6 +558,67 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
   }
 });
 
+test("the current work stays on the tray until the next cutout has decoded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const release = Promise.withResolvers<void>();
+  const hold = /\/tray-cutouts\/04-5fd8f6b5\.webp$/;
+  await page.route(hold, async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  await page.goto("/?galleryPanel=product&archive=05");
+  const title = tray(page).getByRole("heading", { level: 1 });
+  const first = tray(page).locator('[data-gallery-product-number="05"] img');
+  await first.evaluate((image: HTMLImageElement) => image.decode());
+  const initialTitle = await title.innerText();
+  const next = page.getByRole("link", { name: "اثر بعدی", exact: true });
+  try {
+    await next.click();
+    await expect(page.getByText("عکس اثر در حال بارگیری است.", { exact: true })).toBeVisible();
+    await expect(title).toHaveText(initialTitle);
+    await expect(first).toHaveJSProperty("complete", true);
+    await expect(page).toHaveURL(/archive=05$/);
+  } finally {
+    release.resolve();
+  }
+  await expect(page).toHaveURL(/archive=04$/);
+  const loaded = tray(page).locator('[data-gallery-product-number="04"] img');
+  expect(await loaded.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(title).toHaveText("انگشتر مُهر گاو");
+  await expect(page.getByText("عکس اثر در حال بارگیری است.", { exact: true })).toHaveCount(0);
+});
+
+test("repeated tray navigation ignores stale photo loads and a failed photo can be retried", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const release = Promise.withResolvers<void>();
+  const delayed = /\/tray-cutouts\/04-5fd8f6b5\.webp$/;
+  await page.route(delayed, async (route) => {
+    await release.promise;
+    await route.fulfill({ status: 404 });
+  });
+  await page.goto("/?galleryPanel=product&archive=05");
+  const next = page.getByRole("link", { name: "اثر بعدی", exact: true });
+  const previous = page.getByRole("link", { name: "اثر قبلی", exact: true });
+  try {
+    await next.click();
+    await expect(page.getByText("عکس اثر در حال بارگیری است.", { exact: true })).toBeVisible();
+    await next.click();
+    await expect(page).toHaveURL(/archive=19$/);
+  } finally {
+    release.resolve();
+  }
+  await expect(tray(page).locator('[data-gallery-product-number="19"]')).toBeVisible();
+  const error = page.getByText("عکس باز نشد. دوباره ورق بزنید.", { exact: true });
+  await expect(error).toHaveCount(0);
+  await previous.click();
+  await expect(error).toBeVisible();
+  await expect(page).toHaveURL(/archive=19$/);
+  await page.unroute(delayed);
+  await previous.click();
+  await expect(page).toHaveURL(/archive=04$/);
+  await expect(error).toHaveCount(0);
+});
+
 test("keyboard tray navigation announces the chosen work without announcing automatic changes", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -571,6 +632,7 @@ test("keyboard tray navigation announces the chosen work without announcing auto
 
   const next = page.getByRole("button", { name: "اثر بعدی" });
   await next.press("Enter");
+  await expect(heading).not.toHaveText(initialTitle);
   const selectedTitle = await heading.innerText();
   expect(selectedTitle).not.toBe(initialTitle);
   await expect(next).toBeFocused();
@@ -1507,12 +1569,14 @@ test("the brooch label stays beside the cabinet and the first work is upright", 
   await expect(tray(page).getByRole("heading")).toHaveText("سنجاق‌سینهٔ نواری مشبک");
   await expect(tray(page).getByRole("img", { name: "سنجاق‌سینهٔ نواری مشبک" })).toHaveCSS("transform", "none");
   const next = page.getByRole("button", { name: "اثر بعدی" });
+  const heading = tray(page).getByRole("heading");
   const titles = new Set<string>();
   for (;;) {
-    const title = (await tray(page).getByRole("heading").textContent())!;
+    const title = (await heading.textContent())!;
     if (titles.has(title)) break;
     titles.add(title);
     await next.click();
+    await expect(heading).not.toHaveText(title);
   }
   expect(titles).toEqual(new Set(["سنجاق‌سینهٔ نواری مشبک", "سنجاق‌سینهٔ دندان تاج‌دار", "نشان سینهٔ ترازوی عدالت"]));
 });
@@ -1652,8 +1716,11 @@ test("the tray selection stays attached to the order and its named receipt", asy
   await page.clock.install();
   await page.getByRole("link", { name: "نمایش انگشتر روی میز", exact: true }).click();
   const selected = tray(page).locator('[data-gallery-product-number="05"]');
+  const heading = tray(page).getByRole("heading", { level: 1 });
   for (let step = 0; step < 12 && !(await selected.count()); step++) {
+    const currentTitle = await heading.innerText();
     await page.getByRole("button", { name: "اثر بعدی" }).click();
+    await expect(heading).not.toHaveText(currentTitle);
   }
   await expect(selected).toBeVisible();
   await tray(page).getByRole("heading", { name: title }).scrollIntoViewIfNeeded();

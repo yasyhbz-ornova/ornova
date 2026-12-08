@@ -2,7 +2,7 @@
 
 import Link, { type LinkProps } from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { RequestBasketButton } from "@/components/commerce/RequestBasketButton";
 import { catalogCategories, type CatalogCategoryId } from "@/lib/constants/catalog";
 import { findBirthMonth, findGalleryBirthMonthWork } from "@/lib/constants/collections";
@@ -63,6 +63,8 @@ type WorkPreview = ({ product: Pick<Product, "slug" | "categoryId"> } | { photo:
   onSelect?(work: GalleryTrayWork): void;
   onClose(): void;
 };
+type TrayEntry = NonNullable<ReturnType<typeof trayVisibleShowcaseEntries>[CatalogCategoryId]>[number];
+type TrayTurn = { from: TrayEntry; index: number; image: string; manual: boolean };
 
 export function GalleryShowcaseConcept({ products, catalogPending = false, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel }: {
   products: Product[];
@@ -111,6 +113,10 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const [paperHovered, setPaperHovered] = useState(false);
   const [paperFocused, setPaperFocused] = useState(false);
   const [manualWorkTitle, setManualWorkTitle] = useState("");
+  const [pendingTurn, setPendingTurn] = useState<TrayTurn | null>(null);
+  const pendingTurnRef = useRef<TrayTurn | null>(null);
+  const [failedTurn, setFailedTurn] = useState<TrayEntry | null>(null);
+  const [preparedFallback, setPreparedFallback] = useState<{ path: string; src: string }>();
   const [roomArtReady, setRoomArtReady] = useState(false);
   const [useLocalRoomArt, setUseLocalRoomArt] = useState(false);
   const roomOrigin = useLocalRoomArt ? "" : galleryAssetOrigin;
@@ -132,6 +138,11 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const visibleGuideStop = !tableOpen && !magazineOpen && !panelOpen ? guide.stop : undefined;
   const pointedShelf = hoveredShelf ?? focusedShelf;
   const visibleTooltip = !tableOpen && !magazineOpen && !panelOpen && pointedShelf !== dismissedTooltip ? pointedShelf : null;
+
+  const updateTurn = useCallback((turn: TrayTurn | null) => {
+    pendingTurnRef.current = turn;
+    setPendingTurn(turn);
+  }, []);
 
   useEffect(() => {
     if (!visibleTooltip) return;
@@ -157,6 +168,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
 
   function showCategory(id: CatalogCategoryId, trigger?: HTMLElement, position?: number) {
     if (!entriesByCategory[id]?.length) return;
+    updateTurn(null);
+    setFailedTurn(null);
     const fromShelf = Boolean(trigger?.dataset.standId);
     if (fromShelf) guide.follow("showcase");
     if (position !== undefined) setIndices((previous) => ({ ...previous, [id]: position }));
@@ -172,6 +185,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   }
 
   function closeTable() {
+    updateTurn(null);
+    setFailedTurn(null);
     setPreviewPosition(null);
     swipeStart.current = null;
     swipeClickUntil.current = 0;
@@ -257,6 +272,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
     : activeCategory ? indices[activeCategory] ?? 0 : 0;
   const activeIndex = Math.max(0, requestedIndex) % Math.max(activeCount, 1);
   const activeEntry = activeEntries[activeIndex];
+  const turn = !panelOpen && !photoOpen && pendingTurn?.from === activeEntry ? pendingTurn : null;
+  if (pendingTurn && !turn) setPendingTurn(null);
   const activeSample = activeEntry?.sample;
   const trayImage = activeEntry && showcaseEntryTrayImage(activeEntry);
   const linkedProduct = activeEntry?.product;
@@ -270,18 +287,16 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const autoAdvance = !reducedMotion && !previewEntry;
   const backLabel = workPreview?.backLabel ?? "بازگشت به گالری";
   const backHref = previewEntry ? workPreview?.backHref : table?.fromLink ? "/" : undefined;
+  const advanceAutomatically = useEffectEvent(() => moveSample(1, false));
+  const expireTurn = useEffectEvent(failTurn);
 
   useEffect(() => {
-    if (!activeCategory || activeCount < 2 || !autoAdvance || panelOpen || paperHovered || paperFocused || workHovered || workFocused || photoOpen) return;
-    const category = activeCategory;
+    if (!activeCategory || activeCount < 2 || !autoAdvance || panelOpen || paperHovered || paperFocused || workHovered || workFocused || photoOpen || turn) return;
     let timer: number;
     function schedule() {
       window.clearTimeout(timer);
       if (document.hidden) return;
-      timer = window.setTimeout(() => {
-        setManualWorkTitle("");
-        setIndices((current) => ({ ...current, [category]: (activeIndex + 1) % activeCount }));
-      }, workInterval);
+      timer = window.setTimeout(() => advanceAutomatically(), workInterval);
     }
     schedule();
     document.addEventListener("visibilitychange", schedule);
@@ -289,25 +304,59 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [activeCategory, activeCount, activeIndex, autoAdvance, panelOpen, paperHovered, paperFocused, workHovered, workFocused, photoOpen]);
+  }, [activeCategory, activeCount, activeIndex, autoAdvance, panelOpen, paperHovered, paperFocused, workHovered, workFocused, photoOpen, turn]);
 
-  const moveSample = (step: number) => {
-    if (!activeCategory || activeCount < 2) return;
-    const nextIndex = (activeIndex + step + activeCount) % activeCount;
-    const work = activeEntries[nextIndex];
+  function failTurn(failed: TrayTurn) {
+    if (pendingTurnRef.current !== failed) return;
+    updateTurn(null);
+    if (failed.manual) setFailedTurn(failed.from);
+  }
+
+  useEffect(() => {
+    if (!turn) return;
+    const timer = window.setTimeout(() => expireTurn(turn), 8000);
+    return () => {
+      window.clearTimeout(timer);
+      if (pendingTurnRef.current === turn) pendingTurnRef.current = null;
+    };
+  }, [turn]);
+
+  function moveSample(step: number, manual = true) {
+    if (!activeEntry || !activeCategory || activeCount < 2) return;
+    const pending = pendingTurnRef.current;
+    const current = pending?.from === activeEntry ? pending.index : activeIndex;
+    const nextIndex = (current + step + activeCount) % activeCount;
+    const image = showcaseEntryTrayImage(activeEntries[nextIndex]);
+    setFailedTurn(null);
+    if (nextIndex === activeIndex || !image) {
+      updateTurn(null);
+      return;
+    }
+    updateTurn({ from: activeEntry, index: nextIndex, image, manual });
+  }
+
+  function finishTurn(loaded: TrayTurn, src: string) {
+    if (!activeCategory || pendingTurnRef.current !== loaded || loaded !== turn) return;
+    const work = activeEntries[loaded.index];
+    updateTurn(null);
+    if (galleryAssetOrigin && src === new URL(loaded.image, window.location.href).href) {
+      setPreparedFallback({ path: loaded.image, src });
+    } else {
+      setPreparedFallback(undefined);
+    }
     setWorkHovered(false);
-    setManualWorkTitle(work.product?.name ?? work.sample?.title ?? "");
+    setManualWorkTitle(loaded.manual ? work.product?.name ?? work.sample?.title ?? "" : "");
     if (workPreview?.onSelect) {
       workPreview.onSelect(work.product ? { product: work.product } : { photo: work.sample });
       return;
     }
     if (previewIdentity) {
-      setPreviewPosition({ identity: previewIdentity, index: nextIndex });
+      setPreviewPosition({ identity: previewIdentity, index: loaded.index });
       return;
     }
-    setIndices((current) => ({ ...current, [activeCategory]: nextIndex }));
-    if (table?.fromLink) window.history.replaceState(window.history.state, "", shelfHref(activeCategory, nextIndex));
-  };
+    setIndices((current) => ({ ...current, [activeCategory]: loaded.index }));
+    if (table?.fromLink) window.history.replaceState(window.history.state, "", shelfHref(activeCategory, loaded.index));
+  }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
     if (activeCount < 2 || event.pointerType !== "touch" || !event.isPrimary) return;
@@ -476,9 +525,12 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
                   data-gallery-product-number={activeSample?.number}
                   data-tray-cutout={linkedProduct ? undefined : true}
                 >
-                  <GalleryWorkInspection name={workName} trayImage={trayImage} photos={workPhotos} fibonacciPhotoSize={fibonacciPhotoSize}
+                  <GalleryWorkInspection name={workName} trayImage={preparedFallback?.path === trayImage ? preparedFallback.src : trayImage} photos={workPhotos} fibonacciPhotoSize={fibonacciPhotoSize}
                     blockClick={() => performance.now() < swipeClickUntil.current}
-                    onHoverChange={setWorkHovered} onOpenChange={setPhotoOpen} />
+                    onHoverChange={setWorkHovered} onOpenChange={(open) => {
+                      if (open) updateTurn(null);
+                      setPhotoOpen(open);
+                    }} />
                 </div>}
               </div>
             </div>
@@ -504,6 +556,10 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
               />
             </div>
           </div>
+          {turn && <GalleryPublicImage key={turn.image} src={turn.image} alt="" width={1} height={1}
+            className="hidden" loading="eager" unoptimized
+            onLoad={(event) => finishTurn(turn, event.currentTarget.currentSrc)}
+            onError={() => failTurn(turn)} />}
           <div className={styles.tableActions} role="group" aria-label="سفارش و ورق زدن آثار">
             {trayArrow(-1, "اثر قبلی")}
             <div
@@ -517,6 +573,9 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
                 ? <RequestBasketButton key={linkedProduct.slug} item={{ slug: linkedProduct.slug, name: linkedProduct.name, category: linkedProduct.category }} label="ثبت سفارش" keepExistingQuantity onAdded={openBasket} />
                 : activeSample && <Link {...panelLink(`/?galleryPanel=account&complete=1&archive=${activeSample.number}`)}>ثبت سفارش</Link>}
             </div>
+            {(turn?.manual || (failedTurn && failedTurn === activeEntry)) && <p className={styles.tableTurnStatus} role="status">
+              {turn ? "عکس اثر در حال بارگیری است." : "عکس باز نشد. دوباره ورق بزنید."}
+            </p>}
             {trayArrow(1, "اثر بعدی")}
           </div></>}
         </>}
