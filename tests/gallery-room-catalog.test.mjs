@@ -13,9 +13,9 @@ function load(path, dependencies = {}) {
   new Function("require", "exports", ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)((name) => dependencies[name] ?? require(name), loaded.exports);
   return loaded.exports;
 }
-const renders = load("lib/constants/gallery-renders.ts");
 const { galleryTrayMask } = load("lib/constants/gallery-tray-masks.ts");
 const tray = load("lib/constants/gallery-tray-cutouts.ts");
+const renders = load("lib/constants/gallery-renders.ts", { "./gallery-tray-cutouts": tray });
 const links = load("lib/catalog/gallery-product-link.ts", { "../constants/gallery-tray-cutouts": tray });
 const { galleryTrayCutout } = tray;
 const room = load("lib/constants/gallery-room-samples.ts", { "./gallery-renders": renders, "../catalog/gallery-product-link": links, "./gallery-tray-cutouts": tray });
@@ -147,9 +147,9 @@ test("the corrected Fibonacci stand renders show open connectors and retain thei
     .raw().toBuffer({ resolveWithObject: true });
 
   for (const number of ["08", "23", "24", "25", "26", "27", "28", "29", "30", "31"]) {
-    const sample = room.galleryRoomSamples.find((work) => work.number === number);
+    const sample = renders.galleryRenders.find((work) => work.number === number);
     const original = galleryTrayCutout(sample);
-    const reviewTray = room.showcaseEntryTrayImage({ sample, product: null });
+    const reviewTray = tray.galleryTrayWorkImage(original.src);
     const reviewDetail = tray.galleryWorkInspectionImage(sample.src);
     assert.match(reviewTray, /fibonacci-connectors\/tray\//);
     assert.match(reviewDetail, /fibonacci-connectors\/detail\//);
@@ -158,7 +158,7 @@ test("the corrected Fibonacci stand renders show open connectors and retain thei
       readImage(original.src), readImage(reviewTray), readImage(reviewDetail),
     ]);
     assert.deepEqual(revised.info, archive.info);
-    assert.deepEqual([stand.info.width, stand.info.height], sample.image);
+    assert.deepEqual([stand.info.width, stand.info.height], [sample.width, sample.height]);
 
     const patchX = 336 - original.bounds[0];
     const patchY = 337 - original.bounds[1];
@@ -276,7 +276,7 @@ test("withheld tray photos stay in the historical index and a replacement can ap
 
 test("tray cutouts cover the six displays and match their precise original photos", () => {
   const samples = room.galleryRoomSamples;
-  assert.equal(samples.length, 52);
+  assert.equal(samples.length, 50);
   assert.equal(new Set(samples.map((sample) => sample.categoryId)).size, 6);
   for (const sample of samples) {
     const mask = galleryTrayMask(sample);
@@ -298,6 +298,11 @@ test("distinct visible archive works have distinct titles in the book and on the
   for (const { number, title } of photos) {
     assert.equal(sampleTitles.get(number), title, number);
   }
+  const entries = room.trayVisibleShowcaseEntries([]);
+  for (const { candidate, reference } of renders.galleryPhotoComparisons) {
+    assert.equal(room.findGalleryShowcasePhoto(entries, candidate), null);
+    assert.ok(room.findGalleryShowcasePhoto(entries, reference));
+  }
 });
 
 test("both signet faces extend above their stand in the corrected crops", () => {
@@ -313,7 +318,7 @@ test("both signet faces extend above their stand in the corrected crops", () => 
 
 test("the violet and blue stones remain visible on the flower tray images", async () => {
   for (const [number, centerX, centerY] of [["26", 81, 391], ["27", 81, 391], ["28", 80, 392]]) {
-    const sample = room.galleryRoomSamplesByCategory.pendants.find((photo) => photo.number === number);
+    const sample = renders.galleryRenders.find((photo) => photo.number === number);
     const cutout = galleryTrayCutout(sample);
     const source = fileURLToPath(new URL(`../public${cutout.src}`, import.meta.url));
     const { data, info } = await sharp(source).raw().toBuffer({ resolveWithObject: true });

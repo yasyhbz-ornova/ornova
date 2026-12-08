@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTs } from "./helpers/load-ts.mjs";
 
-const { galleryRenders, visibleGalleryRenders } = loadTs("lib/constants/gallery-renders.ts");
+const { galleryPhotoComparisons, galleryRenders, visibleGalleryRenders, isReferenceOnlyGalleryPhoto } = loadTs("lib/constants/gallery-renders.ts");
 const { galleryTrayCutout, galleryTrayWorkImage, galleryWorkInspectionImage } = loadTs("lib/constants/gallery-tray-cutouts.ts");
 const photoDraft = loadTs("lib/catalog/photo-draft.ts");
 const { draftCatalogFormFromPhoto } = photoDraft;
 
-test("ready final photos start private review records, but the marked duplicate cannot", () => {
+test("ready final photos start private review records, while excluded and ambiguous images cannot", () => {
   assert.equal(galleryRenders.length, 53);
   const slugs = new Set();
   for (const photo of galleryRenders) {
     const draft = draftCatalogFormFromPhoto(photo);
-    if (photo.number === "06") {
+    if (["06", "27", "30"].includes(photo.number)) {
       assert.equal(draft, null);
       continue;
     }
@@ -25,6 +25,23 @@ test("ready final photos start private review records, but the marked duplicate 
     assert.equal(draft.stand_image_path, photo.src.replace("/final-renders/", "/tray-cutouts/"));
     assert.equal(slugs.has(draft.slug), false);
     slugs.add(draft.slug);
+  }
+});
+
+test("ambiguous pendants and their derivatives stay out of public views while old receipts retain their labels", () => {
+  const { readArchiveReference } = loadTs("lib/account/inquiry-receipts.ts");
+  assert.deepEqual(galleryPhotoComparisons.map(({ candidate, reference }) => [candidate.number, reference.number]), [["27", "26"], ["30", "23"]]);
+  for (const { candidate, reference } of galleryPhotoComparisons) {
+    assert.ok(visibleGalleryRenders.includes(reference));
+    assert.ok(!visibleGalleryRenders.includes(candidate));
+    const cutout = galleryTrayCutout(candidate).src;
+    for (const path of [candidate.src, cutout, galleryTrayWorkImage(cutout), galleryWorkInspectionImage(candidate.src)]) {
+      assert.equal(isReferenceOnlyGalleryPhoto(path), true);
+    }
+    assert.deepEqual(readArchiveReference(`درخواست سفارش اثر آرشیو «${candidate.title}» (عکس ${candidate.number})\n\nیادداشت مشتری`), {
+      title: candidate.title,
+      number: candidate.number,
+    });
   }
 });
 

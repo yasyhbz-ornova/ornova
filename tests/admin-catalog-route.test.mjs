@@ -13,8 +13,8 @@ function load(path, dependencies = {}, network = globalThis.fetch, runtime = pro
   return loaded.exports;
 }
 const catalog = load("lib/constants/catalog.ts");
-const renders = load("lib/constants/gallery-renders.ts");
 const cutouts = load("lib/constants/gallery-tray-cutouts.ts");
+const renders = load("lib/constants/gallery-renders.ts", { "./gallery-tray-cutouts": cutouts });
 const collections = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
 const schema = load("lib/catalog/product-input.ts", { "@/lib/constants/catalog": catalog, "@/lib/constants/collections": collections, "@/lib/commerce/quote-money": load("lib/commerce/quote-money.ts") });
 const authorization = load("lib/auth/authorization.ts");

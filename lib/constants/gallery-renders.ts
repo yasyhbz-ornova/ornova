@@ -1,6 +1,7 @@
 import type { CatalogCategoryId } from "./catalog";
+import { galleryArchivePhotoSource } from "./gallery-tray-cutouts";
 
-export type GalleryRender = { number: string; sourcePrefix: string; title: string; categoryId: CatalogCategoryId | null; status: "ready" | "duplicate" | "review"; duplicateOf?: string; needsCompleteView?: boolean; src: string; width: number; height: number };
+export type GalleryRender = { number: string; sourcePrefix: string; title: string; categoryId: CatalogCategoryId | null; status: "ready" | "duplicate" | "review"; duplicateOf?: string; reviewAgainst?: string; needsCompleteView?: boolean; src: string; width: number; height: number };
 
 export const galleryRenders: readonly GalleryRender[] = [
   {
@@ -269,7 +270,8 @@ export const galleryRenders: readonly GalleryRender[] = [
     "sourcePrefix": "1b15f65a",
     "title": "آویز فیبوناچی با نگین آبی تیره",
     "categoryId": "pendants",
-    "status": "ready",
+    "status": "review",
+    "reviewAgainst": "26",
     "src": "/images/ornova/gallery/final-renders/27-1b15f65a.webp",
     "width": 669,
     "height": 988
@@ -299,7 +301,8 @@ export const galleryRenders: readonly GalleryRender[] = [
     "sourcePrefix": "edb2c3ff",
     "title": "آویز فیبوناچی با نگین صورتی",
     "categoryId": "pendants",
-    "status": "ready",
+    "status": "review",
+    "reviewAgainst": "23",
     "src": "/images/ornova/gallery/final-renders/30-edb2c3ff.webp",
     "width": 669,
     "height": 988
@@ -542,7 +545,17 @@ function isVisiblePhoto(render: GalleryRender) {
 
 export const visibleGalleryRenders = galleryRenders.filter(isVisiblePhoto);
 const referenceOnlyPaths = new Set(galleryRenders.filter((render) => !isVisiblePhoto(render)).map(({ src }) => src));
+export const galleryPhotoComparisons = galleryRenders.flatMap((candidate) => {
+  const reference = candidate.status === "review" && candidate.reviewAgainst
+    ? visibleGalleryRenders.find(({ number }) => number === candidate.reviewAgainst)
+    : undefined;
+  return reference ? [{ candidate, reference }] : [];
+});
+
+export function findReceiptGalleryRender(number: string) {
+  return galleryRenders.find((render) => render.number === number && (isVisiblePhoto(render) || Boolean(render.reviewAgainst)));
+}
 
 export function isReferenceOnlyGalleryPhoto(path: string | null | undefined): boolean {
-  return Boolean(path && referenceOnlyPaths.has(path));
+  return Boolean(path && referenceOnlyPaths.has(galleryArchivePhotoSource(path)));
 }

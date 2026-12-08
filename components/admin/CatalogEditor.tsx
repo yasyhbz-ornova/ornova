@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
+import { galleryPhotoComparisons, galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
 import { galleryArchivePhotoSource, galleryTrayCutout, galleryWorkInspectionImage } from "@/lib/constants/gallery-tray-cutouts";
 import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/lib/constants/catalog";
 import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "@/lib/catalog/product-input";
@@ -357,6 +357,21 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
             </button>
           </li>;
         })}</ul>}
+      {catalogReadReady && <details className="mt-6 border-t border-silver pt-4">
+        <summary className="cursor-pointer text-sm text-graphite">عکس‌های نیازمند تطبیق ({number.format(galleryPhotoComparisons.length)})</summary>
+        <p className="mt-2 text-xs leading-6 text-graphite/75">این عکس‌ها تا مشخص‌شدن هویت اثر از گالری کنار گذاشته شده‌اند.</p>
+        <ul className="mt-3 space-y-3">
+          {galleryPhotoComparisons.map(({ candidate, reference }) => <li key={candidate.number} className="grid grid-cols-2 gap-2 rounded-md border border-silver bg-ivory p-2">
+            {[{ photo: candidate, label: "در انتظار تطبیق" }, { photo: reference, label: "نمای تأییدشده" }].map(({ photo, label }) => <figure key={photo.number}>
+              <Image src={photo.src} alt={photo.title} width={144} height={180} className="aspect-[4/5] w-full rounded-sm object-contain" />
+              <figcaption className="mt-1 text-xs leading-6 text-graphite">
+                <span className="block text-sapphire">عکس {number.format(Number(photo.number))} · {label}</span>
+                {photo.title}
+              </figcaption>
+            </figure>)}
+          </li>)}
+        </ul>
+      </details>}
       {catalogReadReady && <details className="mt-6 border-t border-silver pt-4">
         <summary className="cursor-pointer text-sm text-graphite">بازبینی عکس‌ها · {new Intl.NumberFormat("fa-IR").format(unlinkedPhotos.length)} در صف</summary>
         <p className="mt-2 text-xs leading-6 text-graphite/70">اگر دو عکس از یک طرح هستند، برای نمای دوم «افزودن به اثر باز» را بزنید. فقط برای طرحی جدا پیش‌نویس تازه بسازید.</p>

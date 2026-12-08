@@ -50,7 +50,7 @@ function routeFixture({ user = { id: "customer-a" }, rpcError = null, catalogErr
   const { POST } = load("app/api/inquiries/route.ts", {
     "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) }, from: () => ({ select: () => ({ in: () => ({ eq: async () => ({ data: catalogError ? null : catalogRows, error: catalogError }) }) }) }), rpc: async (...args) => { calls.push(args); return { data: rpcError ? null : "inquiry-id", error: rpcError }; } }) },
     "@/lib/constants/products": load("lib/constants/products.ts"),
-    "@/lib/constants/gallery-renders": load("lib/constants/gallery-renders.ts"),
+    "@/lib/constants/gallery-renders": load("lib/constants/gallery-renders.ts", { "./gallery-tray-cutouts": load("lib/constants/gallery-tray-cutouts.ts") }),
     "@/lib/commerce/product-preferences": prefs,
     "@/lib/auth/authorization": load("lib/auth/authorization.ts"),
   });

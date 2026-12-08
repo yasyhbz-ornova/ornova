@@ -535,9 +535,10 @@ test("the Fibonacci leaf opens each matched flower and keeps unconfirmed months 
     await expect(work).toBeFocused();
   }
   const archive = leaf.getByRole("region", { name: "آویزهای آرشیوی مجموعه", exact: true });
-  await expect(archive.getByRole("link")).toHaveCount(3);
-  await archive.locator('[data-archive-photo="27"]').click();
-  await expect(tray(page).locator('[data-gallery-product-number="27"]')).toBeVisible();
+  await expect(archive.getByRole("link")).toHaveCount(1);
+  await expect(archive.locator('[data-archive-photo="27"], [data-archive-photo="30"]')).toHaveCount(0);
+  await archive.locator('[data-archive-photo="08"]').click();
+  await expect(tray(page).locator('[data-gallery-product-number="08"]')).toBeVisible();
   const dossier = tray(page).getByRole("article", { name: "شناسنامهٔ اثر روی میز" });
   await expect(dossier).not.toContainText("ماه تولد");
   await expect(dossier.getByText("طرح", { exact: true })).toHaveCount(0);
@@ -1210,6 +1211,15 @@ test("staff can open an existing month draft or prepare a missing work without s
     await route.fulfill({ json: { products: [flower, halfSet, mismatched], hasBirthMonthField: true } });
   });
   await page.goto("/admin/catalog");
+  await page.getByText("عکس‌های نیازمند تطبیق (۲)", { exact: true }).click();
+  for (const label of [
+    "عکس ۲۷ · در انتظار تطبیق", "عکس ۲۶ · نمای تأییدشده",
+    "عکس ۳۰ · در انتظار تطبیق", "عکس ۲۳ · نمای تأییدشده",
+  ]) {
+    const figure = page.getByRole("figure").filter({ hasText: label });
+    await expect(figure).toBeVisible();
+    await figure.getByRole("img").evaluate((image: HTMLImageElement) => image.decode());
+  }
   await page.getByText("عکس‌های ماه تولد در انتظار تکمیل (۶)", { exact: true }).click();
   const queue = page.getByRole("list", { name: "جای خالی عکس ماه‌های تولد" });
   await expect(queue.getByRole("listitem")).toHaveCount(6);

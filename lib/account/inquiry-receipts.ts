@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { visibleGalleryRenders } from "@/lib/constants/gallery-renders";
+import { findReceiptGalleryRender } from "@/lib/constants/gallery-renders";
 import type { InquiryReceipt } from "@/lib/commerce/inquiry-receipt";
 import { parseProductPreferences } from "@/lib/commerce/product-preferences";
 import { readInquiryItems } from "./inquiry-items";
@@ -37,7 +37,7 @@ export function readArchiveReference(message: string) {
   const match = /^درخواست سفارش اثر آرشیو «([^\r\n]+)» \(عکس ([0-9]{2})\)$/u.exec(reference);
   if (!match) return null;
   const [, title, number] = match;
-  const archive = visibleGalleryRenders.find((photo) => photo.number === number);
+  const archive = findReceiptGalleryRender(number);
   if (!archive || (title !== archive.title && title !== previousArchiveTitles[number])) return null;
   return { title, number };
 }

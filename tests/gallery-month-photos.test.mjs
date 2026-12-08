@@ -11,8 +11,8 @@ function load(file, dependencies = {}) {
   return result.exports;
 }
 
-const renders = load("lib/constants/gallery-renders.ts");
 const cutouts = load("lib/constants/gallery-tray-cutouts.ts");
+const renders = load("lib/constants/gallery-renders.ts", { "./gallery-tray-cutouts": cutouts });
 const { galleryCollections, findGalleryBirthMonth, findGalleryBirthMonthWork, findConflictingBirthMonthPhoto } = load("lib/constants/collections.ts", { "./gallery-renders": renders, "./gallery-tray-cutouts": cutouts });
 const { birthMonths } = galleryCollections.find(({ id }) => id === "birth-months");
 
@@ -50,7 +50,7 @@ test("the shared month lookup accepts all 29 confirmed photos and rejects unmatc
   }
   assert.equal(confirmed, 29);
   assert.equal(findGalleryBirthMonth(renders.visibleGalleryRenders.find(({ number }) => number === "05")), undefined);
-  assert.equal(findGalleryBirthMonthWork(renders.visibleGalleryRenders.find(({ number }) => number === "27")), undefined);
+  assert.equal(findGalleryBirthMonthWork(renders.galleryRenders.find(({ number }) => number === "27")), undefined);
 });
 
 test("the archive month also applies to a corrected full photo or transparent cutout", () => {
