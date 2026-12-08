@@ -93,6 +93,7 @@ export default async function Home({ searchParams }: Props) {
     ? galleryProducts?.find((item) => item.slug === initialLocation.product && isPublicGalleryProduct(item))
     : undefined;
   const siteOrigin = getSiteOrigin();
+  const productUrl = publicProduct && siteOrigin + publicProductPath(publicProduct.slug);
   const organization = {
     "@type": "Organization",
     "@id": siteOrigin + "/#ornova",
@@ -114,14 +115,22 @@ export default async function Home({ searchParams }: Props) {
         inLanguage: "fa",
         publisher: { "@id": organization["@id"] },
       }] : []),
-      ...(publicProduct ? [{
-        "@type": "Product",
+      ...(publicProduct && productUrl ? [{
         name: publicProduct.name,
-        category: publicProduct.category,
         description: publicProduct.description,
-        url: siteOrigin + publicProductPath(publicProduct.slug),
+        url: productUrl,
         image: new URL(publicProduct.image, siteOrigin).href,
-        brand: { "@type": "Brand", name: "Ornova by Yas" },
+        ...(publicProduct.displayPriceRial ? {
+          "@type": "Product",
+          category: publicProduct.category,
+          brand: { "@type": "Brand", name: "Ornova by Yas" },
+          offers: {
+            "@type": "Offer",
+            url: productUrl,
+            price: publicProduct.displayPriceRial,
+            priceCurrency: "IRR",
+          },
+        } : { "@type": "ItemPage", inLanguage: "fa" }),
       }] : []),
     ],
   };

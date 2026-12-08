@@ -35,9 +35,10 @@ test("indexable gallery surfaces share their canonical with the sitemap", async 
   }
   await expect(page).toHaveTitle(/لاجورد شب/);
   const schema = await page.locator('script[type="application/ld+json"]').evaluate((node) => JSON.parse(node.textContent ?? "{}"));
-  expect(schema["@graph"].find((item: { "@type": string }) => item["@type"] === "Product")).toMatchObject({
+  expect(schema["@graph"].find((item: { "@type": string }) => item["@type"] === "ItemPage")).toMatchObject({
     name: "انگشتر نقره «لاجورد شب»", url: "https://www.ornova.ir/?galleryPanel=product&product=lajvard-shab-ring",
   });
+  expect(schema["@graph"]).not.toContainEqual(expect.objectContaining({ "@type": "Product" }));
   await page.goto("/?galleryPanel=product&product=silent-vase-pin");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   expect(xml).not.toContain("silent-vase-pin");
