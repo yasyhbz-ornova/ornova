@@ -1203,6 +1203,9 @@ test("staff can open an existing month draft or prepare a missing work without s
   const name = page.getByRole("textbox", { name: "نام اثر", exact: true });
   const month = page.getByRole("combobox", { name: "ماه تولد در دفتر مجموعه" });
   await queue.getByRole("listitem").filter({ hasText: "نیم‌ست صورت فلکی اردیبهشت" }).getByRole("button", { name: "باز کردن اثر" }).click();
+  const editorHeading = page.getByRole("heading", { name: "ویرایش اثر", exact: true });
+  await expect(editorHeading).toBeFocused();
+  await expect(editorHeading).toBeInViewport({ ratio: 1 });
   await expect(name).toHaveValue(halfSet.name);
   await expect(month).toHaveValue("ordibehesht");
   await queue.getByRole("listitem").filter({ hasText: "آویز گل فیبوناچی آذر" }).getByRole("button", { name: "آماده‌سازی پیش‌نویس" }).click();

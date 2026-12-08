@@ -125,6 +125,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     const existing = records.find((row) => row.status !== "archived") ?? records[0];
     return [{ month, slot, slug, existing }];
   })), [rows]);
+  const editorHeading = useRef<HTMLHeadingElement>(null);
   const productName = useRef<HTMLInputElement>(null);
   const birthMonthInput = useRef<HTMLSelectElement>(null);
   const formPhotoPaths = new Set([form.image_path, form.stand_image_path, ...form.gallery.map(({ src }) => src)]);
@@ -160,12 +161,12 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
   const canLeaveForm = () => !hasUnsavedChanges || window.confirm("تغییرات این شناسنامه ذخیره نشده است. از آن خارج می‌شوید؟");
   const update = <K extends keyof CatalogProductInput>(key: K, value: CatalogProductInput[K]) => setForm((current) => ({ ...current, [key]: value }));
   const select = (slug: string) => {
-    if (operationInProgress.current || !canLeaveForm()) return false;
+    if (operationInProgress.current || !canLeaveForm()) return;
     const row = rows.find((item) => item.slug === slug);
     setSelected(slug);
     setForm(row ? toCatalogForm(row) : blank());
     setNotice(""); setError("");
-    return true;
+    window.requestAnimationFrame(() => editorHeading.current?.focus());
   };
   const pricedWorks = priceReview.flatMap((review) => {
     const row = rows.find((item) => item.slug === review.product_slug && item.status === "published");
@@ -173,7 +174,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
   });
   function openMonthPhoto({ month, slot, slug, existing }: (typeof monthPhotoQueue)[number]) {
     if (existing) {
-      if (select(existing.slug)) window.requestAnimationFrame(() => productName.current?.focus());
+      select(existing.slug);
       return;
     }
     if (operationInProgress.current || !canLeaveForm()) return;
@@ -297,7 +298,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
             <p className="text-xs leading-6 text-graphite/80">وزن تخمینی {weight} گرم</p>
             <p className="text-xs leading-6 text-graphite/80">{review.review_note}</p>
             <small className="text-xs leading-6 text-graphite/75">مبنای کنترل هزینه، هر گرم نقرهٔ ۹۲۵ به ارزش {formatRialAsToman(review.silver_rial_per_gram)} در {reviewDate.format(new Date(review.silver_rate_date))}</small>
-            <button type="button" disabled={busy || selected === row.slug} onClick={() => { if (select(row.slug)) window.requestAnimationFrame(() => productName.current?.focus()); }}
+            <button type="button" disabled={busy || selected === row.slug} onClick={() => select(row.slug)}
               className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4 disabled:opacity-60">باز کردن شناسنامه</button>
           </li>;
         })}
@@ -393,7 +394,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     </aside>
     <form onSubmit={save} aria-busy={busy} className="space-y-5 rounded-xl border border-silver bg-ivory p-5 md:p-7">
       <fieldset disabled={busy} className="min-w-0 space-y-5 border-0 p-0">
-      <h2 className="text-xl text-graphite">{selected ? "ویرایش اثر" : "ثبت اثر تازه"}</h2>
+      <h2 ref={editorHeading} tabIndex={-1} className="text-xl text-graphite">{selected ? "ویرایش اثر" : "ثبت اثر تازه"}</h2>
       {hasDisplayPriceField && <fieldset className="rounded-lg border border-silver p-4">
         <legend className="px-2 text-sm text-graphite">قیمت روی سایت</legend>
         <label className={labelClass}>قیمت عمومی به ریال<input dir="ltr" inputMode="numeric" maxLength={26} className={fieldClass} value={form.display_price_rial ?? ""} onChange={(event) => update("display_price_rial", event.target.value)} /></label>
