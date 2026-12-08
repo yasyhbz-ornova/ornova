@@ -2,13 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadTs } from "./helpers/load-ts.mjs";
 const marker = () => null;
-function page(user, error = null, inquiryResult = { data: null, error: null }, pricingOwner = true) {
+function page(user, error = null, inquiryResult = { data: null, error: null }, pricingOwner = true, catalog = null) {
   return loadTs("app/admin/pricing/page.tsx", {
     "next/navigation": { notFound() { throw Error("not-found"); }, redirect(url) { throw Error(`redirect:${url}`); } },
     "next/link": { default: "a" },
     "@/components/admin/AdminAccessDenied": { AdminAccessDenied: "denied" },
     "@/components/admin/PricingCalculator": { PricingCalculator: marker },
-    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error }) },rpc:async()=>({data:pricingOwner,error:null}),from(name){assert.equal(name,"inquiries");return{select:()=>({eq:()=>({maybeSingle:async()=>inquiryResult})})};} }) },
+    "@/lib/supabase/server": { createSupabaseServerClient: async () => ({
+      auth: { getUser: async () => ({ data: { user }, error }) },
+      rpc: async () => ({ data: pricingOwner, error: null }),
+      from(name) {
+        return { select: () => ({ eq: (field, value) => ({ maybeSingle: async () => {
+          if (name === "catalog_products") {
+            assert.equal(field, "slug");
+            return { data: catalog?.slug === value ? catalog : null, error: null };
+          }
+          assert.equal(name, "inquiries");
+          return inquiryResult;
+        } }) }) };
+      },
+    }) },
+    "@/lib/catalog/gallery-weight-estimates": { readInternalWeightEstimates: () => [{ reference: "L", name: "لاجورد شب", grams: 6.37 }] },
     "@/lib/pricing/client": { pricingConfig: () => null },
     "@/lib/pricing/records-store": { pricingRecordsConfigured: () => false },
   });
@@ -40,6 +54,26 @@ test("staff pricing page binds an explicit inquiry, canonicalizes identity and r
   assert.deepEqual(calc.props.inquiry,{id,label:"پروندهٔ آزمایشی",closed:true});assert.equal(calc.props.storageEnabled,false);assert.match(calc.key,new RegExp(id));
   for(const inquiry of ["invalid",[id,id]])await assert.rejects(()=>loaded.default({searchParams:Promise.resolve({inquiry})}),/not-found/);
   await assert.rejects(()=>page(user).default({searchParams:Promise.resolve({inquiry:id})}),/not-found/);
+});
+
+test("the owner can review the exact catalog work with its estimate, without a customer inquiry", async () => {
+  const user = { id: "staff", app_metadata: { ornova_role: "staff" } };
+  const slug = "lajvard-shab-ring";
+  const catalog = { slug, name: "انگشتر نقره «لاجورد شب»", category_id: "rings", image_path: "/images/ornova/lajvard-shab-01.jpg", gallery: [], status: "review" };
+  const open = (row, work = slug, inquiry) => page(user, null, undefined, true, row).default({ searchParams: Promise.resolve({ work, inquiry }) });
+  function nodes(node) { return !node || typeof node !== "object" ? [] : [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)]; }
+  const tree = nodes(await open(catalog));
+  const calculator = tree.find((node) => node.type === marker);
+  assert.equal(calculator.props.isCatalogWork, true);
+  assert.equal(calculator.props.inquiry, undefined);
+  assert.equal(calculator.props.estimatedSilverGrams, 6.37);
+  assert.ok(tree.some(({ props }) => props?.href === `/admin/catalog?work=${slug}`));
+  const replaced = nodes(await open({ ...catalog, image_path: "/images/ornova/unknown.jpg" }));
+  assert.equal(replaced.find((node) => node.type === marker).props.estimatedSilverGrams, undefined);
+  await assert.rejects(() => open({ ...catalog, status: "archived" }), /not-found/);
+  await assert.rejects(() => open(catalog, ["first", slug]), /not-found/);
+  await assert.rejects(() => open(catalog, slug, "a1111111-abcd-4111-8111-a11111111111"), /not-found/);
+  assert.equal((await page(user, null, undefined, false, catalog).default({ searchParams: Promise.resolve({ work: slug }) })).type, "denied");
 });
 
 test("empty admin desk exposes only the owner's calculator without needing a customer record", async () => {

@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toCatalogForm } from "../lib/catalog/editor-form.ts";
+import { loadTs } from "./helpers/load-ts.mjs";
 import * as dossier from "../lib/catalog/dossier-fields.ts";
 
+const { findCatalogWeightEstimate, toCatalogForm } = loadTs("lib/catalog/editor-form.ts");
 const { displayDossierField, incompleteDossierFields, isDossierField, readDossierField, updateDossierField } = dossier;
+
+test("the weight atlas matches a draft only by its code, category and linked original image", () => {
+  const image = "/images/ornova/gallery/final-renders/23-38ed1cf5.webp";
+  const work = { slug: "ornova-gallery-23", category_id: "pendants", image_path: image, gallery: [{ src: image }] };
+  const estimate = { reference: "23", name: "آویز گل فیبوناچی اسفند", grams: 3.2 };
+  assert.equal(findCatalogWeightEstimate(work, [estimate]), estimate);
+  assert.equal(findCatalogWeightEstimate({ ...work, image_path: image.replace("final-renders", "tray-cutouts") }, [estimate]), estimate);
+  assert.equal(findCatalogWeightEstimate({ ...work, gallery: [] }, [estimate]), undefined);
+  assert.equal(findCatalogWeightEstimate({ ...work, category_id: "earrings" }, [estimate]), undefined);
+  assert.equal(findCatalogWeightEstimate({ ...work, slug: "ornova-gallery-24" }, [estimate]), undefined);
+});
 
 test("catalog editor strips database-only fields before another strict save", () => {
   const stored = {

@@ -1201,6 +1201,42 @@ test("switching catalog drafts keeps the selected tray view and renders each dos
   }
 });
 
+test("the owner opens a saved work in the calculator and explicitly imports its private estimate", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.addCookies([galleryStaffCookie()]);
+  const [work] = galleryStaffCatalog;
+  const writes: string[] = [];
+  await page.route("**/api/admin/**", async (route) => {
+    if (route.request().method() !== "GET") {
+      writes.push(route.request().url());
+      await route.abort();
+      return;
+    }
+    if (new URL(route.request().url()).pathname === "/api/admin/catalog") {
+      await route.fulfill({ json: { products: [work], hasDisplayPriceField: true } });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto(`/admin/catalog?work=${work.slug}`);
+  const editor = page.getByRole("textbox", { name: "نام اثر", exact: true });
+  await expect(editor).toHaveValue(work.name);
+  await page.getByRole("link", { name: "محاسبهٔ قیمت همین اثر" }).click();
+  await expect(page).toHaveURL(`/admin/pricing?work=${work.slug}`);
+  await expect(page.getByRole("heading", { name: `محاسبهٔ قیمت ${work.name}` })).toBeVisible();
+  await page.getByRole("combobox", { name: "روش محاسبه", exact: true }).selectOption("gram-sale");
+  const weight = page.getByRole("textbox", { name: "وزن · گرم", exact: true });
+  await expect(weight).toHaveValue("");
+  await page.getByRole("button", { name: "استفاده از وزن تخمینی در محاسبه" }).click();
+  await expect(weight).toHaveValue("6.37");
+  await expect(page.getByRole("textbox", { name: "نرخ فروش هر گرم · ریال" })).toHaveValue("");
+  await page.getByRole("link", { name: "بازگشت به شناسنامهٔ اثر" }).click();
+  await expect(page).toHaveURL(`/admin/catalog?work=${work.slug}`);
+  await expect(editor).toHaveValue(work.name);
+  await expect(page.getByRole("textbox", { name: "قیمت عمومی به ریال" })).toHaveValue("");
+  expect(writes).toEqual([]);
+});
+
 test("the weight atlas is staff-only and its estimates stay out of the public dossier field", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const marker = "نام آزمایشی بانک خصوصی وزن";

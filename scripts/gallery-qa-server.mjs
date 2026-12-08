@@ -118,6 +118,10 @@ const fixture = createServer(async (request, response) => {
     if (financePreview) return send(200, [pricedWork]);
     return send(200, monthAssignment ? [{ ...galleryStaffCatalog[0], birth_month_id: null }, assignedFlower] : galleryStaffCatalog);
   }
+  if (pathname === "/rest/v1/catalog_products" && staffAuthorized && searchParams.has("slug")) {
+    const candidates = monthAssignment ? [...galleryStaffCatalog, assignedFlower] : galleryStaffCatalog;
+    return send(200, candidates.filter(({ slug }) => searchParams.get("slug") === `eq.${slug}`));
+  }
   if (pathname === "/rest/v1/catalog_products") {
     if (financePreview) return send(200, [pricedWork]);
     if (process.env.ORNOVA_QA_CATALOG_FAULT === "error") return send(500, { code: "QA500", message: "Catalog test error" });

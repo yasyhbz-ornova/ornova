@@ -4,6 +4,7 @@ import { birthMonthCategories, findBirthMonth } from "@/lib/constants/collection
 import { isCanonicalRial } from "@/lib/commerce/quote-money";
 
 export const catalogImagePath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:png|jpg|jpeg|webp)$/).max(240);
+export const catalogProductSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,118}[a-z0-9]$/);
 export const catalogMediaLimits = { gallery: 12, packaging_gallery: 8 } as const;
 const videoPath = z.string().regex(/^\/images\/ornova\/[A-Za-z0-9/_-]+\.(?:webm|mp4)$/).max(240);
 const photo = z.strictObject({
@@ -16,7 +17,7 @@ const packagingPhoto = photo.omit({ notice: true });
 const detail = z.strictObject({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(240) });
 
 export const catalogProductInput = z.strictObject({
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,118}[a-z0-9]$/),
+  slug: catalogProductSlug,
   revision: z.number().int().min(0).max(999999),
   name: z.string().trim().min(1).max(120),
   category_id: z.string(),

@@ -1,4 +1,26 @@
+import { galleryRenders } from "../constants/gallery-renders";
+import { galleryArchivePhotoSource } from "../constants/gallery-tray-cutouts";
+import type { InternalWeightEstimate } from "./gallery-weight-estimates";
 import type { CatalogProductInput } from "./product-input";
+
+type CatalogWeightIdentity = Pick<CatalogProductInput, "slug" | "image_path" | "category_id" | "gallery">;
+const namedWeightReferences: Readonly<Record<string, { reference: string; source: string }>> = {
+  "lajvard-shab-ring": { reference: "L", source: "/images/ornova/lajvard-shab-01.jpg" },
+  "silent-vase-pin": { reference: "V", source: "/images/ornova/goldan-khamoosh-01.jpg" },
+  "sepid-brooch": { reference: "07", source: "/images/ornova/gallery/final-renders/07-7d31d155.webp" },
+};
+
+export function findCatalogWeightEstimate(work: CatalogWeightIdentity, estimates: readonly InternalWeightEstimate[]) {
+  if (!work.image_path) return undefined;
+  const source = galleryArchivePhotoSource(work.image_path);
+  const named = namedWeightReferences[work.slug];
+  if (named?.source === source) return estimates.find(({ reference }) => reference === named.reference);
+
+  const archive = galleryRenders.find((photo) => photo.status === "ready" && photo.src === source
+    && photo.categoryId === work.category_id && work.slug === `ornova-gallery-${photo.number}`
+    && work.gallery.some(({ src }) => galleryArchivePhotoSource(src) === source));
+  return archive ? estimates.find(({ reference }) => reference === archive.number) : undefined;
+}
 
 /** Keep database-only columns out of the strict catalog write contract. */
 export function toCatalogForm(row: CatalogProductInput): CatalogProductInput {

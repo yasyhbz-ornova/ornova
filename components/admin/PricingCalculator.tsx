@@ -51,7 +51,13 @@ function Result({ value }: { value: PricingResponse }) {
   </>;
 }
 
-export function PricingCalculator({ enabled, inquiry, storageEnabled = false }: { enabled: boolean; inquiry?: PricingInquiryContext; storageEnabled?: boolean }) {
+export function PricingCalculator({ enabled, inquiry, storageEnabled = false, isCatalogWork = false, estimatedSilverGrams }: {
+  enabled: boolean;
+  inquiry?: PricingInquiryContext;
+  storageEnabled?: boolean;
+  isCatalogWork?: boolean;
+  estimatedSilverGrams?: number;
+}) {
   const [state, dispatch] = useReducer(pricingFormReducer, undefined, initialPricingForm);
   const active = useRef<AbortController | null>(null), errorRef = useRef<HTMLDivElement>(null);
   const overrideDetails = useRef<HTMLDetailsElement>(null);
@@ -108,7 +114,19 @@ export function PricingCalculator({ enabled, inquiry, storageEnabled = false }: 
       </> : null}
       {state.draft.method === "gram-sale" ? <>
         <p className={styles.notice}>در این روش مالیات تعیین نمی‌شود. هزینه‌ها را صریح وارد کنید؛ اگر هزینه‌ای وجود ندارد، صفر بنویسید.</p>
-        <fieldset><legend>وزن و نرخ فروش</legend><div className={styles.grid}>{field("weight_g", "وزن · گرم", { mode: "decimal", help: "حداکثر سه رقم اعشار؛ مرز افزوده‌ها ۲ و ۴ گرم است." })}{field("rate_per_gram_rial", "نرخ فروش هر گرم · ریال", { help: "مبلغ پایه به واحد ده‌ریالی گرد می‌شود؛ در نیمه، به عدد زوج نزدیک‌تر می‌رود." })}</div></fieldset>
+        <fieldset>
+          <legend>وزن و نرخ فروش</legend>
+          <div className={styles.grid}>
+            {field("weight_g", "وزن · گرم", { mode: "decimal", help: "حداکثر سه رقم اعشار؛ مرز افزوده‌ها ۲ و ۴ گرم است." })}
+            {field("rate_per_gram_rial", "نرخ فروش هر گرم · ریال", { help: "مبلغ پایه به واحد ده‌ریالی گرد می‌شود؛ در نیمه، به عدد زوج نزدیک‌تر می‌رود." })}
+          </div>
+          {estimatedSilverGrams !== undefined && <div className={styles.notice}>
+            <p>برآورد دفتر فنی برای نقرهٔ اثر {new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 3 }).format(estimatedSilverGrams)} گرم است. سنگ، زنجیر و بند غیرنقره‌ای در این عدد نیامده‌اند.</p>
+            <button type="button" className="mt-2 min-h-11 text-sapphire underline underline-offset-4"
+              onClick={() => edit("weight_g", estimatedSilverGrams.toFixed(3).replace(/\.?0+$/, ""))}
+            >استفاده از وزن تخمینی در محاسبه</button>
+          </div>}
+        </fieldset>
         <fieldset><legend>هزینه‌های افزوده</legend><div className={styles.grid}>{field("stone_count", "تعداد سنگ")}{gramFees.map(([name, label]) => field(name, `${label} · ریال`))}</div></fieldset>
       </> : null}
       {!enabled ? <p role="status" className={styles.notice}>اتصال موتور هنوز پیکربندی نشده است. می‌توانید ورودی‌ها را آماده کنید، اما محاسبه تا برقراری اتصال فعال نیست.</p> : null}
@@ -120,6 +138,8 @@ export function PricingCalculator({ enabled, inquiry, storageEnabled = false }: 
       {state.result ? <Result value={state.result} /> : <><p className={styles.kicker}>پیش‌نمایش خصوصی مدیر</p><h2 id="pricing-result-title">پیش از پیشنهاد قیمت،<br />محاسبه را بررسی کنیم.</h2><p className={styles.empty}>روش را انتخاب کنید و نرخ‌های بررسی‌شده را وارد کنید. نتیجهٔ معتبر اینجا ظاهر می‌شود؛ با تغییر هر ورودی، نتیجهٔ قبلی کنار می‌رود.</p></>}
       <p className={styles.status} role="status" aria-live="polite">{state.phase === "pending" ? "در انتظار موتور محاسبه؛ ویرایش ورودی‌ها این درخواست را لغو می‌کند." : state.phase === "ready" ? "پیش‌نمایش آماده است؛ ثبت در پرونده جداگانه انجام می‌شود." : ""}</p>
     </section>
-    {inquiry ? <PricingCalculationRecords inquiry={inquiry} storageEnabled={storageEnabled} request={state.phase === "ready" ? state.request : null} preview={state.phase === "ready" ? state.result : null} /> : <p className={styles.hint}>برای ثبت محاسبه، ابتدا پرونده را از <Link href="/admin" className="underline underline-offset-4">میز بررسی</Link> انتخاب کنید. این صفحه به‌تنهایی فقط پیش‌نمایش می‌دهد.</p>}
+    {inquiry ? <PricingCalculationRecords inquiry={inquiry} storageEnabled={storageEnabled} request={state.phase === "ready" ? state.request : null} preview={state.phase === "ready" ? state.result : null} /> : isCatalogWork
+      ? <p className={styles.hint}>برای تعیین قیمت عمومی، مبلغ تأییدشده را در شناسنامهٔ اثر ثبت کنید.</p>
+      : <p className={styles.hint}>برای ثبت محاسبه، ابتدا پرونده را از <Link href="/admin" className="underline underline-offset-4">میز بررسی</Link> انتخاب کنید. این صفحه به‌تنهایی فقط پیش‌نمایش می‌دهد.</p>}
   </div>;
 }

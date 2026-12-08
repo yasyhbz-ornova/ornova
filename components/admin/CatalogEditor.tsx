@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { galleryPhotoComparisons, galleryRenders, isReferenceOnlyGalleryPhoto, type GalleryRender } from "@/lib/constants/gallery-renders";
 import { galleryArchivePhotoSource, galleryTrayCutout, galleryWorkInspectionImage } from "@/lib/constants/gallery-tray-cutouts";
 import { catalogCategories, normalizeSearch, resolveCatalogSelection } from "@/lib/constants/catalog";
@@ -9,7 +10,7 @@ import { catalogImagePath, catalogMediaLimits, type CatalogProductInput } from "
 import { birthMonthCategories, birthMonths, findBirthMonth, findConflictingBirthMonthPhoto } from "@/lib/constants/collections";
 import type { InternalWeightEstimate } from "@/lib/catalog/gallery-weight-estimates";
 import type { CatalogPriceReview } from "@/lib/catalog/price-review";
-import { toCatalogForm } from "@/lib/catalog/editor-form";
+import { findCatalogWeightEstimate, toCatalogForm } from "@/lib/catalog/editor-form";
 import { isPublicGalleryProduct, isWithheldGalleryPhoto } from "@/lib/catalog/gallery-product-link";
 import { prepareTrayImage } from "@/lib/catalog/rotate-tray-image";
 import { dossierFields, incompleteDossierFields, isDossierField, readDossierField, updateDossierField } from "@/lib/catalog/dossier-fields";
@@ -30,11 +31,6 @@ const labelClass = "block text-sm leading-7 text-graphite";
 const number = new Intl.NumberFormat("fa-IR");
 const weightNumber = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2, useGrouping: false });
 const reviewDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
-const catalogWeightReferences: Readonly<Partial<Record<string, string>>> = {
-  "lajvard-shab-ring": "L",
-  "silent-vase-pin": "V",
-  "sepid-brooch": "07",
-};
 const statuses = { published: "منتشرشده", review: "در بازبینی", archived: "بایگانی" } as const;
 
 function hasVisibleCutout(image: HTMLImageElement): boolean {
@@ -59,7 +55,12 @@ function hasVisibleCutout(image: HTMLImageElement): boolean {
   return false;
 }
 
-export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEstimates: readonly InternalWeightEstimate[]; priceReview?: readonly CatalogPriceReview[] }) {
+export function CatalogEditor({ weightEstimates, priceReview = [], initialWork, canCalculate = false }: {
+  weightEstimates: readonly InternalWeightEstimate[];
+  priceReview?: readonly CatalogPriceReview[];
+  initialWork?: string;
+  canCalculate?: boolean;
+}) {
   const [rows, setRows] = useState<CatalogRow[]>([]);
   const [form, setForm] = useState<CatalogProductInput>(blank);
   const [selected, setSelected] = useState("");
@@ -84,6 +85,11 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
       const result = await response.json() as { products: CatalogRow[]; hasBirthMonthField?: boolean; hasDisplayPriceField?: boolean };
       if (!controller.signal.aborted) {
         setRows(result.products ?? []);
+        const work = initialWork && result.products?.find(({ slug }) => slug === initialWork);
+        if (work) {
+          setSelected(work.slug);
+          setForm(toCatalogForm(work));
+        }
         setHasBirthMonthField(result.hasBirthMonthField === true);
         setHasDisplayPriceField(result.hasDisplayPriceField === true);
         setCatalogReadReady(true);
@@ -91,7 +97,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     }).catch(() => { if (!controller.signal.aborted) setError("فهرست آثار بارگذاری نشد. برای ویرایش، صفحه را دوباره باز کنید."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [initialWork]);
   const category = resolveCatalogSelection(form.category_id, form.subtype_id).category;
   const savedRow = rows.find((item) => item.slug === selected);
   const dossierGaps = useMemo(() => new Map(rows.map((row) => [row.slug, incompleteDossierFields(row.details).length])), [rows]);
@@ -153,9 +159,7 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
     && !findConflictingBirthMonthPhoto(form.birth_month_id, form.category_id, [photo.src]),
   );
   const linkedPhotos = galleryRenders.filter((photo) => photo.categoryId === form.category_id && form.gallery.some(({ src }) => src === photo.src));
-  const archiveWeightReference = linkedPhotos.find((photo) => photo.src === form.image_path && form.slug === `ornova-gallery-${photo.number}`)?.number;
-  const weightReference = catalogWeightReferences[form.slug] ?? archiveWeightReference;
-  const weightEstimate = weightEstimates.find(({ reference }) => reference === weightReference);
+  const weightEstimate = findCatalogWeightEstimate(form, weightEstimates);
   const formMatchesSaved = savedRow ? JSON.stringify(form) === JSON.stringify(toCatalogForm(savedRow)) : false;
   const hasUnsavedChanges = savedRow ? !formMatchesSaved : JSON.stringify(form) !== JSON.stringify(blank());
   const canLeaveForm = () => !hasUnsavedChanges || window.confirm("تغییرات این شناسنامه ذخیره نشده است. از آن خارج می‌شوید؟");
@@ -414,6 +418,12 @@ export function CatalogEditor({ weightEstimates, priceReview = [] }: { weightEst
         <legend className="px-2 text-sm text-graphite">قیمت روی سایت</legend>
         <label className={labelClass}>قیمت عمومی به ریال<input dir="ltr" inputMode="numeric" maxLength={26} className={fieldClass} value={form.display_price_rial ?? ""} onChange={(event) => update("display_price_rial", event.target.value)} /></label>
         <p className="mt-2 text-xs leading-6 text-graphite/75">{displayPrice && displayPrice !== "0" ? `نمایش در گالری: ${formatRialAsToman(displayPrice)}` : "قیمت تأییدشدهٔ اثر را وارد کنید. اگر کادر خالی باشد، روی کارت «استعلامی» می‌آید."}</p>
+        {canCalculate && !busy && savedRow && savedRow.status !== "archived" && <Link
+          href={`/admin/pricing?work=${encodeURIComponent(savedRow.slug)}`}
+          prefetch={false}
+          onNavigate={(event) => { if (!canLeaveForm()) event.preventDefault(); }}
+          className="mt-2 inline-flex min-h-11 items-center text-sm text-sapphire underline underline-offset-4"
+        >محاسبهٔ قیمت همین اثر</Link>}
       </fieldset>}
       <div className="grid gap-4 md:grid-cols-2">
         <label className={labelClass}>نام اثر<input ref={productName} required maxLength={120} className={fieldClass} value={form.name} onChange={(event) => update("name", event.target.value)} /></label>
