@@ -143,12 +143,43 @@ test("email registration resumes the workshop after an incomplete link and a suc
   await expect(form.getByText(galleryQA.user.email, { exact: true })).toBeVisible();
 });
 
+test("direct login and registration show their forms in the first response", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    for (const { path, title, action } of [
+      { path: "/login", title: "ورود به حساب", action: "ارسال لینک ورود" },
+      { path: "/register", title: "ساخت حساب اُرنوا", action: "ارسال لینک تأیید ایمیل" },
+    ]) {
+      await page.goto(path);
+      const form = drawer(page).getByRole("form", { name: title, exact: true });
+      await expect(form.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      await expect(form.getByRole("textbox", { name: "ایمیل", exact: true })).toBeVisible();
+      await expect(form.getByRole("button", { name: action, exact: true })).toBeDisabled();
+    }
+
+    await page.goto("/login?auth=signup&error=missing_code");
+    const retry = drawer(page).getByRole("form", { name: "ساخت حساب اُرنوا", exact: true });
+    await expect(retry).toBeVisible();
+    await expect(drawer(page).getByRole("alert")).toContainText("پیوند ورود کامل نیست");
+
+    await context.addCookies([galleryTestCookie()]);
+    await page.goto("/login");
+    await expect(drawer(page).getByText("در حال بررسی حساب…")).toBeVisible();
+    await expect(drawer(page).getByRole("form", { name: "ورود به حساب", exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("the direct login and registration pages open separate forms and keep a safe return", async ({ page }) => {
   await page.goto("/login");
   await expect(drawer(page).getByRole("form", { name: "ورود به حساب" })).toBeVisible();
+  await expect(drawer(page).getByRole("button", { name: "ارسال لینک ورود", exact: true })).toBeEnabled();
   await expect(drawer(page).getByLabel("نام", { exact: true })).toHaveCount(0);
   await page.goto("/register?next=%2F%2Fexample.invalid");
   await expect(drawer(page).getByRole("form", { name: "ساخت حساب اُرنوا" })).toBeVisible();
+  await expect(drawer(page).getByRole("button", { name: "ارسال لینک تأیید ایمیل", exact: true })).toBeEnabled();
   await expect(drawer(page).getByLabel("نام", { exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("next")).toBe("/?galleryPanel=studio&customerPage=profile");
 });

@@ -1,4 +1,7 @@
 import { OrnovaHome } from "@/components/ornova/OrnovaHome";
+import { MagicLinkForm } from "@/components/auth/MagicLinkForm";
+import { cookies } from "next/headers";
+import { getAccountAuthMode, getAuthCallbackErrorMessage } from "@/lib/auth/inputs";
 import { createPageMetadata } from "@/lib/seo/page-metadata";
 import { getStudioImageMode } from "@/lib/studio/availability";
 import { isPublicGalleryProduct } from "@/lib/catalog/gallery-product-link";
@@ -68,6 +71,8 @@ export default async function Home({ searchParams }: Props) {
   const params = await searchParams;
   const read = (key: string) => typeof params[key] === "string" ? params[key] : undefined;
   const galleryPanel = read("galleryPanel");
+  const initialGuestAccount = galleryPanel === "account"
+    && !(await cookies()).getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
   const initialLocation = {
     panel: galleryPanel,
     category: read("category"),
@@ -79,6 +84,10 @@ export default async function Home({ searchParams }: Props) {
     from: read("from"),
     view: read("view"),
     receipt: read("receipt"),
+    auth: read("auth"),
+    error: read("error"),
+    complete: read("complete"),
+    initialGuestAccount,
   };
   const draft = read("draft");
   const studioContinuation = galleryPanel === "studio" && isStudioId(draft);
@@ -134,10 +143,13 @@ export default async function Home({ searchParams }: Props) {
       }] : []),
     ],
   };
+  const accountEntryForm = initialGuestAccount
+    ? <MagicLinkForm compact interactive={false} initialMode={getAccountAuthMode(initialLocation.auth)} initialError={getAuthCallbackErrorMessage(initialLocation.error ?? null)} />
+    : undefined;
 
   return <>
     {!galleryPanel && <h1 className="sr-only">{galleryTitle}</h1>}
-    <OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={waitForCatalog ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} />
+    <OrnovaHome imageMode={getStudioImageMode()} galleryProducts={galleryProducts ?? []} catalogUnavailable={galleryProducts === null} catalogRequest={waitForCatalog ? undefined : catalogRequest} studioDraftOwner={studioDraftOwner} initialLocation={initialLocation} accountEntryForm={accountEntryForm} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
   </>;
 }

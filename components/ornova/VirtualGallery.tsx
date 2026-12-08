@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { WorkshopBookPage } from "@/components/ornova/GalleryAccountPanel";
 import type { GuideChapter } from "@/components/ornova/GalleryGuidePanel";
 import type { StudioInquiryMode } from "@/components/studio/DesignStudio";
@@ -40,7 +40,7 @@ const InquiryForm = dynamic(() => import("@/components/commerce/InquiryForm").th
 const RingDesignBuilder = dynamic(() => import("@/components/commerce/RingDesignBuilder").then((mod) => mod.RingDesignBuilder), { loading: () => <LoadingInteractiveLeaf title="فرمِ یک خاطره را پیدا کن." /> });
 const RequestBasketView = dynamic(() => import("@/components/commerce/RequestBasketView").then((mod) => mod.RequestBasketView), { loading: LoadingLeaf });
 const GalleryCashierReceipts = dynamic(() => import("@/components/commerce/GalleryCashierReceipts").then((mod) => mod.GalleryCashierReceipts), { loading: LoadingLeaf });
-const GalleryAccountPanel = dynamic(() => import("@/components/ornova/GalleryAccountPanel").then((mod) => mod.GalleryAccountPanel), { loading: LoadingLeaf });
+const GalleryAccountPanel = dynamic(() => import("@/components/ornova/GalleryAccountPanel").then((mod) => mod.GalleryAccountPanel));
 const GalleryGuidePanel = dynamic(() => import("@/components/ornova/GalleryGuidePanel").then((mod) => mod.GalleryGuidePanel), { loading: LoadingLeaf });
 const GalleryLibraryPanel = dynamic(() => import("@/components/ornova/GalleryLibraryPanel").then((mod) => mod.GalleryLibraryPanel), { loading: () => <LoadingInteractiveLeaf title="گالری من" /> });
 const DesignStudio = dynamic(() => import("@/components/studio/DesignStudio").then((mod) => mod.DesignStudio), { loading: LoadingLeaf });
@@ -49,7 +49,7 @@ const number = new Intl.NumberFormat("fa-IR");
 type GalleryPanel = "magazine" | "phone" | "contact" | "studio" | "about" | "account" | "library" | "basket" | "ring-builder" | "size-guide" | "guide";
 type Chapter = { kind: "category" | "collection"; id: string };
 type Drawer = Chapter | { kind: GalleryPanel };
-export type GalleryLocation = { panel?: string; category?: string; position?: string; collection?: string; month?: string; product?: string; archive?: string; from?: string; view?: string; receipt?: string };
+export type GalleryLocation = { panel?: string; category?: string; position?: string; collection?: string; month?: string; product?: string; archive?: string; from?: string; view?: string; receipt?: string; auth?: string; error?: string; complete?: string; initialGuestAccount?: boolean };
 type TraySelection = GalleryTrayWork & {
   origin?: { drawer: Drawer; backLabel: string; focusId?: string; month?: string; previous: TraySelection | null };
 };
@@ -255,7 +255,7 @@ function getGalleryContactSnapshot(): string | null {
   return JSON.stringify(context);
 }
 
-export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation }) {
+export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable: initialCatalogUnavailable = false, catalogRequest, studioDraftOwner = null, initialLocation, accountEntryForm }: { imageMode: "offline" | "preview"; galleryProducts: Product[]; catalogUnavailable?: boolean; catalogRequest?: Promise<Product[] | null>; studioDraftOwner?: string | null; initialLocation?: GalleryLocation; accountEntryForm?: ReactNode }) {
   const [streamedCatalog, setStreamedCatalog] = useState<{ request: Promise<Product[] | null>; data: Product[] | null }>();
   const completedCatalog = streamedCatalog?.request === catalogRequest ? streamedCatalog?.data : undefined;
   const products = completedCatalog ?? galleryProducts;
@@ -278,19 +278,24 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
   const magazinePageInHistory = useRef<GalleryPanel | null>(null);
   const [sizeGuideFromBuilder, setSizeGuideFromBuilder] = useState(false);
   const initialPanel = initialLocation?.panel;
-  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () => initialPanel === "magazine" || initialPanel === "phone" || initialPanel === "basket" ? initialPanel : magazinePageOrigin(initialLocation));
+  const returnPanel = useSyncExternalStore(subscribeToGalleryPanel, getGalleryPanelSnapshot, () =>
+    initialPanel === "magazine" || initialPanel === "phone" || initialPanel === "basket" || initialPanel === "account"
+      ? initialPanel
+      : magazinePageOrigin(initialLocation));
   const sourceMagazinePage = useSyncExternalStore(subscribeToGalleryPanel, getMagazinePageOriginSnapshot, () => magazinePageOrigin(initialLocation));
   const chapter = useSyncExternalStore(subscribeToGalleryPanel, getMagazineChapterSnapshot, () => magazineChapter(initialLocation));
   const linkedTrayKey = useSyncExternalStore(subscribeToGalleryPanel, getGalleryTraySnapshot, () => trayKey(initialLocation));
   const linkedMonth = useSyncExternalStore(subscribeToGalleryPanel, getGalleryMonthSnapshot, () => initialLocation?.month ?? null);
   const studioDraftId = useSyncExternalStore(subscribeToGalleryPanel, getGalleryStudioDraftSnapshot, () => null);
   const workshopBookPage = useSyncExternalStore(subscribeToGalleryPanel, getWorkshopBookSnapshot, () => null);
-  const accountCompletionMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryCompletionSnapshot, () => false);
-  const checkoutArchive = useSyncExternalStore(subscribeToGalleryPanel, getCheckoutArchiveSnapshot, () => null);
+  const accountCompletionMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryCompletionSnapshot, () => initialPanel === "account" && initialLocation?.complete === "1");
+  const checkoutArchive = useSyncExternalStore(subscribeToGalleryPanel, getCheckoutArchiveSnapshot, () =>
+    initialPanel === "account" && initialLocation?.complete === "1" ? initialLocation.archive ?? null : null);
   const receiptSelection = useSyncExternalStore(subscribeToGalleryPanel, getCashierViewSnapshot, () =>
     initialPanel === "basket" && initialLocation?.view === "receipts" ? initialLocation.receipt ?? "" : null);
-  const accountInitialError = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthErrorSnapshot, () => null);
-  const accountInitialMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthModeSnapshot, () => "login" as const);
+  const accountInitialError = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthErrorSnapshot, () =>
+    initialPanel === "account" ? getAuthCallbackErrorMessage(initialLocation?.error ?? null) : null);
+  const accountInitialMode = useSyncExternalStore(subscribeToGalleryPanel, getGalleryAuthModeSnapshot, () => getAccountAuthMode(initialLocation?.auth));
   const accountSignOutFailed = useSyncExternalStore(subscribeToGalleryPanel, getGallerySignOutFailureSnapshot, () => false);
   const guideChapter = useSyncExternalStore(subscribeToGalleryPanel, getGalleryGuideChapterSnapshot, (): GuideChapter => "overview");
   const contactContextSnapshot = useSyncExternalStore(subscribeToGalleryPanel, getGalleryContactSnapshot, () => null);
@@ -882,7 +887,14 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
           </header>
           {accountCompletionMode && checkoutArchive !== null && !checkoutPhoto
             ? <p role="alert" className={styles.intro}>این اثر پیدا نشد. دوباره از روی سینی انتخابش کن.</p>
-            : <GalleryAccountPanel completionMode={accountCompletionMode} initialAuthMode={accountInitialMode} initialError={accountInitialError} signOutFailed={accountSignOutFailed} onContinueCheckout={reviewCheckout} checkoutTitle={checkoutPhoto?.title} nextDestination={accountCompletionMode ? checkoutLoginPath : accountReturnDestination} />}
+            : <Suspense fallback={accountEntryForm ? <div className={styles.accountWorkflow}>
+              <div className={styles.customerBookLock}><div className={styles.accountLogin}>
+                {accountCompletionMode && <p className={styles.accountLoginHeading}>برای ادامهٔ سفارش، وارد دفتر شخصی‌ات شو.</p>}
+                {accountEntryForm}
+              </div></div>
+            </div> : <p className={styles.intro} role="status">در حال بررسی حساب…</p>}>
+              <GalleryAccountPanel completionMode={accountCompletionMode} initialGuest={initialLocation?.initialGuestAccount} initialAuthMode={accountInitialMode} initialError={accountInitialError} signOutFailed={accountSignOutFailed} onContinueCheckout={reviewCheckout} checkoutTitle={checkoutPhoto?.title} nextDestination={accountCompletionMode ? checkoutLoginPath : accountReturnDestination} />
+            </Suspense>}
         </section>}
         {drawer.kind === "library" && <GalleryLibraryPanel onOpenAccount={openLibraryAccount} headingRef={focusLoadedDrawerHeading} />}
         {drawer.kind === "guide" && <>

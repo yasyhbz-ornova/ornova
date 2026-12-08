@@ -17,6 +17,7 @@ export function MagicLinkForm({
   nextDestination,
   prepareEmailDestination,
   compact = false,
+  interactive = true,
 }: {
   initialError?: string | null;
   initialMode?: AccountAuthMode;
@@ -25,6 +26,7 @@ export function MagicLinkForm({
   nextDestination?: string;
   prepareEmailDestination?: () => string | null;
   compact?: boolean;
+  interactive?: boolean;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
@@ -40,6 +42,7 @@ export function MagicLinkForm({
   const [registrationSiteHref, setRegistrationSiteHref] = useState<string | null>(null);
   const [pendingKind, setPendingKind] = useState<AuthKind | null>(null);
   const loading = pendingKind !== null;
+  const controlsDisabled = loading || !interactive;
   const signingUp = mode === "signup";
   const passwordMode = !signingUp && usePassword;
   const heading = signingUp ? "ساخت حساب اُرنوا" : "ورود به حساب";
@@ -54,7 +57,7 @@ export function MagicLinkForm({
     wasAwaitingOtp.current = awaitingPhoneOtp;
   }, [awaitingPhoneOtp]);
   function begin(kind: AuthKind) {
-    if (!mounted.current || active.current) return null;
+    if (!interactive || !mounted.current || active.current) return null;
     const operation = {}; active.current = operation;
     setPendingKind(kind); clearFeedback();
     return operation;
@@ -225,36 +228,36 @@ export function MagicLinkForm({
   }
 
   return (
-    <div className="mt-8 grid gap-6" aria-busy={loading}>
+    <div className="mt-8 grid gap-6" aria-busy={controlsDisabled}>
       <div role="group" aria-label="ورود و ثبت‌نام" data-auth-switch>
-        <button type="button" aria-pressed={!signingUp} disabled={loading} onClick={() => changeMode("login")}>ورود</button>
-        <button type="button" aria-pressed={signingUp} disabled={loading} onClick={() => changeMode("signup")}>ثبت‌نام</button>
+        <button type="button" aria-pressed={!signingUp} disabled={controlsDisabled} onClick={() => changeMode("login")}>ورود</button>
+        <button type="button" aria-pressed={signingUp} disabled={controlsDisabled} onClick={() => changeMode("signup")}>ثبت‌نام</button>
       </div>
       <form onSubmit={handleSubmit} aria-label={heading} className="grid gap-4">
         <div data-auth-intro>
           <h2 ref={headingRef} tabIndex={-1}>{heading}</h2>
           <p>{signingUp ? "نام و ایمیلت را بنویس. بعد از تأیید ایمیل می‌توانی دفتر شخصی‌ات را کامل کنی." : passwordMode ? "ایمیل و رمز حساب اُرنوا را وارد کن." : "ایمیل حسابت را بنویس تا لینک یک‌بارمصرف ورود برایت فرستاده شود."}</p>
         </div>
-        {signingUp && <label className="grid gap-2 text-sm text-graphite"><span>نام</span><input required minLength={2} maxLength={80} autoComplete="name" disabled={loading} value={displayName} onChange={(event) => { if (!active.current) { setDisplayName(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire" /></label>}
-        <label className="grid gap-2 text-sm text-graphite"><span>ایمیل</span><input required type="email" autoComplete="email" dir="ltr" disabled={loading} value={email} onChange={(event) => { if (active.current) return; setEmail(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="you@example.com" /></label>
-        {passwordMode && <label className="grid gap-2 text-sm text-graphite"><span>رمز ورود</span><input required type="password" autoComplete="current-password" dir="ltr" disabled={loading} maxLength={128} value={password} onChange={(event) => { if (!active.current) { setPassword(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" /></label>}
-        <button type="submit" disabled={loading} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال بررسی…" : passwordMode ? "ورود با رمز" : signingUp ? "ارسال لینک تأیید ایمیل" : "ارسال لینک ورود"}</button>
-        {!signingUp && <button type="button" disabled={loading} className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4" onClick={() => { if (!active.current) { setUsePassword(!passwordMode); setPassword(""); clearFeedback(); } }}>{passwordMode ? "ورود با لینک ایمیل" : "استفاده از رمز ورود"}</button>}
+        {signingUp && <label className="grid gap-2 text-sm text-graphite"><span>نام</span><input required minLength={2} maxLength={80} autoComplete="name" disabled={controlsDisabled} value={displayName} onChange={(event) => { if (!active.current) { setDisplayName(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire" /></label>}
+        <label className="grid gap-2 text-sm text-graphite"><span>ایمیل</span><input required type="email" autoComplete="email" dir="ltr" disabled={controlsDisabled} value={email} onChange={(event) => { if (active.current) return; setEmail(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="you@example.com" /></label>
+        {passwordMode && <label className="grid gap-2 text-sm text-graphite"><span>رمز ورود</span><input required type="password" autoComplete="current-password" dir="ltr" disabled={controlsDisabled} maxLength={128} value={password} onChange={(event) => { if (!active.current) { setPassword(event.target.value); clearFeedback(); } }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" /></label>}
+        <button type="submit" disabled={controlsDisabled} className="w-fit rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "email" ? "در حال بررسی…" : passwordMode ? "ورود با رمز" : signingUp ? "ارسال لینک تأیید ایمیل" : "ارسال لینک ورود"}</button>
+        {!signingUp && <button type="button" disabled={controlsDisabled} className="min-h-11 w-fit text-sm text-sapphire underline underline-offset-4" onClick={() => { if (!active.current) { setUsePassword(!passwordMode); setPassword(""); clearFeedback(); } }}>{passwordMode ? "ورود با لینک ایمیل" : "استفاده از رمز ورود"}</button>}
       </form>
 
       {phoneAuthEnabled && awaitingPhoneOtp ? <form onSubmit={handlePhoneOtpSubmit} className="grid gap-4">
         <p className="text-sm leading-7 text-graphite/65">کد ارسال‌شده به شماره‌ی <bdi dir="ltr">{phone}</bdi> را وارد کنید.</p>
-        <label className="grid gap-2 text-sm text-graphite"><span>کد یک‌بارمصرف</span><input ref={otpRef} required type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" disabled={loading} value={phoneOtp} onChange={(event) => { if (active.current) return; setPhoneOtp(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 8)); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left tracking-[0.35em] outline-none focus:border-sapphire" /></label>
-        <button type="submit" disabled={loading} className="rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "verify" ? "در حال بررسی…" : "تأیید و ورود"}</button>
-        <button type="button" disabled={loading} onClick={changePhone} className="w-fit text-xs text-graphite/55 underline underline-offset-4 disabled:opacity-60">تغییر شماره موبایل</button>
+        <label className="grid gap-2 text-sm text-graphite"><span>کد یک‌بارمصرف</span><input ref={otpRef} required type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" disabled={controlsDisabled} value={phoneOtp} onChange={(event) => { if (active.current) return; setPhoneOtp(toLatinDigits(event.target.value).replace(/\D/g, "").slice(0, 8)); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left tracking-[0.35em] outline-none focus:border-sapphire" /></label>
+        <button type="submit" disabled={controlsDisabled} className="rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "verify" ? "در حال بررسی…" : "تأیید و ورود"}</button>
+        <button type="button" disabled={controlsDisabled} onClick={changePhone} className="w-fit text-xs text-graphite/55 underline underline-offset-4 disabled:opacity-60">تغییر شماره موبایل</button>
       </form> : phoneAuthEnabled ? <form onSubmit={handlePhoneSubmit} className="grid gap-4">
-        <label className="grid gap-2 text-sm text-graphite"><span>شماره موبایل</span><input ref={phoneRef} required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" disabled={loading} value={phone} onChange={(event) => { if (active.current) return; setPhone(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="+98912…" /></label>
-        <button type="submit" disabled={loading} className="rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "phone" ? "در حال آماده‌سازی…" : "دریافت کد پیامکی"}</button>
+        <label className="grid gap-2 text-sm text-graphite"><span>شماره موبایل</span><input ref={phoneRef} required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" disabled={controlsDisabled} value={phone} onChange={(event) => { if (active.current) return; setPhone(event.target.value); clearFeedback(); }} className="border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire" placeholder="+98912…" /></label>
+        <button type="submit" disabled={controlsDisabled} className="rounded-full bg-sapphire px-6 py-3 text-sm font-medium text-ivory disabled:cursor-not-allowed disabled:opacity-60">{pendingKind === "phone" ? "در حال آماده‌سازی…" : "دریافت کد پیامکی"}</button>
       </form> : !compact && <p className="border-r border-silver pr-4 text-sm leading-7 text-graphite/60">ورود با شماره موبایل پس از فعال‌شدن سرویس پیامک در دسترس قرار می‌گیرد.</p>}
 
       {googleAuthEnabled && <div className="flex items-center gap-4 text-xs text-graphite/40" aria-hidden="true"><span className="h-px flex-1 bg-silver" /><span>یا</span><span className="h-px flex-1 bg-silver" /></div>}
 
-      {googleAuthEnabled ? <button type="button" onClick={handleGoogleSignIn} disabled={loading} className="rounded-full border border-silver px-6 py-3 text-sm text-graphite transition-colors hover:border-sapphire hover:text-sapphire disabled:opacity-60">{pendingKind === "google" ? "در حال انتقال…" : "ادامه با حساب گوگل"}</button> : !compact && <p className="border-r border-silver pr-4 text-sm leading-7 text-graphite/60">ورود با حساب گوگل پس از تکمیل تنظیمات امن ورود در دسترس قرار می‌گیرد.</p>}
+      {googleAuthEnabled ? <button type="button" onClick={handleGoogleSignIn} disabled={controlsDisabled} className="rounded-full border border-silver px-6 py-3 text-sm text-graphite transition-colors hover:border-sapphire hover:text-sapphire disabled:opacity-60">{pendingKind === "google" ? "در حال انتقال…" : "ادامه با حساب گوگل"}</button> : !compact && <p className="border-r border-silver pr-4 text-sm leading-7 text-graphite/60">ورود با حساب گوگل پس از تکمیل تنظیمات امن ورود در دسترس قرار می‌گیرد.</p>}
 
       {message && <p role="status" aria-live="polite" className="text-sm leading-7 text-sapphire">{message}</p>}
       {error && <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm leading-7 text-graphite/70">{error}</p>}

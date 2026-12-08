@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { signOutCurrentSession } from "@/app/account/actions";
 import { MagicLinkForm } from "@/components/auth/MagicLinkForm";
@@ -45,9 +45,11 @@ const bookPages = [
 ] as const;
 const orderDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
 type WorkshopBook = { page: WorkshopBookPage; onPageChange(page: WorkshopBookPage): void; authorizeIdea(accountId: string): boolean; idea: ReactNode; hasDraft: boolean; busy: boolean };
+const subscribeToHydration = () => () => {};
 
-export function GalleryAccountPanel({ completionMode, initialAuthMode, initialError, signOutFailed = false, onContinueCheckout, checkoutTitle, nextDestination, prepareEmailDestination, workshopBook }: { completionMode: boolean; initialAuthMode?: AccountAuthMode; initialError?: string | null; signOutFailed?: boolean; onContinueCheckout?: () => void; checkoutTitle?: string; nextDestination?: string; prepareEmailDestination?: () => string | null; workshopBook?: WorkshopBook }) {
-  const [state, setState] = useState<PanelState>("checking");
+export function GalleryAccountPanel({ completionMode, initialGuest = false, initialAuthMode, initialError, signOutFailed = false, onContinueCheckout, checkoutTitle, nextDestination, prepareEmailDestination, workshopBook }: { completionMode: boolean; initialGuest?: boolean; initialAuthMode?: AccountAuthMode; initialError?: string | null; signOutFailed?: boolean; onContinueCheckout?: () => void; checkoutTitle?: string; nextDestination?: string; prepareEmailDestination?: () => string | null; workshopBook?: WorkshopBook }) {
+  const [state, setState] = useState<PanelState>(initialGuest ? "guest" : "checking");
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [profile, setProfile] = useState<AccountProfile | null>(null);
   const [identity, setIdentity] = useState<AccountIdentity | null>(null);
   const [profileUnavailable, setProfileUnavailable] = useState(false);
@@ -103,7 +105,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     let active = true;
     let subscription: { unsubscribe(): void } | undefined;
     async function loadSession() {
-      setState("checking");
+      if (!initialGuest || attempt > 0) setState("checking");
       setHistory(null);
       setHistoryError(false);
       setOpenedInquiries(new Set());
@@ -146,7 +148,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     }
     void loadSession();
     return () => { active = false; subscription?.unsubscribe(); };
-  }, [attempt, authorizeIdea, completionMode]);
+  }, [attempt, authorizeIdea, completionMode, initialGuest]);
 
   useEffect(() => {
     if (state !== "signed-in" || !wantsHistory || history || historyError) return;
@@ -196,7 +198,7 @@ export function GalleryAccountPanel({ completionMode, initialAuthMode, initialEr
     <div className={styles.accountLogin}>
       {completionMode && <p className={styles.accountLoginHeading}>برای ادامهٔ سفارش، وارد دفتر شخصی‌ات شو.</p>}
       {workshopBook?.hasDraft && <p className={styles.accountLoginHeading}>برای ادامه بعد از ورود، پیش‌نویس تا ۳۰ دقیقه در همین مرورگر می‌ماند.</p>}
-      <MagicLinkForm key={initialAuthMode} compact initialMode={initialAuthMode} initialError={initialError} nextDestination={nextDestination ?? (completionMode ? "/?galleryPanel=account&complete=1" : undefined)} prepareEmailDestination={prepareEmailDestination} />
+      <MagicLinkForm key={initialAuthMode} compact interactive={hydrated} initialMode={initialAuthMode} initialError={initialError} nextDestination={nextDestination ?? (completionMode ? "/?galleryPanel=account&complete=1" : undefined)} prepareEmailDestination={prepareEmailDestination} />
     </div>
   </>;
   else if (checkoutSummary && profile) content = <div className={styles.checkoutLeaf}>
