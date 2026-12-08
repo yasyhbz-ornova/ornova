@@ -127,6 +127,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const roomBook = useRef<HTMLAnchorElement>(null);
   const closeMagazine = useRef<HTMLButtonElement>(null);
   const tableOpen = activeCategory !== null;
+  const shelfApproach = tableOpen && table?.fromShelf === true && !previewEntry;
+  const showRoomArt = !tableOpen || shelfApproach;
   const visibleGuideStop = !tableOpen && !magazineOpen && !panelOpen ? guide.stop : undefined;
   const pointedShelf = hoveredShelf ?? focusedShelf;
   const visibleTooltip = !tableOpen && !magazineOpen && !panelOpen && pointedShelf !== dismissedTooltip ? pointedShelf : null;
@@ -339,9 +341,9 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   }
 
   return <main className={styles.root} dir="rtl" onKeyDown={handleEscape}>
-    <div className={styles.scene} data-table-open={tableOpen || undefined} data-shelf-approach={(tableOpen && table?.fromShelf && !previewEntry) || undefined}>
+    <div className={styles.scene} data-table-open={tableOpen || undefined} data-shelf-approach={shelfApproach || undefined}>
       <div className={styles.roomView} data-room-art-ready={roomArtReady || undefined} inert={tableOpen || magazineOpen || panelOpen}>
-        <picture>
+        {showRoomArt && <picture>
           <source media={compactPortraitMedia} type="image/avif" srcSet={`${roomOrigin}${compactPortraitRoom.avif[0]} 460w, ${roomOrigin}${compactPortraitRoom.avif[1]} 768w`} sizes={compactPortraitSizes} />
           <source media={compactPortraitMedia} srcSet={`${roomOrigin}${compactPortraitRoom.webp[0]} 460w, ${roomOrigin}${compactPortraitRoom.webp[1]} 768w`} sizes={compactPortraitSizes} />
           <source media={portraitMedia} type="image/avif" srcSet={`${roomOrigin}${portraitRoom.avif[0]} 460w, ${roomOrigin}${portraitRoom.avif[1]} 768w`} sizes={portraitSizes} />
@@ -361,7 +363,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
             loading={tableOpen ? "lazy" : undefined}
             fetchPriority={tableOpen ? "low" : "high"}
           />
-        </picture>
+        </picture>}
       <Link {...panelLink("/?galleryPanel=studio", "studio")} className={styles.door} data-guide-current={visibleGuideStop === "studio" || undefined} aria-label="ورود به کارگاه طراحی">
         <span className={styles.doorTag} lang="en" dir="ltr" aria-hidden="true">Welcome</span>
       </Link>
@@ -422,7 +424,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
               }}
             >
               <span className={styles.shelfGlow} aria-hidden="true" />
-              <GalleryPublicImage
+              {showRoomArt && <GalleryPublicImage
                 className={styles.shelfWork}
                 data-showcase-work={stand.categoryId}
                 src={`/images/ornova/gallery/category-symbols/${stand.categoryId}.webp`}
@@ -432,7 +434,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
                 fetchPriority="low"
                 unoptimized
                 alt=""
-              />
+              />}
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
               <span aria-hidden="true">{stand.label}</span>
@@ -450,8 +452,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
       }} aria-label="باز کردن کتاب فهرست همهٔ آثار" />
       <Link {...panelLink("/?galleryPanel=phone", "phone")} className={styles.phone} data-guide-current={visibleGuideStop === "phone" || undefined} aria-label="ارتباط با اُرنوا از تلفن گالری" />
       <Link {...panelLink("/?galleryPanel=basket", "cashier")} className={styles.register} data-guide-current={visibleGuideStop === "cashier" || undefined} aria-label="باز کردن صندوق درخواست‌ها" title="چرتکهٔ اُرنوا" />
-      <GalleryPublicImage className={styles.cashierNotebook} src="/images/ornova/gallery/review/ornova-cashier-notebook-v1.webp"
-        alt="" width={192} height={98} unoptimized fetchPriority="low" />
+      {showRoomArt && <GalleryPublicImage className={styles.cashierNotebook} src="/images/ornova/gallery/review/ornova-cashier-notebook-v1.webp"
+        alt="" width={192} height={98} unoptimized fetchPriority="low" />}
       {!tableOpen && !magazineOpen && !panelOpen && <GalleryRoomGuide step={guide.step} />}
       </div>
       <section className={`${styles.tableView} ${styles.trayViewport}`} inert={!tableOpen || panelOpen} aria-hidden={!tableOpen || panelOpen || undefined} aria-label="نمای نزدیک میز و سینی">

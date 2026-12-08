@@ -603,6 +603,12 @@ for (const { viewport, variant } of [
 ]) {
   test(`the ${variant} tray keeps its backdrop while the full photo loads`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    const roomImages: string[] = [];
+    page.on("request", (request) => {
+      if (/category-symbols\/|ornova-sculpture-room-|ornova-cashier-notebook-/.test(request.url())) {
+        roomImages.push(request.url());
+      }
+    });
     const fullPhoto = /ornova-velvet-tray-(?:desktop-v1|mobile-v3-\d+)\.(?:webp|avif)$/;
     const loadFullPhoto = Promise.withResolvers<void>();
     await page.route(fullPhoto, async (route) => {
@@ -616,7 +622,7 @@ for (const { viewport, variant } of [
       await page.goto("/?galleryPanel=product&archive=05", { waitUntil: "domcontentloaded" });
       await expect(tray(page).getByRole("heading", { level: 1 })).toBeVisible();
       expect((await preview).ok()).toBe(true);
-      await expect(roomPhoto).toHaveAttribute("fetchpriority", "low");
+      await expect(roomPhoto).toHaveCount(0);
       await expect(backdrop.locator("img")).toHaveJSProperty("naturalWidth", 0);
     } finally {
       loadFullPhoto.resolve();
@@ -625,6 +631,15 @@ for (const { viewport, variant } of [
       await img.decode();
       return img.currentSrc;
     })).toMatch(fullPhoto);
+    expect(roomImages).toEqual([]);
+
+    await page.getByRole("link", { name: "بازگشت به گالری", exact: true }).click();
+    await expect(page).toHaveURL("/");
+    await expect(roomPhoto).toBeVisible();
+    await roomPhoto.evaluate((img: HTMLImageElement) => img.decode());
+    const gallerySymbols = page.locator("img[data-showcase-work]");
+    await expect(gallerySymbols).toHaveCount(6);
+    await Promise.all((await gallerySymbols.all()).map((symbol) => symbol.evaluate((img: HTMLImageElement) => img.decode())));
   });
 }
 
