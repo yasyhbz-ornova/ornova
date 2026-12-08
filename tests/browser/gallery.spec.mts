@@ -1172,6 +1172,35 @@ test("staff preview matches both public tray layouts and flags a scrolling card 
   expect(overflow).toBeGreaterThan(1);
 });
 
+test("switching catalog drafts keeps the selected tray view and renders each dossier", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.addCookies([galleryStaffCookie()]);
+  const [base] = galleryStaffCatalog;
+  const rows = [
+    { ...base, status: "review", slug: "first-draft", name: "انگشتر اول", stand_image_path: "/images/ornova/gallery/tray-cutouts/05-3a602d9e.webp" },
+    { ...base, status: "review", slug: "second-draft", name: "انگشتر دوم", stand_image_path: "/images/ornova/gallery/tray-cutouts/04-5fd8f6b5.webp" },
+  ];
+  await page.route("**/api/admin/catalog", (route) => route.fulfill({ json: { products: rows } }));
+  await page.goto("/admin/catalog");
+
+  const preview = page.getByRole("figure", { name: "پیش‌نمایش سینی در گالری" });
+  const stage = preview.locator('[data-tray-preview="desktop"]');
+  const card = stage.getByRole("article");
+  await page.getByRole("button", { name: /^انگشتر اول/ }).click();
+  await preview.getByRole("button", { name: "دسکتاپ", exact: true }).click();
+  for (const row of [rows[1], rows[0], rows[1]]) {
+    await page.getByRole("button", { name: new RegExp(`^${row.name}`) }).click();
+    await expect(preview.getByRole("button", { name: "دسکتاپ", exact: true })).toHaveAttribute("aria-pressed", "true");
+    const work = stage.locator('img[alt="پیش‌نمایش تصویر اثر روی سینی"]');
+    await expect(work).toHaveAttribute("src", new RegExp(`${row.stand_image_path}$`));
+    await work.evaluate((image: HTMLImageElement) => image.decode());
+    await stage.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(card).toBeInViewport();
+    await expect(work).toBeInViewport();
+    await expect(card.getByRole("heading")).toHaveText(row.name);
+  }
+});
+
 test("the weight atlas is staff-only and its estimates stay out of the public dossier field", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const marker = "نام آزمایشی بانک خصوصی وزن";

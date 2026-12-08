@@ -74,7 +74,7 @@ export function CatalogTrayPreview({ name, categoryId, details, month, priceRial
     measure();
     void document.fonts.ready.then(measure);
     return () => { active = false; };
-  }, [details, layout, name, month, priceRial]);
+  }, [details, layout, name, month, path, priceRial]);
 
   return <figure className="mt-4 min-w-0" aria-label="پیش‌نمایش سینی در گالری">
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -104,7 +104,7 @@ export function CatalogTrayPreview({ name, categoryId, details, month, priceRial
       </span>}
     </div>}
     <div ref={frame} className={styles.staffTrayPreview} style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}>
-      <div className={`${styles.staffTrayStage} ${styles.trayViewport}`} data-tray-preview={layout} style={{ width, height, transform: `scale(${scale})` }}>
+      <div key={path} className={`${styles.staffTrayStage} ${styles.trayViewport}`} data-tray-preview={layout} style={{ width, height, transform: `scale(${scale})` }}>
         <GalleryTrayBackdrop layout={layout} />
         <div className={styles.tableComposition}>
           <div className={styles.tableDisplay} data-tray-category={categoryId}>
