@@ -1326,6 +1326,20 @@ test("the owner opens a saved work in the calculator and explicitly imports its 
   expect(writes).toEqual([]);
 });
 
+test("the pricing owner can review a draft estimate without filling its public price", async ({ page, context }) => {
+  const draft = { ...galleryStaffCatalog[0], slug: "draft-pricing-qa", name: "اثر آزمایشی در بازبینی", status: "review", display_price_rial: null };
+  await context.addCookies([galleryStaffCookie()]);
+  await page.route("**/api/admin/catalog", (route) => route.fulfill({
+    json: { products: [draft], hasDisplayPriceField: true },
+  }));
+  await page.goto("/admin/catalog");
+  await page.getByRole("button", { name: /^اثر آزمایشی در بازبینی/ }).click();
+  const estimate = page.getByRole("region", { name: "برآورد خصوصی قیمت" });
+  await expect(estimate).toContainText("نمونهٔ خصوصی برآورد پیش‌نویس");
+  await expect(estimate).toContainText("۱٬۷۲۰٬۰۰۰ تومان");
+  await expect(page.getByRole("textbox", { name: "قیمت عمومی به ریال" })).toHaveValue("");
+});
+
 test("the weight atlas is staff-only and its estimates stay out of the public dossier field", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const marker = "نام آزمایشی بانک خصوصی وزن";

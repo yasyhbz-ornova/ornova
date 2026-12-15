@@ -86,6 +86,11 @@ const fixture = createServer(async (request, response) => {
     return send(400, { message: "Invalid fixture registration or code" });
   }
   if (request.method !== "GET" && request.method !== "HEAD") return send(405);
+  if (pathname === "/rest/v1/catalog_price_reviews" && staffAuthorized) return send(200, [{
+    product_slug: "draft-pricing-qa", low_rial: "17200000", high_rial: "17200000",
+    weight_low_mg: 6370, weight_high_mg: 6370, silver_rial_per_gram: "4049610",
+    silver_rate_date: "2026-12-02", review_note: "نمونهٔ خصوصی برآورد پیش‌نویس",
+  }]);
   if (pathname === "/auth/v1/user") {
     if (staffAuthorized) return send(200, galleryStaffSession.user);
     return authorized ? send(200, galleryQA.user) : send(401);

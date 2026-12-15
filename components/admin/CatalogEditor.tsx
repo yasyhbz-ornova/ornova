@@ -33,6 +33,11 @@ const weightNumber = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2, 
 const reviewDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" });
 const statuses = { published: "منتشرشده", review: "در بازبینی", archived: "بایگانی" } as const;
 
+function formatReviewAmount(review: CatalogPriceReview) {
+  const low = formatRialAsToman(review.low_rial);
+  return review.low_rial === review.high_rial ? low : `${low.replace(/ تومان$/, "")} تا ${formatRialAsToman(review.high_rial)}`;
+}
+
 function hasVisibleCutout(image: HTMLImageElement): boolean {
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 256 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -176,6 +181,9 @@ export function CatalogEditor({ weightEstimates, priceReview = [], initialWork, 
     const row = rows.find((item) => item.slug === review.product_slug && item.status === "published");
     return row ? [{ review, row }] : [];
   });
+  const draftPriceReview = canCalculate && savedRow?.status === "review"
+    ? priceReview.find((review) => review.product_slug === savedRow.slug)
+    : undefined;
   function openMonthPhoto({ month, slot, slug, existing }: (typeof monthPhotoQueue)[number]) {
     if (existing) {
       select(existing.slug);
@@ -292,13 +300,11 @@ export function CatalogEditor({ weightEstimates, priceReview = [], initialWork, 
       <a href="https://www.tgju.org/profile/silver_925/history" target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm text-sapphire underline underline-offset-4">آرشیو نرخ نقرهٔ ۹۲۵</a>
       <ul className="mt-4 grid gap-3 md:grid-cols-3">
         {pricedWorks.map(({ row, review }) => {
-          const low = formatRialAsToman(review.low_rial);
-          const range = review.low_rial !== review.high_rial ? `${low.replace(/ تومان$/, "")} تا ${formatRialAsToman(review.high_rial)}` : low;
           const grams = weightNumber.format(review.weight_low_mg / 1000);
           const weight = review.weight_low_mg === review.weight_high_mg ? grams : `${grams} تا ${weightNumber.format(review.weight_high_mg / 1000)}`;
           return <li key={row.slug} className="grid min-w-0 content-start gap-2 rounded-md border border-silver bg-ivory p-4">
             <h3 className="text-sm font-semibold text-graphite">{row.name}</h3>
-            <p className="text-base font-semibold leading-7 text-sapphire">{range}</p>
+            <p className="text-base font-semibold leading-7 text-sapphire">{formatReviewAmount(review)}</p>
             <p className="text-xs leading-6 text-graphite/80">وزن تخمینی {weight} گرم</p>
             <p className="text-xs leading-6 text-graphite/80">{review.review_note}</p>
             <small className="text-xs leading-6 text-graphite/75">مبنای کنترل هزینه، هر گرم نقرهٔ ۹۲۵ به ارزش {formatRialAsToman(review.silver_rial_per_gram)} در {reviewDate.format(new Date(review.silver_rate_date))}</small>
@@ -416,6 +422,12 @@ export function CatalogEditor({ weightEstimates, priceReview = [], initialWork, 
       <h2 ref={editorHeading} tabIndex={-1} className="text-xl text-graphite">{selected ? "ویرایش اثر" : "ثبت اثر تازه"}</h2>
       {hasDisplayPriceField && <fieldset className="rounded-lg border border-silver p-4">
         <legend className="px-2 text-sm text-graphite">قیمت روی سایت</legend>
+        {draftPriceReview && <section aria-label="برآورد خصوصی قیمت" className="mb-4 grid gap-1 rounded-md bg-ivory-muted px-3 py-2">
+          <h3 className="text-sm font-semibold text-graphite">برآورد خصوصی قیمت</h3>
+          <p className="text-sm font-semibold text-sapphire">{formatReviewAmount(draftPriceReview)}</p>
+          <p className="text-xs leading-6 text-graphite/80">{draftPriceReview.review_note}</p>
+          <p className="text-xs leading-6 text-graphite/75">نرخ نقرهٔ مبنا در {reviewDate.format(new Date(draftPriceReview.silver_rate_date))}</p>
+        </section>}
         <label className={labelClass}>قیمت عمومی به ریال<input dir="ltr" inputMode="numeric" maxLength={26} className={fieldClass} value={form.display_price_rial ?? ""} onChange={(event) => update("display_price_rial", event.target.value)} /></label>
         <p className="mt-2 text-xs leading-6 text-graphite/75">{displayPrice && displayPrice !== "0" ? `نمایش در گالری: ${formatRialAsToman(displayPrice)}` : "قیمت تأییدشدهٔ اثر را وارد کنید. اگر کادر خالی باشد، روی کارت «استعلامی» می‌آید."}</p>
         {canCalculate && !busy && savedRow && savedRow.status !== "archived" && <Link
