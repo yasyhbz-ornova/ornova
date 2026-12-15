@@ -7,6 +7,31 @@
   box-shadow: 0 4px 16px #35201635, inset 0 0 9px #896b4420;
 }
 
+.welcome {
+  width: min(29rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.15rem, 5vw, 2rem);
+  border: 1px solid #b99d78;
+  border-radius: .75rem;
+  background: #f7eddb url("/images/ornova/gallery/review/ornova-cotton-paper-192.webp") center / cover;
+  color: #302720;
+  box-shadow: 0 1rem 3rem #20150f55;
+  direction: rtl;
+  text-align: start;
+  line-height: 1.8;
+}
+.welcome::backdrop { background: #241a1270; backdrop-filter: blur(7px); }
+.welcome h1 { margin: 0 0 .45rem; color: #233e59; font-size: clamp(1.25rem, 5vw, 1.65rem); font-weight: 800; }
+.welcome p { margin: 0; font-weight: 550; }
+.welcome ol { margin: .9rem 0 1.1rem; padding-inline-start: 1.5rem; list-style: decimal; font-size: .92rem; }
+.welcome li + li { margin-block-start: .25rem; }
+.welcomeActions { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
+.welcomeActions button { min-height: 44px; padding: .35rem .85rem; border-radius: .35rem; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.welcomeActions button:first-child { background: #253e57; color: #fff8ec; }
+.welcomeActions button:last-child { color: #253e57; text-decoration: underline; text-underline-offset: .2em; }
+.welcomeActions button:focus-visible { outline: 2px solid #355a82; outline-offset: 3px; }
+
 .note {
   --point: #efe2ca;
   width: min(15.5rem, calc(100vw - 1.15rem));

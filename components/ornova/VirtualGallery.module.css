@@ -334,11 +334,12 @@ a.closeButton { display: inline-grid; place-items: center; }
   cursor: pointer;
 }
 .customerBookIndex button { min-width: 0; min-height: 49px; }
+.customerBookIndex button { font-size: clamp(.85rem, 3.4vw, .98rem); font-weight: 650; }
 .customerBookIndex button:hover:not(:disabled) { background: var(--ornova-color-ivory-muted); }
 .customerBookIndex button[aria-current="page"] {
   color: var(--ledger-ink);
   box-shadow: inset 0 -3px var(--ledger-ink);
-  font-weight: 650;
+  font-weight: 800;
 }
 .ledgerSignOut { margin-top: 1.35rem; border-top: 1px solid var(--ledger-rule); }
 .ledgerSignOut button { padding-inline: 0; }
@@ -426,10 +427,10 @@ a.closeButton { display: inline-grid; place-items: center; }
 .leafTitle {
   margin: 0 0 .4rem;
   color: var(--ledger-ink);
-  font-family: "Ornova Nastaliq", var(--font-display), serif;
-  font-size: clamp(1.45rem, 3vw, 2rem);
-  font-weight: 400;
-  line-height: 1.8;
+  font-family: var(--font-persian), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.55;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -564,7 +565,7 @@ a.closeButton { display: inline-grid; place-items: center; }
   overflow-wrap: anywhere;
 }
 .orderStatus, .orderEntry > summary time { grid-row: 2; font-size: .8125rem; line-height: 1.55; }
-.orderStatus { grid-column: 1; color: var(--ledger-ink); }
+.orderStatus { grid-column: 1; color: var(--ledger-ink); font-weight: 700; }
 .orderEntry > summary time { grid-column: 2; color: var(--ledger-muted); }
 .orderDetail {
   display: grid;
@@ -655,7 +656,7 @@ a.closeButton { display: inline-grid; place-items: center; }
   box-shadow: none;
 }
 .accountLedger :global(form[data-gallery-account-form] h3) { font-family: inherit; font-size: .9375rem; font-weight: 650; }
-.accountLedger :global(form[data-gallery-account-form] label) { min-width: 0; color: #47433d; font-size: .875rem; }
+.accountLedger :global(form[data-gallery-account-form] label) { min-width: 0; color: #39352f; font-size: .9rem; font-weight: 650; }
 .accountLedger :global(form[data-gallery-account-form] :is(input, textarea)) {
   width: 100%;
   min-height: 45px;

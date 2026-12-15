@@ -12,24 +12,18 @@ const stops = [
 export type GalleryGuideStop = (typeof stops)[number]["id"];
 const storageKey = "ornova.gallery.guide.v1";
 const changeEvent = "ornova:gallery-guide-change";
-const compactGuide = "(max-width: 700px), (max-height: 430px) and (pointer: coarse)";
-let lastStep = 0;
-let guideRequested = false;
+let lastStep = -2;
 
 function subscribe(listener: () => void) {
-  const compact = window.matchMedia(compactGuide);
-  compact.addEventListener("change", listener);
   window.addEventListener(changeEvent, listener);
   window.addEventListener("storage", listener);
   return () => {
-    compact.removeEventListener("change", listener);
     window.removeEventListener(changeEvent, listener);
     window.removeEventListener("storage", listener);
   };
 }
 
 function getStep() {
-  if (!guideRequested && window.matchMedia(compactGuide).matches) return stops.length;
   let saved: string | null;
   try {
     saved = window.localStorage.getItem(storageKey);
@@ -55,6 +49,7 @@ export function useGalleryRoomGuide() {
   const step = useSyncExternalStore(subscribe, getStep, () => -1);
   return {
     step,
+    welcome: step === -2,
     stop: stops[step]?.id,
     follow(stop: GalleryGuideStop) {
       const current = getStep();
@@ -66,6 +61,31 @@ export function useGalleryRoomGuide() {
       return true;
     },
   };
+}
+
+export function GalleryWelcome() {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return <dialog ref={dialog} className={styles.welcome} aria-labelledby="gallery-welcome-title" onCancel={(event) => {
+    event.preventDefault();
+    setStep(stops.length);
+  }}>
+    <h1 id="gallery-welcome-title">به گالری اُرنوا خوش آمدی</h1>
+    <p>اینجا می‌توانی جواهرات نقره را از نزدیک ببینی و برای اثر دلخواهت سفارش ثبت کنی.</p>
+    <ol>
+      <li>در ویترین، یکی از دسته‌ها را انتخاب کن.</li>
+      <li>روی سینی، آثار را ورق بزن و برای دیدن عکس بزرگ‌تر روی اثر بزن.</li>
+      <li>«ثبت سفارش» را بزن و درخواستت را از دفتر شخصی پیگیری کن.</li>
+    </ol>
+    <div className={styles.welcomeActions}>
+      <button type="button" autoFocus onClick={() => setStep(0)}>ورود به گالری</button>
+      <button type="button" onClick={() => setStep(stops.length)}>بدون راهنما ادامه بده</button>
+    </div>
+  </dialog>;
 }
 
 function placeGuideNote(note: HTMLElement, room: HTMLElement, targets: HTMLElement[], stop: GalleryGuideStop) {
@@ -95,7 +115,9 @@ function placeGuideNote(note: HTMLElement, room: HTMLElement, targets: HTMLEleme
     above: { x: centerX - width / 2, y: top - gap - height, free: top - gap - height - minY },
     below: { x: centerX - width / 2, y: bottom + gap, free: maxY - bottom - gap - height },
   };
-  const order = stop === "phone" ? ["left", "above", "below", "right"] as const
+  const narrowShowcase = stop === "showcase" && window.innerWidth <= 700;
+  const order = narrowShowcase ? ["below", "right", "above", "left"] as const
+    : stop === "phone" ? ["left", "above", "below", "right"] as const
     : stop === "magazine" ? ["right", "above", "left", "below"] as const
     : stop === "studio" ? ["right", "left", "above", "below"] as const
     : ["right", "above", "below", "left"] as const;
@@ -140,6 +162,32 @@ export function GalleryRoomGuide({ step }: { step: number }) {
     primaryControl.current?.focus({ preventScroll: true });
   }, [step]);
 
+  useEffect(() => {
+    const card = note.current;
+    if (!card || !stops[step] || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let timer: number;
+    const pause = () => window.clearTimeout(timer);
+    const resume = () => {
+      pause();
+      if (document.hidden || card.matches(":hover, :focus-within")) return;
+      timer = window.setTimeout(() => setStep(step + 1), 9500);
+    };
+    resume();
+    card.addEventListener("pointerenter", pause);
+    card.addEventListener("pointerleave", resume);
+    card.addEventListener("focusin", pause);
+    card.addEventListener("focusout", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      pause();
+      card.removeEventListener("pointerenter", pause);
+      card.removeEventListener("pointerleave", resume);
+      card.removeEventListener("focusin", pause);
+      card.removeEventListener("focusout", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [step]);
+
   function switchGuide(next: number) {
     restoreFocus.current = true;
     setStep(next);
@@ -148,10 +196,7 @@ export function GalleryRoomGuide({ step }: { step: number }) {
   if (step < 0) return null;
   const stop = stops[step];
   if (!stop) {
-    return <button ref={primaryControl} type="button" className={styles.replay} aria-label="راهنمای بازدید" onClick={() => {
-      guideRequested = true;
-      switchGuide(0);
-    }}><span>راهنمای بازدید</span></button>;
+    return <button ref={primaryControl} type="button" className={styles.replay} aria-label="راهنمای بازدید" onClick={() => switchGuide(0)}><span>راهنمای بازدید</span></button>;
   }
   const isLast = step === stops.length - 1;
 

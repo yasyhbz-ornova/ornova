@@ -699,7 +699,7 @@ for (const { viewport, variant } of [
     await page.setViewportSize(viewport);
     const roomImages: string[] = [];
     page.on("request", (request) => {
-      if (/category-symbols\/|ornova-sculpture-room-|ornova-cashier-notebook-/.test(request.url())) {
+      if (/sculpture-work-|ornova-central-gallery-|ornova-sculpture-room-|ornova-cashier-notebook-/.test(request.url())) {
         roomImages.push(request.url());
       }
     });
@@ -740,10 +740,10 @@ for (const { viewport, variant } of [
 test("mobile tray and cashier retain their layout", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const showcaseWorks = page.locator('img[data-showcase-work][src*="category-symbols/"]');
+  const showcaseWorks = page.locator('img[data-showcase-work][src*="sculpture-work-"]');
   await expect(showcaseWorks).toHaveCount(6);
   await Promise.all((await showcaseWorks.all()).map((work) => work.evaluate((img: HTMLImageElement) => img.decode())));
-  const welcome = page.getByRole("link", { name: "ورود به کارگاه طراحی", exact: true }).getByText("Welcome", { exact: true });
+  const welcome = page.getByRole("link", { name: "ورود به کارگاه طراحی", exact: true }).getByText("خوش آمدی", { exact: true });
   await expect(welcome).toBeVisible();
   expect(await welcome.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(9);
   await page.getByRole("link", { name: "نمایش انگشتر روی میز", exact: true }).click();
@@ -779,10 +779,6 @@ test("the empty cashier opens a short note inside its envelope and returns to th
 test("a portrait phone shows the complete room and opens all six sculptural shelves", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await page.evaluate(() => {
-    localStorage.setItem("ornova.gallery.guide.v1", "0");
-    window.dispatchEvent(new Event("storage"));
-  });
   await expect(page.getByRole("group", { name: "دسته‌های ویترین" })).toHaveCount(0);
   await expect(page.getByRole("complementary", { name: "راهنمای بازدید" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "راهنمای بازدید", exact: true })).toHaveCSS("width", "44px");
@@ -792,7 +788,7 @@ test("a portrait phone shows the complete room and opens all six sculptural shel
     const bounds = element.getBoundingClientRect();
     return { src: element.currentSrc, left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
   });
-  expect(image.src).toContain("ornova-sculpture-room-portrait-v1-");
+  expect(image.src).toContain("ornova-central-gallery-portrait-v1-");
   expect(image.left).toBeLessThanOrEqual(0);
   expect(image.right).toBeGreaterThanOrEqual(320);
   expect(image.top).toBeLessThanOrEqual(0);
@@ -1602,14 +1598,16 @@ test("the brooch label stays beside the cabinet and the first work is upright", 
   const next = page.getByRole("button", { name: "اثر بعدی" });
   const heading = tray(page).getByRole("heading");
   const titles = new Set<string>();
-  for (;;) {
+  for (let index = 0; index < 3; index++) {
     const title = (await heading.textContent())!;
-    if (titles.has(title)) break;
     titles.add(title);
     await next.click();
     await expect(heading).not.toHaveText(title);
   }
   expect(titles).toEqual(new Set(["سنجاق‌سینهٔ نواری مشبک", "سنجاق‌سینهٔ دندان تاج‌دار", "نشان سینهٔ ترازوی عدالت"]));
+  await expect(page.locator("[data-tray-category]")).toHaveAttribute("data-tray-category", "earrings");
+  await page.getByRole("button", { name: "اثر قبلی" }).click();
+  await expect(page.locator("[data-tray-category]")).toHaveAttribute("data-tray-category", "brooches-pins");
 });
 
 test("the visit guide marks its objects and restores keyboard focus on finish and replay", async ({ page }) => {
@@ -1647,7 +1645,7 @@ test.describe("touch gallery orientation", () => {
   test("lights each object in turn while keeping its touch target usable", async ({ page }) => {
     let releaseArt!: () => void;
     const artResponse = new Promise<void>((resolve) => { releaseArt = resolve; });
-    await page.route(/\/ornova-sculpture-room-portrait-v\d+-abacus-\d+\.(?:avif|webp)$/, async (route) => {
+    await page.route(/\/ornova-central-gallery-portrait-v1-\d+\.(?:avif|webp)$/, async (route) => {
       await artResponse;
       await route.continue();
     });

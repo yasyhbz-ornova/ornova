@@ -10,7 +10,7 @@
   .root::before { position: absolute; z-index: -1; inset: -1.5rem; background: url("/images/ornova/gallery/review/ornova-sculpture-room-840.webp") center / cover; filter: blur(24px) brightness(.79) saturate(.78); content: ""; }
 }
 .scene { position: relative; width: min(100%, calc(100svh * 1670 / 942)); aspect-ratio: 1670 / 942; overflow: hidden; container-type: inline-size; box-shadow: 0 12px 55px #43241226; }
-.roomView { position: absolute; z-index: 0; inset: 0; transform-origin: 49% 67%; transition: transform 640ms cubic-bezier(.24, .63, .26, 1); }
+.roomView { position: absolute; z-index: 0; inset: 0; transform-origin: 50% 67%; transition: transform 640ms cubic-bezier(.24, .63, .26, 1); }
 .scene[data-table-open] .roomView { transform: translateY(-12%) scale(2.25); }
 .scene[data-shelf-approach] .roomView {
   animation: approach-table 660ms cubic-bezier(.29, .45, .27, 1) both;
@@ -34,11 +34,11 @@
   .architecture { object-fit: fill; }
 }
 .dossierBrand { display: grid; width: max-content; max-width: 100%; grid-template-columns: auto max-content; grid-template-rows: auto auto; align-items: center; justify-items: start; column-gap: .3rem; direction: ltr; text-align: left; }
-.door { position: absolute; z-index: 5; top: 10.9%; left: 44.7%; width: 16.9%; height: 60.5%; border-radius: 2px; color: #4a3325; text-decoration: none; }
+.door { position: absolute; z-index: 5; top: 14.3%; left: 87%; width: 11.05%; height: 56.75%; border-radius: 2px; color: #4a3325; text-decoration: none; }
 .doorTag {
   position: absolute;
   top: 53.5%;
-  left: 83%;
+  left: 73%;
   padding: .21em .44em .23em;
   border: 1px solid #b69a75;
   border-radius: 1px 3px 2px 2px;
@@ -67,50 +67,37 @@
   box-shadow: 1px 1px 1px #31241d5f;
   transform: rotate(12deg);
 }
-.shelf { position: absolute; z-index: 4; top: var(--shelf-top); left: calc(13.4% + var(--shelf-column) * 14.35%); width: 13.1%; height: var(--shelf-height); --work-x: var(--desktop-work-x); --work-y: var(--desktop-work-y); }
+.shelf { position: absolute; z-index: 4; top: var(--shelf-top); left: calc(35.45% + var(--shelf-column) * 15.15%); width: 14%; height: var(--shelf-height); }
 .shelf[data-tooltip-open] { z-index: 7; }
 .shelfTrigger { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; animation-delay: inherit; cursor: pointer; }
 .shelfTrigger[aria-disabled="true"] { cursor: default; }
+.shelfMount {
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  width: var(--mount-width);
+  aspect-ratio: var(--mount-ratio);
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 2px #30241b75);
+}
+.shelfMount::before {
+  position: absolute;
+  inset: 0;
+  background: url("/images/ornova/gallery/review/ornova-sculpture-room-abacus-840.webp") var(--mount-position) / var(--mount-crop) no-repeat;
+  clip-path: var(--mount-outline);
+  content: "";
+}
 .shelfWork {
   position: absolute;
   top: var(--work-y);
   left: var(--work-x);
   width: var(--work-width);
-  height: var(--work-height);
+  height: auto;
   object-fit: contain;
   transform: translate(-50%, -50%) rotate(var(--work-angle));
-  filter: drop-shadow(.75px 1.3px .65px #2417099c);
+  filter: saturate(.83) brightness(.98) drop-shadow(.75px 1.3px .65px #2417099c);
   pointer-events: none;
-}
-.shelfGlow {
-  position: absolute;
-  top: calc(var(--work-y) + 14%);
-  left: var(--work-x);
-  width: 47%;
-  height: 35%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, #fff0c9c4 0 8%, #ffd59791 22%, #ffd28c52 38%, transparent 72%);
-  transform: translate(-50%, -50%) rotate(-5deg);
-  animation: shelf-shimmer 4.8s ease-in-out infinite;
-  animation-delay: inherit;
-  pointer-events: none;
-}
-.shelfGlow::after {
-  position: absolute;
-  inset: 25% 22% 32% 57%;
-  background: #fff8e2;
-  clip-path: polygon(50% 0, 56% 41%, 100% 50%, 56% 59%, 50% 100%, 44% 59%, 0 50%, 44% 41%);
-  animation: shelf-glint 4.8s ease-in-out infinite;
-  animation-delay: inherit;
-  content: "";
-}
-@keyframes shelf-shimmer {
-  0%, 100% { opacity: .58; }
-  50% { opacity: 1; }
-}
-@keyframes shelf-glint {
-  0%, 100% { opacity: .38; transform: scale(.75); }
-  55% { opacity: .95; transform: scale(1); }
 }
 .shelfTooltip {
   position: absolute;
@@ -147,7 +134,7 @@
 }
 .book, .phone, .register { position: absolute; z-index: 5; display: block; border: 0; background: transparent; cursor: pointer; }
 .book { top: 73.9%; left: 51.2%; width: 8.9%; height: 5.3%; }
-.phone { top: 53.4%; left: 89.65%; width: 5.3%; height: 5.3%; }
+.phone { top: 52.9%; left: 76.8%; width: 5%; height: 5.6%; }
 .register { top: 71.5%; left: 1.6%; width: 12.3%; height: 18.6%; }
 .cashierNotebook {
   position: absolute;
@@ -161,6 +148,33 @@
   pointer-events: none;
 }
 .shelfTrigger[data-guide-current] .shelfWork { filter: brightness(1.15) drop-shadow(0 0 3px #fff0cc); }
+.showcaseCue {
+  position: absolute;
+  z-index: 6;
+  top: 22.35%;
+  left: 50%;
+  translate: -50% -50%;
+  min-height: 44px;
+  padding: .3rem .75rem;
+  border: 1px solid #fff0c8;
+  border-radius: .35rem;
+  background: #422f24ef;
+  color: #fff3d4;
+  box-shadow: 0 0 .65rem #ffcd8d;
+  font-size: .88rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: showcase-cue 6s ease both;
+}
+.showcaseCue:focus-visible { animation: none; outline: 2px solid #fff; outline-offset: 3px; }
+.showcaseCue span { margin-inline-start: .2em; }
+@keyframes showcase-cue {
+  0%, 32%, 64% { box-shadow: 0 0 .45rem #ffcd8d; }
+  16%, 48%, 80% { box-shadow: 0 0 1.15rem #ffd49a, inset 0 0 .3rem #fac48f77; }
+  85% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
 .roomView :is(.door, .shelfTrigger, .book, .phone, .register):focus-visible { outline: 2px solid transparent; }
 .roomView :is(.door, .shelfTrigger, .book, .phone, .register):focus-visible::after {
   position: absolute;
@@ -278,6 +292,22 @@
 }
 .trayViewport { container: gallery-tray / size; --portrait-tray-art-height: max(100%, min(195cqw, 120cqh)); }
 .tableDisplay, .tablePaper { display: grid; justify-items: center; min-width: 0; direction: rtl; }
+.tableComposition { touch-action: pan-y pinch-zoom; }
+.trayProgress {
+  position: absolute;
+  z-index: 2;
+  inset: max(2%, env(safe-area-inset-top)) 0 auto;
+  width: fit-content;
+  margin: 0 auto;
+  padding: .2rem .65rem;
+  border-radius: .3rem;
+  background: #33271eee;
+  color: #fff6e6;
+  font-size: .81rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.trayProgress span { margin-inline: .25em; }
 .tableProduct { display: grid; width: 100%; min-height: 0; place-items: center; }
 .tableDisplay {
   align-self: stretch;
@@ -542,10 +572,10 @@
   padding: .04rem .1rem .24rem;
   border-block-end: 1px solid #ad9474;
   color: color-mix(in srgb, var(--ornova-color-sapphire) 36%, var(--ornova-color-graphite));
-  font-family: "Ornova Nastaliq", var(--font-display), serif;
+  font-family: var(--font-persian), system-ui, sans-serif;
   font-size: clamp(1.08rem, 1.72cqw, 1.53rem);
-  font-weight: 400;
-  line-height: 1.8;
+  font-weight: 750;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   text-align: center;
   text-wrap: balance;
@@ -650,38 +680,21 @@
   .root { display: flex; flex-direction: column; justify-content: center; }
   .scene { width: 100%; height: 100svh; height: 100dvh; aspect-ratio: auto; }
   .roomView {
-    inset: 50% auto auto 50%;
-    width: max(100%, 43.68dvh);
-    height: max(100%, 228.95vw);
-    translate: -50% -50%;
-    transform-origin: 41% 63%;
+    inset: -4% 0 -3%;
+    transform-origin: 50% 63%;
   }
   .roomView > picture > .architecture { object-fit: fill; }
   .backToGallery { top: max(4%, calc(env(safe-area-inset-top) + .55rem)); }
-  .door { top: 35.35%; left: 51.8%; width: 26%; height: 23.2%; --cue-x: 82%; --cue-y: 55%; }
-  .doorTag { top: 55.5%; left: 71%; }
-  .shelf { top: var(--portrait-shelf-top); left: calc(17.6% + var(--shelf-column) * 16.2%); width: 14.7%; height: var(--portrait-shelf-height); --work-x: var(--portrait-work-x); --work-y: var(--portrait-work-y); }
-  .book { top: 61.85%; left: 47.4%; width: 12.4%; height: 2.4%; min-height: 44px; --cue-x: 53%; --cue-y: 36%; }
-  .phone { top: 55.3%; left: min(89.3%, calc(100% - 44px)); width: 10.5%; height: 3%; min-width: 44px; min-height: 44px; --cue-x: 55%; --cue-y: 36%; }
-  .register { top: 75.9%; left: 0; width: 23%; height: 10.8%; --cue-x: 52%; --cue-y: 50%; }
-  .cashierNotebook { top: 82.9%; left: 23.8%; width: 9.4%; transform: rotate(-31deg); }
+  .door { top: 26.65%; left: 83.7%; width: 15.6%; height: 28.95%; --cue-x: 66%; --cue-y: 55%; }
+  .doorTag { top: 54%; left: 57%; }
+  .shelf { top: var(--portrait-shelf-top); left: calc(16.4% + var(--shelf-column) * 23.9%); width: 21.7%; height: var(--portrait-shelf-height); }
+  .book { top: 59.05%; left: 45.8%; width: 13.5%; height: 2.8%; min-height: 44px; --cue-x: 53%; --cue-y: 36%; }
+  .phone { top: 46.5%; left: calc(78% - 22px); width: 44px; height: 44px; --cue-x: 51%; --cue-y: 38%; }
+  .register { top: 80.4%; left: 1.3%; width: 23%; height: 9%; --cue-x: 52%; --cue-y: 50%; }
+  .cashierNotebook { top: 89.2%; left: 24.7%; width: 9.4%; transform: rotate(-31deg); }
+  .showcaseCue { top: 30%; left: 39.2%; }
   .magazine { width: calc(100% - 1.3rem); }
   .magazineCategories { grid-template-columns: 1fr; }
-}
-@media (max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 13/25) {
-  .roomView {
-    top: auto;
-    bottom: 0;
-    width: max(100%, 55.46dvh);
-    height: max(100%, 180.3vw);
-    translate: -50% 0;
-  }
-  .shelf { top: var(--compact-shelf-top); left: calc(17.7% + var(--shelf-column) * 15.8%); width: 14.8%; height: var(--compact-shelf-height); }
-  .door { top: 27.85%; height: 29.5%; }
-  .book { top: 61.15%; }
-  .phone { top: 53.2%; }
-  .register { top: 79.5%; height: 13.6%; }
-  .cashierNotebook { top: 86.4%; left: 24%; width: 10%; }
 }
 @container gallery-tray (max-width: 700px) and (aspect-ratio < 1) {
   .seatedPicture { inset: 50% 0 auto; height: var(--portrait-tray-art-height); transform: translateY(-50%); }
@@ -759,10 +772,11 @@
   .dossierSummary { margin-block-start: .25rem; padding-block-start: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .showcaseCue:not(:focus-visible) { animation: hide-showcase-cue 0s 6s both; }
   .roomView, .tableView, .scene[data-table-open] .tableView { transition: none; }
   .scene[data-shelf-approach] :is(.roomView, .tableView) { animation: none; }
   .orderAction :is(button, a) { transition: none; }
   .scene[data-table-open] .roomView { transform: none; }
-  .archiveCutout, .catalogCutout, .shelfGlow, .shelfGlow::after, .shelf[data-tooltip-open] .shelfTooltip { animation: none; }
-  .shelfGlow { opacity: .72; }
+  .archiveCutout, .catalogCutout, .shelf[data-tooltip-open] .shelfTooltip { animation: none; }
 }
+@keyframes hide-showcase-cue { to { visibility: hidden; } }

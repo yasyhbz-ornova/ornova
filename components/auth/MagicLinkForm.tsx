@@ -2,7 +2,6 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { buildAuthCallbackUrl, normalizeIranianPhone, safeInternalPath, toLatinDigits, type AccountAuthMode } from "@/lib/auth/inputs";
 
 const PHONE_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true";
@@ -114,6 +113,8 @@ export function MagicLinkForm({
       if (signingUp && (name.length < 2 || name.length > 80)) { setError("نام باید بین ۲ تا ۸۰ نویسه باشد."); return; }
       const emailRedirectTo = prepareSignInCallback();
       if (!emailRedirectTo) return;
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      if (!owns(operation)) return;
       const supabase = createSupabaseBrowserClient();
       if (passwordMode) {
         const { error: authError } = await supabase.auth.signInWithPassword({ email: target, password });
@@ -155,6 +156,8 @@ export function MagicLinkForm({
         setError("شماره را با پیش‌شماره کشور وارد کنید؛ برای ایران می‌توانید از +98 یا 09 شروع کنید.");
         return;
       }
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      if (!owns(operation)) return;
       const supabase = createSupabaseBrowserClient();
       const { error: authError } = await supabase.auth.signInWithOtp({
         phone: normalizedPhone,
@@ -181,6 +184,8 @@ export function MagicLinkForm({
 
     try {
       if (!/^\d+$/.test(token)) { setError("کد پیامکیِ عددی را وارد کنید."); return; }
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      if (!owns(operation)) return;
       const supabase = createSupabaseBrowserClient();
       const { error: authError } = await supabase.auth.verifyOtp({
         phone: target,
@@ -209,6 +214,8 @@ export function MagicLinkForm({
     try {
       const redirectTo = prepareSignInCallback();
       if (!redirectTo) return;
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      if (!owns(operation)) return;
       const supabase = createSupabaseBrowserClient();
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",

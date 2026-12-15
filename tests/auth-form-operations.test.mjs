@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { setImmediate } from "node:timers/promises";
 import { loadTs } from "./helpers/load-ts.mjs";
 const require=createRequire(import.meta.url),ts=require("typescript"),mounted=new Set();
 afterEach(()=>{for(const cleanup of mounted)cleanup();mounted.clear();});
@@ -66,14 +67,15 @@ test("email login never creates an account or displays an account-existence erro
 });
 test("same-tick repeated email sends are single flight and pending inputs are locked",async()=>{
   let done;const response=new Promise(resolve=>{done=resolve;});const c=form({run:()=>response});c.edit("email","yas@example.com");const first=c.submit("email"),again=c.submit("email");c.render();
+  await setImmediate();
   try{assert.equal(c.calls.length,1);assert.ok(c.nodes().filter(n=>n.type==="input").every(n=>n.props.disabled===true));}finally{done({error:null});await Promise.all([first,again]);}
 });
 test("phone verification locks change-number and empty code never reaches SDK",async()=>{
   let done;const c=form({run:(kind,args)=>kind==="verify"&&args.token?new Promise(resolve=>{done=resolve;}):Promise.resolve({error:null})});c.edit("tel","۰۹۱۲۱۲۳۴۵۶۷");await c.submit("phone");c.render();await c.submit("otp");c.render();assert.equal(c.calls.filter(v=>v.kind==="verify").length,0);
-  c.edit("otp","۱۲۳۴۵۶");const first=c.submit("otp");c.render();try{assert.equal(c.button("تغییر شماره موبایل").props.disabled,true);}finally{done({error:null});await first;}
+  c.edit("otp","۱۲۳۴۵۶");const first=c.submit("otp");c.render();await setImmediate();try{assert.equal(c.button("تغییر شماره موبایل").props.disabled,true);}finally{done({error:null});await first;}
 });
 test("late verification after unmount cannot navigate; valid completion uses captured destination",async()=>{
-  for(const leave of [true,false]){let done;const c=form({run:kind=>kind==="verify"?new Promise(resolve=>{done=resolve;}):Promise.resolve({error:null})});c.edit("tel","09121234567");await c.submit("phone");c.render();c.edit("otp","123456");const pending=c.submit("otp");if(leave)c.unmount();else c.browser.location.search="?next=%2Faccount";done({error:null});await pending;assert.deepEqual(c.routes,leave?[]:["/contact?intent=price","refresh"]);}
+  for(const leave of [true,false]){let done;const c=form({run:kind=>kind==="verify"?new Promise(resolve=>{done=resolve;}):Promise.resolve({error:null})});c.edit("tel","09121234567");await c.submit("phone");c.render();c.edit("otp","123456");const pending=c.submit("otp");await setImmediate();if(leave)c.unmount();else c.browser.location.search="?next=%2Faccount";done({error:null});await pending;assert.deepEqual(c.routes,leave?[]:["/contact?intent=price","refresh"]);}
 });
 test("Google errors release busy state and never expose provider details",async()=>{
   const c=form({run:async()=>({error:{message:"PRIVATE-KEY"}})});await c.button("ادامه با حساب گوگل").props.onClick();c.render();assert.equal(c.button("ادامه با حساب گوگل").props.disabled,false);assert.ok(!c.text().includes("PRIVATE-KEY"));
@@ -94,7 +96,7 @@ test("phone, verify and Google also reject duplicate and cross-method starts",as
     if(kind==="phone")c.edit("tel","09121234567");
     if(kind==="verify"){c.edit("tel","09121234567");await c.submit("phone");c.render();c.edit("otp","۱۲۳۴۵۶");}
     const start=kind==="google"?c.button("ادامه با حساب گوگل").props.onClick:()=>c.submit(kind==="verify"?"otp":"phone");const first=start(),second=start();
-    c.render();try{assert.equal(c.calls.filter(v=>v.kind===kind).length,1);const before=c.calls.length;await c.submit("email");assert.equal(c.calls.length,before);}finally{done({error:null,data:{url:"http://localhost:3058/auth/v1/authorize"}});await Promise.all([first,second]);}
+    c.render();await setImmediate();try{assert.equal(c.calls.filter(v=>v.kind===kind).length,1);const before=c.calls.length;await c.submit("email");assert.equal(c.calls.length,before);}finally{done({error:null,data:{url:"http://localhost:3058/auth/v1/authorize"}});await Promise.all([first,second]);}
   }
 });
 test("disabled methods are not offered and malformed phone does not contact SDK",async()=>{
@@ -103,6 +105,6 @@ test("disabled methods are not offered and malformed phone does not contact SDK"
 });
 
 test("Google URL preparation cannot redirect after unmount, and active redirects stay on configured auth origin",async()=>{
-  for(const leave of [true,false]){let done;const c=form({run:()=>new Promise(resolve=>{done=resolve;})});const pending=c.button("ادامه با حساب گوگل").props.onClick();if(leave)c.unmount();done({error:null,data:{url:"http://localhost:3058/auth/v1/authorize?provider=google"}});await pending;assert.deepEqual(c.routes,leave?[]:["oauth:http://localhost:3058/auth/v1/authorize?provider=google"]);assert.equal(c.calls[0].args.options.skipBrowserRedirect,true);}
+  for(const leave of [true,false]){let done;const c=form({run:()=>new Promise(resolve=>{done=resolve;})});const pending=c.button("ادامه با حساب گوگل").props.onClick();await setImmediate();if(leave)c.unmount();done({error:null,data:{url:"http://localhost:3058/auth/v1/authorize?provider=google"}});await pending;assert.deepEqual(c.routes,leave?[]:["oauth:http://localhost:3058/auth/v1/authorize?provider=google"]);assert.equal(c.calls[0].args.options.skipBrowserRedirect,true);}
   for(const url of ["javascript:alert(1)","https://evil.example/auth/v1/authorize?provider=google","http://localhost:3058/other?provider=google"]){const c=form({run:async()=>({error:null,data:{url}})});await c.button("ادامه با حساب گوگل").props.onClick();assert.deepEqual(c.routes,[]);}
 });

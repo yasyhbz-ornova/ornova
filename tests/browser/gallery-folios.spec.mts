@@ -63,12 +63,24 @@ test("the import’s artwork atlas is staff-only and excluded from indexing", as
 });
 
 
+test("first mobile visit explains ordering and the welcome does not return on reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const welcome = page.getByRole("dialog", { name: "به گالری اُرنوا خوش آمدی" });
+  await expect(welcome).toBeVisible();
+  await expect(welcome.getByText(/ثبت سفارش/).last()).toBeVisible();
+  await welcome.getByRole("button", { name: "ورود به گالری", exact: true }).click();
+  await expect(welcome).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "راهنمای بازدید" })).toHaveAttribute("data-guide-stop", "showcase");
+  await page.reload();
+  await expect(welcome).toHaveCount(0);
+});
+
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test("the five visit notes are anchored beside their objects at " + viewport.width + "px", async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    const replay = page.getByRole("button", { name: "راهنمای بازدید", exact: true });
-    if (viewport.width < 700) await replay.click();
+    await page.getByRole("dialog", { name: "به گالری اُرنوا خوش آمدی" }).getByRole("button", { name: "ورود به گالری", exact: true }).click();
     const card = page.getByRole("complementary", { name: "راهنمای بازدید" });
     for (const step of ["showcase", "magazine", "cashier", "phone", "studio"]) {
       await expect(card).toHaveAttribute("data-guide-stop", step);
@@ -97,6 +109,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
 test("all six sculptures open their matching category trays and the cashier notebook is decorative", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByRole("button", { name: "بدون راهنما ادامه بده", exact: true }).click();
   const models = page.locator("[data-showcase-work]");
   const categories = await models.evaluateAll((images) => images.map((image) => image.getAttribute("data-showcase-work")));
   expect(categories).toHaveLength(6);

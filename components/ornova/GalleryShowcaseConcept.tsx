@@ -10,35 +10,42 @@ import { galleryRoomStands } from "@/lib/constants/gallery-room";
 import { findGalleryShowcasePhoto, showcaseEntryTrayImage, showcaseInspectionPhotos, trayVisibleShowcaseEntries, type GalleryShowcasePhoto } from "@/lib/constants/gallery-room-samples";
 import type { Product } from "@/lib/constants/products";
 import { OrnovaBrandMark } from "./OrnovaBrandMark";
-import { GalleryRoomGuide, useGalleryRoomGuide, type GalleryGuideStop } from "./GalleryRoomGuide";
+import { GalleryRoomGuide, GalleryWelcome, useGalleryRoomGuide, type GalleryGuideStop } from "./GalleryRoomGuide";
 import { galleryAssetOrigin, GalleryPublicImage, GalleryTrayBackdrop, GalleryTrayDossier } from "./GalleryTray";
 import { GalleryWorkInspection } from "./GalleryWorkInspection";
 import styles from "./GalleryShowcaseConcept.module.css";
 
-const roomSmall = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-840.webp";
-const roomMedium = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-1280.webp";
-const roomLarge = "/images/ornova/gallery/review/ornova-sculpture-room-abacus-1672.webp";
+const roomSmall = "/images/ornova/gallery/review/ornova-central-gallery-desktop-v1-840.webp";
+const roomMedium = "/images/ornova/gallery/review/ornova-central-gallery-desktop-v1-1280.webp";
+const roomLarge = "/images/ornova/gallery/review/ornova-central-gallery-desktop-v1-1672.webp";
 const portraitRoom = {
-  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-768.avif"],
-  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-768.webp"],
-};
-const compactPortraitRoom = {
-  avif: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-460.avif", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-768.avif"],
-  webp: ["/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-460.webp", "/images/ornova/gallery/review/ornova-sculpture-room-portrait-v1-abacus-compact-768.webp"],
+  avif: ["/images/ornova/gallery/review/ornova-central-gallery-portrait-v1-460.avif", "/images/ornova/gallery/review/ornova-central-gallery-portrait-v1-768.avif"],
+  webp: ["/images/ornova/gallery/review/ornova-central-gallery-portrait-v1-460.webp", "/images/ornova/gallery/review/ornova-central-gallery-portrait-v1-768.webp"],
 };
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
-const compactPortraitMedia = portraitMedia + " and (min-aspect-ratio: 13/25)";
-const portraitSizes = "(max-aspect-ratio: 829/1898) 43.68vh, 100vw";
-const compactPortraitSizes = "(max-aspect-ratio: 467/842) 55.46vh, 100vw";
+const mountedWorks = {
+  rings: "/images/ornova/gallery/review/sculpture-work-rings.webp",
+  "brooches-pins": "/images/ornova/gallery/review/sculpture-work-brooches-pins.webp",
+  earrings: "/images/ornova/gallery/review/sculpture-work-earrings.webp",
+  "jewelry-sets": "/images/ornova/gallery/review/sculpture-work-jewelry-sets.webp",
+  pendants: "/images/ornova/gallery/review/sculpture-work-pendants.webp",
+  bracelets: "/images/ornova/gallery/review/sculpture-work-bracelets.webp",
+};
 
-// Positions follow the glass dividers and mount surfaces in the two room photographs.
+// The display props come from the first room image. These crops keep the photographed
+// silhouettes and the actual jewelry cutouts independently aligned on each shelf.
 const shelves = [
-  { number: "15", top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 65, portraitWorkX: 62, workY: 46, portraitWorkY: 39, workWidth: 24, workHeight: 40, angle: -8 },
-  { number: "07", top: 34.8, height: 9.7, portraitTop: 45.15, portraitHeight: 3.59, compactTop: 40.02, compactHeight: 4.58, workX: 52, portraitWorkX: 49, workY: 61, portraitWorkY: 60, workWidth: 34, workHeight: 62, angle: 62 },
-  { number: "22", top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 59, portraitWorkX: 54, workY: 59, portraitWorkY: 66, workWidth: 13, workHeight: 19, angle: 0 },
-  { number: "40", top: 44.5, height: 9.3, portraitTop: 48.74, portraitHeight: 3.16, compactTop: 44.6, compactHeight: 4.2, workX: 52, portraitWorkX: 50, workY: 62, portraitWorkY: 58, workWidth: 48, workHeight: 62, angle: 0 },
-  { number: "25", top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 58, portraitWorkX: 51, workY: 53, portraitWorkY: 56, workWidth: 27, workHeight: 57, angle: 0 },
-  { number: "45", top: 53.8, height: 9.2, portraitTop: 51.9, portraitHeight: 3.37, compactTop: 48.8, compactHeight: 4.2, workX: 52, portraitWorkX: 52, workY: 49, portraitWorkY: 57, workWidth: 43, workHeight: 49, angle: -3 },
+  { crop: [296, 349, 112, 67], width: 49, outline: "0 100%, 2% 55%, 13% 37%, 36% 13%, 54% 3%, 81% 8%, 100% 14%, 99% 26%, 75% 26%, 73% 40%, 53% 52%, 41% 65%, 28% 62%, 27% 100%", work: [62, 33, 35, -24] },
+  { crop: [536, 359, 88, 59], width: 45, outline: "0 19%, 32% 19%, 67% 12%, 94% 0, 100% 6%, 100% 100%, 0 100%", work: [52, 48, 23, 67] },
+  { crop: [333, 428, 45, 80], width: 18, outline: "19% 100%, 18% 76%, 5% 59%, 5% 23%, 20% 5%, 53% 2%, 79% 9%, 95% 26%, 98% 43%, 84% 61%, 56% 77%, 64% 100%", work: [51, 66, 35, 0] },
+  { crop: [525, 434, 113, 70], width: 48, outline: "0 100%, 0 52%, 20% 42%, 33% 35%, 38% 19%, 37% 2%, 62% 2%, 61% 19%, 68% 35%, 83% 41%, 98% 47%, 100% 100%", work: [50, 59, 57, 0] },
+  { crop: [303, 514, 103, 78], width: 48, outline: "0 100%, 2% 57%, 10% 27%, 21% 15%, 32% 3%, 69% 3%, 84% 17%, 91% 29%, 98% 57%, 100% 100%", work: [50, 51, 27, 0] },
+  { crop: [516, 529, 130, 59], width: 59, outline: "1% 100%, 1% 64%, 6% 57%, 5% 21%, 10% 5%, 89% 4%, 94% 15%, 95% 58%, 99% 63%, 100% 100%", work: [50, 36, 76, -2] },
+] as const;
+const shelfRows = [
+  { top: 27.5, height: 9.85, portraitTop: 32.95, portraitHeight: 5.2 },
+  { top: 38.2, height: 9.35, portraitTop: 38.67, portraitHeight: 4.7 },
+  { top: 48.75, height: 9.85, portraitTop: 44.05, portraitHeight: 5.15 },
 ] as const;
 const number = new Intl.NumberFormat("fa-IR");
 const motionPreference = "(prefers-reduced-motion: reduce)";
@@ -64,7 +71,8 @@ type WorkPreview = ({ product: Pick<Product, "slug" | "categoryId"> } | { photo:
   onClose(): void;
 };
 type TrayEntry = NonNullable<ReturnType<typeof trayVisibleShowcaseEntries>[CatalogCategoryId]>[number];
-type TrayTurn = { from: TrayEntry; index: number; image: string; manual: boolean };
+type TrayDestination = { categoryId: CatalogCategoryId; index: number };
+type TrayTurn = TrayDestination & { from: TrayEntry; image: string; manual: boolean };
 
 export function GalleryShowcaseConcept({ products, catalogPending = false, catalogUnavailable = false, panelOpen = false, initialShelf, workPreview, onOpenPanel }: {
   products: Product[];
@@ -79,6 +87,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const guide = useGalleryRoomGuide();
   const tooltipPrefix = useId();
   const entriesByCategory = useMemo(() => trayVisibleShowcaseEntries(products), [products]);
+  const browseStands = galleryRoomStands.filter(({ categoryId }) => entriesByCategory[categoryId]?.length);
   const initialCategory = galleryRoomStands.find(({ categoryId }) => categoryId === initialShelf?.category)?.categoryId;
   const [indices, setIndices] = useState<Record<string, number>>(() => {
     if (!initialCategory) return {};
@@ -118,13 +127,9 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const [failedTurn, setFailedTurn] = useState<TrayEntry | null>(null);
   const [preparedFallback, setPreparedFallback] = useState<{ path: string; src: string }>();
   const [roomArtReady, setRoomArtReady] = useState(false);
-  const [useLocalRoomArt, setUseLocalRoomArt] = useState(false);
-  const roomOrigin = useLocalRoomArt ? "" : galleryAssetOrigin;
   const markRoomArtReady = useCallback((image: HTMLImageElement | null) => {
-    if (!image?.complete) return;
-    if (image.naturalWidth > 0) setRoomArtReady(true);
-    else if (roomOrigin) setUseLocalRoomArt(true);
-  }, [roomOrigin]);
+    if (image?.complete && image.naturalWidth > 0) setRoomArtReady(true);
+  }, []);
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionPreference).matches, () => true);
   const returnFocus = useRef<HTMLElement | null>(null);
   const backToGallery = useRef<HTMLElement | null>(null);
@@ -267,6 +272,8 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   }
   const activeEntries = activeCategory ? entriesByCategory[activeCategory] ?? [] : [];
   const activeCount = activeEntries.length;
+  const activeCategoryLabel = galleryRoomStands.find(({ categoryId }) => categoryId === activeCategory)?.label;
+  const canBrowse = activeCount > 1 || (!previewEntry && browseStands.length > 1);
   const requestedIndex = previewEntry
     ? previewPosition && previewPosition.identity === previewIdentity ? previewPosition.index : activeEntries.indexOf(previewEntry)
     : activeCategory ? indices[activeCategory] ?? 0 : 0;
@@ -287,11 +294,36 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   const autoAdvance = !reducedMotion && !previewEntry;
   const backLabel = workPreview?.backLabel ?? "بازگشت به گالری";
   const backHref = previewEntry ? workPreview?.backHref : table?.fromLink ? "/" : undefined;
+  function trayDestination(current: TrayDestination, step: number): TrayDestination {
+    const count = entriesByCategory[current.categoryId]?.length ?? 0;
+    const index = current.index + step;
+    if (previewEntry || browseStands.length < 2) return { ...current, index: (index + count) % count };
+    if (index >= 0 && index < count) return { ...current, index };
+    const categoryIndex = browseStands.findIndex(({ categoryId }) => categoryId === current.categoryId);
+    const { categoryId } = browseStands[(categoryIndex + step + browseStands.length) % browseStands.length];
+    return { categoryId, index: step > 0 ? 0 : (entriesByCategory[categoryId]?.length ?? 1) - 1 };
+  }
+
+  function moveSample(step: number, manual = true) {
+    if (!activeEntry || !activeCategory || !canBrowse) return;
+    const pending = pendingTurnRef.current;
+    const current = pending?.from === activeEntry ? pending : { categoryId: activeCategory, index: activeIndex };
+    const next = trayDestination(current, step);
+    const work = entriesByCategory[next.categoryId]?.[next.index];
+    const image = work && showcaseEntryTrayImage(work);
+    setFailedTurn(null);
+    if ((next.categoryId === activeCategory && next.index === activeIndex) || !image) {
+      updateTurn(null);
+      return;
+    }
+    updateTurn({ ...next, from: activeEntry, image, manual });
+  }
+
   const advanceAutomatically = useEffectEvent(() => moveSample(1, false));
   const expireTurn = useEffectEvent(failTurn);
 
   useEffect(() => {
-    if (!activeCategory || activeCount < 2 || !autoAdvance || panelOpen || paperHovered || paperFocused || workHovered || workFocused || photoOpen || turn) return;
+    if (!activeCategory || !canBrowse || !autoAdvance || panelOpen || paperHovered || paperFocused || workHovered || workFocused || photoOpen || turn) return;
     let timer: number;
     function schedule() {
       window.clearTimeout(timer);
@@ -304,7 +336,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [activeCategory, activeCount, activeIndex, autoAdvance, panelOpen, paperHovered, paperFocused, workHovered, workFocused, photoOpen, turn]);
+  }, [activeCategory, activeIndex, canBrowse, autoAdvance, panelOpen, paperHovered, paperFocused, workHovered, workFocused, photoOpen, turn]);
 
   function failTurn(failed: TrayTurn) {
     if (pendingTurnRef.current !== failed) return;
@@ -321,24 +353,11 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
     };
   }, [turn]);
 
-  function moveSample(step: number, manual = true) {
-    if (!activeEntry || !activeCategory || activeCount < 2) return;
-    const pending = pendingTurnRef.current;
-    const current = pending?.from === activeEntry ? pending.index : activeIndex;
-    const nextIndex = (current + step + activeCount) % activeCount;
-    const image = showcaseEntryTrayImage(activeEntries[nextIndex]);
-    setFailedTurn(null);
-    if (nextIndex === activeIndex || !image) {
-      updateTurn(null);
-      return;
-    }
-    updateTurn({ from: activeEntry, index: nextIndex, image, manual });
-  }
-
   function finishTurn(loaded: TrayTurn, src: string) {
     if (!activeCategory || pendingTurnRef.current !== loaded || loaded !== turn) return;
-    const work = activeEntries[loaded.index];
+    const work = entriesByCategory[loaded.categoryId]?.[loaded.index];
     updateTurn(null);
+    if (!work) return;
     if (galleryAssetOrigin && src === new URL(loaded.image, window.location.href).href) {
       setPreparedFallback({ path: loaded.image, src });
     } else {
@@ -354,12 +373,13 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
       setPreviewPosition({ identity: previewIdentity, index: loaded.index });
       return;
     }
-    setIndices((current) => ({ ...current, [activeCategory]: loaded.index }));
-    if (table?.fromLink) window.history.replaceState(window.history.state, "", shelfHref(activeCategory, loaded.index));
+    setIndices((current) => ({ ...current, [loaded.categoryId]: loaded.index }));
+    if (loaded.categoryId !== activeCategory) setTable({ categoryId: loaded.categoryId, fromLink: table?.fromLink });
+    if (table?.fromLink) window.history.replaceState(window.history.state, "", shelfHref(loaded.categoryId, loaded.index));
   }
 
   function startSwipe(event: PointerEvent<HTMLDivElement>) {
-    if (activeCount < 2 || event.pointerType !== "touch" || !event.isPrimary) return;
+    if (!canBrowse || event.pointerType !== "touch" || !event.isPrimary) return;
     swipeClickUntil.current = 0;
     swipeStart.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   }
@@ -377,12 +397,13 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   }
 
   function trayArrow(step: number, label: string) {
-    if (!activeCategory || activeCount < 2) return null;
-    const nextIndex = (activeIndex + step + activeCount) % activeCount;
-    const work = activeEntries[nextIndex];
+    if (!activeCategory || !canBrowse) return null;
+    const next = trayDestination({ categoryId: activeCategory, index: activeIndex }, step);
+    const work = entriesByCategory[next.categoryId]?.[next.index];
+    if (!work) return null;
     const href = backHref && workPreview?.hrefFor
       ? workPreview.hrefFor(work.product ? { product: work.product } : { photo: work.sample })
-      : table?.fromLink && !previewEntry ? shelfHref(activeCategory, nextIndex) : undefined;
+      : table?.fromLink && !previewEntry ? shelfHref(next.categoryId, next.index) : undefined;
     if (href) {
       return <Link href={href} prefetch={false} className={styles.trayArrow} aria-label={label} onNavigate={(event) => { event.preventDefault(); moveSample(step); }}><span aria-hidden="true" /></Link>;
     }
@@ -390,37 +411,26 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
   }
 
   return <main className={styles.root} dir="rtl" onKeyDown={handleEscape}>
+    {guide.welcome && !tableOpen && !magazineOpen && !panelOpen && <GalleryWelcome />}
     <div className={styles.scene} data-table-open={tableOpen || undefined} data-shelf-approach={shelfApproach || undefined}>
       <div className={styles.roomView} data-room-art-ready={roomArtReady || undefined} inert={tableOpen || magazineOpen || panelOpen}>
-        {showRoomArt && <picture>
-          <source media={compactPortraitMedia} type="image/avif" srcSet={`${roomOrigin}${compactPortraitRoom.avif[0]} 460w, ${roomOrigin}${compactPortraitRoom.avif[1]} 768w`} sizes={compactPortraitSizes} />
-          <source media={compactPortraitMedia} srcSet={`${roomOrigin}${compactPortraitRoom.webp[0]} 460w, ${roomOrigin}${compactPortraitRoom.webp[1]} 768w`} sizes={compactPortraitSizes} />
-          <source media={portraitMedia} type="image/avif" srcSet={`${roomOrigin}${portraitRoom.avif[0]} 460w, ${roomOrigin}${portraitRoom.avif[1]} 768w`} sizes={portraitSizes} />
-          <source media={portraitMedia} srcSet={`${roomOrigin}${portraitRoom.webp[0]} 460w, ${roomOrigin}${portraitRoom.webp[1]} 768w`} sizes={portraitSizes} />
-          <source media="(max-width: 700px)" srcSet={roomOrigin + roomSmall} />
-          <img
-            ref={markRoomArtReady}
-            onLoad={(event) => markRoomArtReady(event.currentTarget)}
-            onError={() => { if (roomOrigin) setUseLocalRoomArt(true); }}
-            className={styles.architecture}
-            src={roomOrigin + roomLarge}
-            srcSet={`${roomOrigin}${roomMedium} 1280w, ${roomOrigin}${roomLarge} 1672w`}
-            sizes="100vw"
-            width={1672}
-            height={942}
-            alt="سالن اُرنوا با ویترین مجسمه‌ها کنار اُرُسی رنگی در چپ، درِ سبز خاکستری کارگاه و میز تلفن و ارکیده در گوشهٔ راست"
-            loading={tableOpen ? "lazy" : undefined}
-            fetchPriority={tableOpen ? "low" : "high"}
-          />
-        </picture>}
+      {showRoomArt && <picture>
+        <source media={portraitMedia} type="image/avif" srcSet={`${portraitRoom.avif[0]} 460w, ${portraitRoom.avif[1]} 768w`} sizes="100vw" />
+        <source media={portraitMedia} srcSet={`${portraitRoom.webp[0]} 460w, ${portraitRoom.webp[1]} 768w`} sizes="100vw" />
+        <source media="(max-width: 700px)" srcSet={roomSmall} />
+        <img ref={markRoomArtReady} onLoad={(event) => markRoomArtReady(event.currentTarget)} className={styles.architecture}
+          src={roomLarge} srcSet={`${roomMedium} 1280w, ${roomLarge} 1672w`} sizes="100vw" width={1672} height={942}
+          alt="سالن اُرنوا با پنجرهٔ رنگی در چپ، ویترین مجسمه‌ها در مرکز، میز تلفن کنار ویترین و درِ کارگاه در فرورفتگی سمت راست"
+          loading={tableOpen ? "lazy" : undefined} fetchPriority={tableOpen ? "low" : "high"} />
+      </picture>}
       <Link {...panelLink("/?galleryPanel=studio", "studio")} className={styles.door} data-guide-current={visibleGuideStop === "studio" || undefined} aria-label="ورود به کارگاه طراحی">
-        <span className={styles.doorTag} lang="en" dir="ltr" aria-hidden="true">Welcome</span>
+        <span className={styles.doorTag} aria-hidden="true">خوش آمدی</span>
       </Link>
       {galleryRoomStands.map((stand, index) => {
-        const tier = shelves[index];
+        const row = shelfRows[Math.floor(index / 2)];
+        const { crop: [x, y, width, height], outline, width: mountWidth, work: [workX, workY, workWidth, angle] } = shelves[index];
         const entries = entriesByCategory[stand.categoryId] ?? [];
         const count = entries.length;
-        const mountedIndex = entries.findIndex(({ sample }) => sample?.number === tier.number);
 
         const tooltip = `${tooltipPrefix}-${stand.id}`;
         return (
@@ -429,20 +439,19 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
             className={styles.shelf}
             style={{
               "--shelf-column": index % 2,
-              "--shelf-top": `${tier.top}%`,
-              "--shelf-height": `${tier.height}%`,
-              "--portrait-shelf-top": `${tier.portraitTop}%`,
-              "--portrait-shelf-height": `${tier.portraitHeight}%`,
-              "--compact-shelf-top": `${tier.compactTop}%`,
-              "--compact-shelf-height": `${tier.compactHeight}%`,
-              "--portrait-work-x": `${tier.portraitWorkX}%`,
-              "--desktop-work-x": `${tier.workX}%`,
-              "--desktop-work-y": `${tier.workY}%`,
-              "--portrait-work-y": `${tier.portraitWorkY}%`,
-              "--work-width": `${tier.workWidth}%`,
-              "--work-height": `${tier.workHeight}%`,
-              "--work-angle": `${tier.angle}deg`,
-              animationDelay: `${index * -0.6}s`,
+              "--shelf-top": `${row.top}%`,
+              "--shelf-height": `${row.height}%`,
+              "--portrait-shelf-top": `${row.portraitTop}%`,
+              "--portrait-shelf-height": `${row.portraitHeight}%`,
+              "--mount-width": `${mountWidth}%`,
+              "--mount-ratio": `${width} / ${height}`,
+              "--mount-crop": `${1672 / width * 100}% ${941 / height * 100}%`,
+              "--mount-position": `${x / (1672 - width) * 100}% ${y / (941 - height) * 100}%`,
+              "--mount-outline": `polygon(${outline})`,
+              "--work-x": `${workX}%`,
+              "--work-y": `${workY}%`,
+              "--work-width": `${workWidth}%`,
+              "--work-angle": `${angle}deg`,
             } as CSSProperties}
             data-tooltip-open={visibleTooltip === stand.id || undefined}
             onPointerEnter={(event) => {
@@ -455,7 +464,7 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
             <a
               className={styles.shelfTrigger}
               data-guide-current={visibleGuideStop === "showcase" || undefined}
-              href={count ? shelfHref(stand.categoryId, catalogPending ? 0 : Math.max(0, mountedIndex)) : undefined}
+              href={count ? shelfHref(stand.categoryId) : undefined}
               data-stand-id={stand.id}
               aria-disabled={!count || undefined}
               aria-label={count ? `نمایش ${stand.label} روی میز` : stand.label}
@@ -469,21 +478,20 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
               onClick={(event) => {
                 if (catalogPending || !count || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                showCategory(stand.categoryId, event.currentTarget, mountedIndex >= 0 ? mountedIndex : undefined);
+                showCategory(stand.categoryId, event.currentTarget, 0);
               }}
             >
-              <span className={styles.shelfGlow} aria-hidden="true" />
-              {showRoomArt && <GalleryPublicImage
+              {showRoomArt && <span className={styles.shelfMount} aria-hidden="true"><GalleryPublicImage
                 className={styles.shelfWork}
                 data-showcase-work={stand.categoryId}
-                src={`/images/ornova/gallery/category-symbols/${stand.categoryId}.webp`}
+                src={mountedWorks[stand.categoryId]}
                 width={180}
                 height={180}
                 loading="eager"
                 fetchPriority="low"
                 unoptimized
                 alt=""
-              />}
+              /></span>}
             </a>
             <div id={tooltip} className={styles.shelfTooltip} role="tooltip">
               <span aria-hidden="true">{stand.label}</span>
@@ -504,6 +512,9 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
       {showRoomArt && <GalleryPublicImage className={styles.cashierNotebook} src="/images/ornova/gallery/review/ornova-cashier-notebook-v1.webp"
         alt="" width={192} height={98} unoptimized fetchPriority="low" />}
       {!tableOpen && !magazineOpen && !panelOpen && <GalleryRoomGuide step={guide.step} />}
+      {roomArtReady && visibleGuideStop === "showcase" && !catalogPending && browseStands.length > 0 && <button className={styles.showcaseCue} type="button" onClick={(event) => {
+        event.currentTarget.parentElement?.querySelector<HTMLElement>("[data-stand-id]:not([aria-disabled])")?.click();
+      }}>آثار را ببین <span aria-hidden="true">↓</span></button>}
       </div>
       <section className={`${styles.tableView} ${styles.trayViewport}`} inert={!tableOpen || panelOpen} aria-hidden={!tableOpen || panelOpen || undefined} aria-label="نمای نزدیک میز و سینی">
         {tableOpen && <GalleryTrayBackdrop />}
@@ -511,9 +522,10 @@ export function GalleryShowcaseConcept({ products, catalogPending = false, catal
           {backHref
             ? <Link {...backTouchHandlers} ref={setBackToGallery} href={backHref} prefetch={false} className={styles.backToGallery} aria-label={backLabel} title={backLabel} onNavigate={(event) => { event.preventDefault(); closeTable(); }}><span aria-hidden="true">←</span></Link>
             : <button {...backTouchHandlers} ref={setBackToGallery} type="button" className={styles.backToGallery} aria-label={backLabel} title={backLabel} onClick={closeTable}><span aria-hidden="true">←</span></button>}
-          {activeEntry && <><div className={styles.tableComposition} role="group" aria-label="سینی مخمل آبی افغانی">
+          {activeEntry && <><p className={styles.trayProgress} role="status">{activeCategoryLabel} <span>·</span> {number.format(activeIndex + 1)} از {number.format(activeCount)}</p>
+          <div className={styles.tableComposition} role="group" aria-label="سینی مخمل آبی افغانی" onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
             {autoAdvance && <span role="status" className="sr-only">{manualWorkTitle}</span>}
-            <div className={styles.tableDisplay} data-tray-category={activeCategory} onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
+            <div className={styles.tableDisplay} data-tray-category={activeCategory}>
               <div className={styles.tableProduct}
                 onFocus={() => setWorkFocused(true)}
                 onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setWorkFocused(false); }}
