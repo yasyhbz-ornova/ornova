@@ -245,7 +245,7 @@ export function GalleryAccountPanel({ completionMode, initialGuest = false, init
               </summary>
               <div className={styles.orderDetail}>
                 {openedInquiries.has(inquiry.id) && accepted && <SettledInvoiceLink inquiryId={inquiry.id} className={styles.ledgerPrimary} />}
-                {tracking && <PostalTrackingNotice key={tracking.tracking_code} code={tracking.tracking_code} />}
+                {tracking && <PostalTrackingNotice key={tracking.tracking_code} code={tracking.tracking_code} inquiryId={tracking.inquiry_id} />}
                 {canShowGuidance && getInquiryStatusGuidance(inquiry.status) && <p className="text-sm leading-7 text-graphite/75">{getInquiryStatusGuidance(inquiry.status)}</p>}
                 {history.quoteError && <p role="alert" className="text-sm leading-7">پیشنهادهای قیمت فعلاً باز نمی‌شوند. از بالای دفتر دوباره سفارش‌ها را تازه‌سازی کن.</p>}
                 {!history.quoteError && quotes.length > 0 && <details className={styles.orderExtras} open={!accepted}>

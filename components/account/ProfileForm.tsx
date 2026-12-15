@@ -4,6 +4,7 @@ import { type ChangeEvent, type FormEvent, useActionState, useEffect, useRef, us
 import Link from "next/link";
 import { saveProfile, type ProfileActionState } from "@/app/account/actions";
 import { normalizeIranianPhone } from "@/lib/auth/inputs";
+import { normalizeIranianPostalCode, postalAddressSchema, postalLookupEnabled } from "@/lib/account/postal-lookup";
 
 const initialState: ProfileActionState = { status: "idle", message: "" };
 
@@ -12,16 +13,64 @@ export function ProfileForm({ displayName, phone, designNote, province, city, po
   const [fields, setFields] = useState({ displayName, phone, designNote, province, city, postalCode, addressLine });
   const [leaf, setLeaf] = useState<"identity" | "delivery">("identity");
   const [identityError, setIdentityError] = useState("");
+  const [postalMessage, setPostalMessage] = useState("");
+  const [postalPending, setPostalPending] = useState(false);
+  const postalRequest = useRef<AbortController | null>(null);
   const baseHeading = useRef<HTMLHeadingElement>(null);
   const deliveryHeading = useRef<HTMLHeadingElement>(null);
   const identityLeaf = galleryMode && leaf === "identity";
   function field(name: keyof typeof fields) {
     return { name, value: fields[name], onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
       const value = event.currentTarget.value;
+      if (name === "postalCode" || name === "province" || name === "city" || name === "addressLine") {
+        postalRequest.current?.abort();
+        postalRequest.current = null;
+        setPostalPending(false);
+        setPostalMessage("");
+      }
       setFields((current) => ({ ...current, [name]: value }));
     } };
   }
   const fieldFocus = galleryMode ? " focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sapphire" : "";
+
+  useEffect(() => () => postalRequest.current?.abort(), []);
+
+  async function fillPostalAddress() {
+    if (postalRequest.current) return;
+    const code = normalizeIranianPostalCode(fields.postalCode);
+    if (!code) {
+      setPostalMessage("کد پستی ۱۰ رقمی را وارد کنید.");
+      return;
+    }
+    const controller = new AbortController();
+    postalRequest.current = controller;
+    setPostalPending(true);
+    setPostalMessage("");
+    try {
+      const response = await fetch("/api/account/postal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "address", postalCode: code }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
+      });
+      const result = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        setPostalMessage(typeof result.error === "string" ? result.error : "استعلام انجام نشد. نشانی را دستی وارد کنید.");
+        return;
+      }
+      const address = postalAddressSchema.parse(result.address);
+      setFields((current) => ({ ...current, postalCode: code, ...address }));
+      setPostalMessage("نشانی پر شد. پیش از ذخیره آن را بررسی کنید.");
+    } catch {
+      if (!controller.signal.aborted) setPostalMessage("استعلام انجام نشد. می‌توانید نشانی را دستی وارد کنید.");
+    } finally {
+      if (postalRequest.current === controller) {
+        postalRequest.current = null;
+        setPostalPending(false);
+      }
+    }
+  }
 
   useEffect(() => {
     if (state.status === "success" && state.profile) onSaved?.(state.profile);
@@ -74,10 +123,19 @@ export function ProfileForm({ displayName, phone, designNote, province, city, po
         <span>شهر</span>
         <input {...field("city")} maxLength={80} autoComplete="address-level2" required={requireAddress && !identityLeaf} className={`border-b border-silver bg-transparent px-1 py-3 outline-none focus:border-sapphire${fieldFocus}`} />
       </label>
-      <label className="grid gap-2 text-sm text-graphite">
-        <span>کد پستی</span>
-        <input {...field("postalCode")} maxLength={20} autoComplete="postal-code" dir="ltr" className={`border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire${fieldFocus}`} />
-      </label>
+      <div className="grid gap-2 text-sm text-graphite">
+        <label className="grid gap-2">
+          <span>کد پستی</span>
+          <input {...field("postalCode")} maxLength={20} autoComplete="postal-code" inputMode="numeric" dir="ltr" className={`border-b border-silver bg-transparent px-1 py-3 text-left outline-none focus:border-sapphire${fieldFocus}`} />
+        </label>
+        {postalLookupEnabled && <>
+          <button type="button" disabled={pending || postalPending} onClick={fillPostalAddress} className="min-h-11 w-fit text-sapphire underline underline-offset-4 disabled:opacity-60">
+            {postalPending ? "در حال استعلام…" : "پر کردن نشانی با کد پستی"}
+          </button>
+          <p className="text-xs leading-6 text-graphite/70">برای استعلام، کد پستی به سرویس استعلام ارسال می‌شود.</p>
+          <p role="status" className="text-xs leading-6 text-sapphire empty:hidden">{postalMessage}</p>
+        </>}
+      </div>
       <label className="grid gap-2 text-sm text-graphite sm:col-span-2">
         <span>نشانی کامل</span>
         <textarea {...field("addressLine")} maxLength={500} rows={3} autoComplete="street-address" required={requireAddress && !identityLeaf} className={`resize-y border-b border-silver bg-transparent px-1 py-3 leading-7 outline-none focus:border-sapphire${fieldFocus}`} />

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import Link from "next/link";
 import styles from "./GalleryRoomGuide.module.css";
 
 const stops = [
@@ -84,6 +85,10 @@ export function GalleryWelcome() {
     <div className={styles.welcomeActions}>
       <button type="button" autoFocus onClick={() => setStep(0)}>ورود به گالری</button>
       <button type="button" onClick={() => setStep(stops.length)}>بدون راهنما ادامه بده</button>
+    </div>
+    <div className="mt-3 flex flex-wrap gap-x-4 text-xs text-graphite">
+      <Link href="/privacy" className="inline-flex min-h-9 items-center underline underline-offset-4">حریم خصوصی</Link>
+      <Link href="/terms" className="inline-flex min-h-9 items-center underline underline-offset-4">شرایط سفارش</Link>
     </div>
   </dialog>;
 }

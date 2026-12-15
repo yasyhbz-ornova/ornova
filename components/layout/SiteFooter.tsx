@@ -5,6 +5,8 @@ const footerLinks = [
   { href: "/silver-care", label: "نگهداری نقره" },
   { href: "/silver-properties", label: "ویژگی‌های نقره" },
   { href: "/faq", label: "پرسش‌های رایج" },
+  { href: "/privacy", label: "حریم خصوصی" },
+  { href: "/terms", label: "شرایط سفارش" },
 ];
 
 export function SiteFooter() {
