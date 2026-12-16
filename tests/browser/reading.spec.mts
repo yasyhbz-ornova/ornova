@@ -24,3 +24,24 @@ test("the magazine leads to a readable article with consistent search URLs", asy
   expect(sitemap.ok()).toBe(true);
   expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
 });
+
+test("the sterling silver guide is published and links back to the gallery", async ({ page, request }) => {
+  await page.goto("/read/silver-care");
+  await page.getByRole("link", { name: /نقرهٔ ۹۲۵ چیست/ }).click();
+  await expect(page).toHaveURL(/\/read\/silver-properties$/);
+  await expect(page.getByRole("heading", { name: /نقرهٔ ۹۲۵ چیست/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "فرق عیار و آبکاری چیست؟" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "دیدن آثار در مجلهٔ اُرنوا" })).toHaveAttribute("href", "/?galleryPanel=magazine");
+
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+  expect(canonical).toMatch(/\/read\/silver-properties$/);
+  const structuredData = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "");
+  expect(structuredData["@graph"]).toContainEqual(expect.objectContaining({
+    "@type": "Article",
+    mainEntityOfPage: canonical,
+    datePublished: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+  }));
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+});
