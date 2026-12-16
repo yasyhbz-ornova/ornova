@@ -813,6 +813,7 @@ export function VirtualGallery({ imageMode, galleryProducts, catalogUnavailable:
           <details className={styles.magazineMorePages} open={morePagesOpen} onToggle={(event) => setMorePagesOpen(event.currentTarget.open)}>
             <summary>صفحه‌های دیگر</summary>
             <div className={styles.magazineFooter}>
+              <Link href="/read" prefetch={false}>راهنما و مقاله‌ها <span aria-hidden="true">↖</span></Link>
               {magazinePageLinks.map(({ panel, label }) => {
                 const href = `/?galleryPanel=${panel}&from=magazine`;
                 return <Link key={panel} id={magazinePageLinkId(panel)} href={href} prefetch={false}
